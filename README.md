@@ -7,6 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.3-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
+[![WebApp live](https://img.shields.io/badge/WebApp-live%20demo-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 
 </div>
 
@@ -19,6 +20,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 > **Author / VibeCoder:** Manjay Dongol
 > **Country:** Nepal
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
+> **WebApp:** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
 > **License:** MIT
 
 ---
@@ -336,6 +338,7 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 ```
 .
 ├── .env.example                  # Documented configuration template
+├── .github/workflows/            # GitHub Pages deployment for the WebApp
 ├── docker-compose.yml            # One-command web stack
 ├── README.md / LICENSE
 ├── backend/
@@ -400,6 +403,12 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 ---
 
 ## Browser-only WebApp
+
+> **Try it now:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+>
+> **Source:** [`webapp/`](webapp/) · <https://github.com/manjayofficial01-ui/Ai_Magic_Grab/tree/main/webapp>
+>
+> Hosted by GitHub Pages and rebuilt automatically by [`.github/workflows/deploy-webapp.yml`](.github/workflows/deploy-webapp.yml) whenever `webapp/` changes on `main`.
 
 A complete **web-only edition** lives in [`webapp/`](webapp/). It runs entirely in the browser — no Python backend, no server, no account, no upload of your images. Built with React 19, TypeScript and Vite, it includes a landing/upload screen, a full canvas editor with click/box/brush object grabbing, text-line detection, magic eraser, layer editing, undo/redo, pre-flight checks and PNG/JPG/WebP/SVG/archive exports.
 
