@@ -39,6 +39,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 - [Verification & tests](#verification--tests)
 - [Repository layout](#repository-layout)
 - [Use it from any IDE (MCP server)](#use-it-from-any-ide-mcp-server)
+- [Browser-only WebApp](#browser-only-webapp)
 - [Release history](#release-history)
 - [License](#license)
 
@@ -360,6 +361,10 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 │   ├── aimagicgrab_mcp/          # FastMCP server, API client, schemas, formatting
 │   ├── tests/                    # MCP tool tests
 │   └── README.md                 # IDE install & configuration
+├── webapp/                       # Browser-only WebApp (no backend)
+│   ├── src/                      # React UI, browser engine, Zustand store
+│   ├── screenshots/              # WebApp captures
+│   └── README.md                 # Run & deploy instructions
 ├── evidence/                     # Verification artifacts
 └── scripts/                      # smoke_test.py, capture + regression scripts
 ```
@@ -391,6 +396,20 @@ Point your IDE at it with stdio:
 Then ask your assistant to *upload an image, grab the objects and text, and rebuild the background* — the tools do the rest. The server can auto-start the backend (offline engine) or connect to a running one; it also supports streamable HTTP for shared/remote use.
 
 Full install, per-IDE configuration, environment variables, the tool reference and troubleshooting: **[mcp/README.md](mcp/README.md)**.
+
+---
+
+## Browser-only WebApp
+
+A complete **web-only edition** lives in [`webapp/`](webapp/). It runs entirely in the browser — no Python backend, no server, no account, no upload of your images. Built with React 19, TypeScript and Vite, it includes a landing/upload screen, a full canvas editor with click/box/brush object grabbing, text-line detection, magic eraser, layer editing, undo/redo, pre-flight checks and PNG/JPG/WebP/SVG/archive exports.
+
+```bash
+cd webapp
+npm install
+npm run dev        # http://localhost:3000
+```
+
+`npm run build` writes a static `webapp/dist` folder deployable to GitHub Pages, Netlify, Vercel, Cloudflare Pages or any web server (relative asset paths, no rewrite rules). Full feature list, screenshots, deployment matrix and algorithm notes: **[webapp/README.md](webapp/README.md)**.
 
 ---
 
