@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "singleKeyShortcutsEnabled": false,
+  "toolShortcuts": {
+    "select": "v",
+    "click_grab": "g",
+    "box_grab": "b",
+    "brush_grab": "w",
+    "free_lasso": "l",
+    "polygon_lasso": "p",
+    "ai_select": "a",
+    "hotspot_edit": "o",
+    "text_grab": "t",
+    "eraser_click": "e",
+    "pan": "h"
+  },
+  "defaultDilationRadius": 12,
+  "defaultInpaintMode": "telea",
+  "defaultExportFormat": "svg",
+  "showCanvasGrid": true,
+  "printGuide": "thirds",
+  "bookPages": 200,
+  "paperCaliperMm": 0.0572,
+  "unsupportedFutureKey": "ignored"
+}

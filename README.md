@@ -1,0 +1,456 @@
+<div align="center">
+
+# Ai Magic Grab
+
+**AI Object & Text Layer Studio — turn any flat image into editable layers.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.8.3-blue.svg)](frontend/package.json)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
+
+</div>
+
+---
+
+## Description
+
+Ai Magic Grab turns any image into editable layers: click, brush, box or auto-grab objects, OCR text into live layers, and rebuild clean backgrounds with on-device LaMa inpainting. Edit in a Konva canvas with shapes, recolor, surface text and batch extraction. Export PNG, JPG, WebP, layered PSD or SVG. Works offline or with 13+ AI providers.
+
+> **Author / VibeCoder:** Manjay Dongol
+> **Country:** Nepal
+> **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
+> **License:** MIT
+
+---
+
+## Table of contents
+
+- [What it does](#what-it-does)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Installation](#installation)
+  - [Option A — Windows desktop installer (easiest)](#option-a--windows-desktop-installer-easiest)
+  - [Option B — Run from source](#option-b--run-from-source)
+  - [Option C — Docker Compose](#option-c--docker-compose)
+- [Configuration](#configuration)
+- [Usage guide](#usage-guide)
+- [Verification & tests](#verification--tests)
+- [Repository layout](#repository-layout)
+- [Release history](#release-history)
+- [License](#license)
+
+---
+
+## What it does
+
+Upload a flat image (PNG, JPG or WebP, up to 15 MB / 4096 px) and pull its contents apart into independently editable layers — much like Canva's Magic Grab and Grab Text, but local-first and open source.
+
+- **Grab objects** — click, brush, box, lasso or auto-detect one object or all of them. Each becomes a transparent cutout placed at its exact original coordinates.
+- **Grab text** — OCR turns typography into live, editable canvas text layers with sampled colour, estimated font size, rotation and a matched font.
+- **Clean plate** — the hole left behind is rebuilt by an on-device LaMa inpainting model, with FLUX cloud and OpenCV Telea fallbacks.
+- **Edit & export** — a full Konva canvas editor with shapes, blend modes, guides, recolor and warped surface text; export flattened PNG/JPG/WebP or layered PSD and editable SVG.
+
+It runs **fully offline** with a bundled YOLO11n detector and deterministic OpenCV engine, or connects to 13+ hosted AI providers for higher-quality segmentation, OCR, detection and inpainting.
+
+---
+
+## Screenshots
+
+All captures are of the application viewport only — no browser title bar, address bar, tabs, menu or bookmarks.
+
+| | |
+|---|---|
+| **Start / empty workspace** | **Sample image loaded on the canvas** |
+| ![Start screen](docs/screenshots/01-start.png) | ![Editor with image](docs/screenshots/02-editor.png) |
+
+| | |
+|---|---|
+| **Extract all → editable layers** | **Text layer inspector** |
+| ![Extracted layers](docs/screenshots/03-extracted.png) | ![Text layer](docs/screenshots/04-text-layer.png) |
+
+| | |
+|---|---|
+| **Click-grab selection bar** | **Shape tool flyout** |
+| ![Grab object](docs/screenshots/05-grab-object.png) | ![Shape tools](docs/screenshots/06-shape-tools.png) |
+
+| | |
+|---|---|
+| **Color Wheel plugin** | **Command palette (Ctrl+K)** |
+| ![Color Wheel](docs/screenshots/07-color-wheel.png) | ![Command palette](docs/screenshots/08-command-palette.png) |
+
+| | |
+|---|---|
+| **Pre-flight print inspector** | **Export format menu** |
+| ![Pre-flight](docs/screenshots/09-preflight.png) | ![Export menu](docs/screenshots/10-export-menu.png) |
+
+| | |
+|---|---|
+| **Rulers & guides menu** | **Preferences** |
+| ![Guides and rulers](docs/screenshots/11-guides-rulers.png) | ![Preferences](docs/screenshots/12-preferences.png) |
+
+| | |
+|---|---|
+| **AI assistant** | **Batch extraction** |
+| ![AI assistant](docs/screenshots/13-ai-assistant.png) | ![Batch extraction](docs/screenshots/14-batch-extraction.png) |
+
+| |
+|---|
+| **Shortcuts & help** |
+| ![Shortcuts](docs/screenshots/15-shortcuts.png) |
+
+> Screenshots can be regenerated with `node scripts/capture-readme-shots.cjs` while the backend (`:8000`) and frontend (`:3000`) are running.
+
+---
+
+## Features
+
+### Object extraction
+
+- **Interactive & auto object extraction (`SegmentationService`)** — click-to-grab, additive multi-point prompts (Shift-click to include, Alt-click to exclude), painted **brush-stroke grab**, bounding-box selection, polygon/freehand lasso, and one-click **Auto-Detect Objects** powered by SAM 2 (Replicate, HuggingFace Inference or local PyTorch) with a deterministic OpenCV GrabCut/flood-fill/contour fallback in `OFFLINE_ENGINE=true` mode. Cutouts are despeckled, hole-filled and feathered with a two-band soft alpha edge (`refine_object_mask`); **cast shadows are detected and carried into the cutout with translucent alpha** (`detect_soft_shadow`) while the background is reconstructed underneath.
+- **Whole-object selection** — clicking a mango selects the whole mango silhouette, not a colour patch. A selected object can have its own crop background removed without changing the clean plate.
+- **Object detection design** — the click path is `prompt seed → pre-computed silhouette candidates → GrabCut region growing → hole fill / NMS`. Candidates come from border-background difference and contours, so one click resolves against the complete object. For hair or transparent objects, use a SAM provider and a matting backend.
+- **Hard-mask lock** — upload a PNG mask at the exact project size on grab-object. White pixels may change, black pixels are protected; a size mismatch or all-black mask is rejected with HTTP 400.
+- **Hover detection preview** — in Click Grab mode, auto-detected candidates render as dashed overlays with a solid highlight under the pointer before you commit.
+- **Object hotspots** — scan the image to get a white circle on each detected object, placed at the furthest interior point of its mask with a minimum gap to avoid clutter. Click a circle to add an object chip, dismiss a missed pin, or click with the Hotspot tool to add one. **Scoped edit** cuts only the selected pins into layers and rebuilds only those pixels; each edit records a mask, layer IDs, instruction and previous edit ID so turns can be chained.
+
+### Text & fonts
+
+- **Semantic text selection (`DETECTION_PROVIDER`)** — optional open-vocabulary detection resolves free-form descriptions like "the red hat" into boxes — `groundingdino` (HuggingFace Inference, cloud) or `groundingdino_local` (local ONNX, zero cloud calls); heuristic colour/noun matching is the zero-config fallback.
+- **Text recognition & editable text layers (`OCRService`)** — PaddleOCR adapter plus OpenCV glyph colour sampler, rotation estimator and font-size estimator converts detected text into live editable canvas layers. **Grab Text Here** grabs only the words under a click/box (additive — existing text layers are preserved); Grab All Text replaces all text layers.
+- **Font matching (`FontMatchService`)** — pluggable WhatFontIs API 2.2 & Mixfont adapters with an OpenCV stroke/aspect Google Fonts resolver that dynamically loads matched webfonts via stylesheet + FontFace API.
+- **Local font upload** — add TTF, OTF, WOFF or WOFF2 files (up to 8 MB) in the Inspector. Bytes stay in the browser (IndexedDB), the font appears in the font list and renders in canvas, PNG/JPG, PSD and SVG exports; SVG exports embed the font data. No server upload or account needed.
+- **Surface text** — select one hotspot and press **Add text**. The app fits a text layer to the object's outline (minimum-area box), classifies the shape (flat, cylinder, ball, fabric) and bends the text with a Coons patch. Drag four corner and four edge handles, or use Shape, Ink finish and curve sliders. The preview is live and PNG/JPG/PSD/SVG use the same warped pixels.
+
+### Background & compositing
+
+- **Background reconstruction (`InpaintingService`)** — configurable mask dilation radius (default 10px) with pluggable FLUX.1 Fill (Replicate/Fal.ai), LaMa and OpenCV Telea clean-plate inpainting. LaMa is the default: the 209 MB `big_lama_fp32.onnx` model is loaded once at startup, runs on-device via ONNX Runtime and is auto-downloaded from a SHA-256-pinned URL on first use. An engine picker lists all four engines with an explanation and degrades to Telea instead of failing.
+- **LaMa is the default engine** — Auto grab, Grab text, Erase and Background reconstruction all use it. A custom model can be supplied with `LAMA_MODEL_PATH`.
+- **One-click background remove/replace** — auto-detects foreground subjects into layers and swaps the background to white or transparent in a single action.
+- **Magic eraser (`discardLayer`)** — click an object to erase it from the background and inpaint the region without creating a layer.
+- **Non-destructive compositing** — six blend modes plus brightness/contrast/saturation sliders on object layers, with WebP export. Source cutout pixels and alpha are never modified.
+- **Object recolor** — tint any extracted object to a brand HEX with adjustable strength. The tint is render-time only; source cutout pixels and alpha stay unchanged in the document, PSD and SVG.
+- **Depth estimate** — a local tonal depth and surface-normal preview for each project; every response notes it is an estimate, not a measured depth map.
+
+### Editor & export
+
+- **Konva canvas editor** — `react-konva` + Zustand studio with drag, resize, rotate, double-click inline text editing, typography inspector, layer-stack reordering, hide/show/lock toggles and undo/redo history.
+- **Exports** — flattened PNG/JPG + layered PSD (`ag-psd`), editable SVG (live, selectable `<text>` elements), WebP, PNG 2× for print handoff, and a project archive (`.layercraft.json`).
+- **Batch extraction** — pick up to 20 images or a folder. The backend runs full extraction on each file unattended and reports per-file stage, progress, layer counts and errors; one failure does not stop the run.
+- **Pre-flight & print guides** — traffic-light audit for effective DPI, safe zones and WCAG 2.2 AA contrast with one-click fixes and an export gate; non-printing thirds, 12-column, bleed, tri-fold and parametric book-spine overlays.
+- **Color Wheel plugin** — a modeless, draggable precision colour toolkit: retina wheel with keyboard support, H/S/L sliders, hex entry, native picker and screen eyedropper; ten harmony modes; HEX, RGB, HSL, OKLCH, Display P3, CMYK and nearest CSS-name chips; WCAG contrast grades and colour-vision simulation; tints & shades, 30-colour history, saved-palette library, and CSS/CSS Color 4 + P3/SCSS/Tailwind/JSON export. **Apply to selection** writes the picked colour to shapes as fill, cutouts as tint and text as ink.
+- **Floating selection toolbar** — the "Object · 92% match · Is this the object you want?" bar has a drag handle, is clamped to the canvas edges, re-docks on double-click and starts docked on every new selection.
+- **Command palette & shortcuts** — Ctrl+K palette and conventional editor bindings (copy/cut/paste/duplicate, select all, undo/redo, hold-space hand tool, zoom, nudge, Delete, save archive), ignored while typing.
+- **Style copy** — an eyedropper that samples a layer's colour, stroke and opacity and applies them to another layer; colour travels between all layer kinds, stroke and geometry between vector shapes.
+- **AI assistant & MCP** — 13+ providers (OpenAI, Anthropic, Google Gemini, Mistral, Groq, Together, DeepSeek, xAI, OpenRouter, Ollama, LM Studio, Azure OpenAI and any OpenAI-compatible endpoint). Smart context assembles the project's layers, selection, pins and notes. Add stdio or streamable-HTTP MCP servers, discover their tools and call them in-app (stdio is opt-in via `ALLOW_STDIO_MCP=true`).
+- **One action, one place** — a horizontal, icon-only command bar ordered by usage with hover labels; a single set of extraction actions; quick-export split button driven by the default-export preference.
+
+---
+
+## How it works
+
+The backend exposes an asynchronous job pipeline with clear progress states:
+
+```
+upload → segmenting → ocr → matching_fonts → inpainting → ready
+```
+
+1. The image is validated (≤15 MB, ≤4096 px) and dimensions are read from the header before decode, so decompression bombs return HTTP 400 instead of a traceback.
+2. Prompts (click / box / brush / auto) are resolved against silhouette candidates and GrabCut into a pixel-accurate RGBA mask.
+3. Text regions are detected and, with an OCR provider, converted into editable text layers with sampled style.
+4. Masks are dilated and inpainted to produce the clean background plate.
+5. The resulting `ProjectDocument` is sent to the Konva studio for editing and export.
+
+Coordinate scaling between the original image resolution and the responsive canvas viewport (zoom/pan) is handled cleanly; inference never blocks the main event loop.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS 4, React 19, `react-konva`/Konva, Zustand, `ag-psd`, lucide-react |
+| Backend | Python 3.12, FastAPI, Pydantic v2, OpenCV (headless), ONNX Runtime, Pillow, httpx, boto3 |
+| Models | YOLO11n detector (bundled, 11 MB), Big-LaMa inpainting (209 MB, SHA-pinned runtime download) |
+| Desktop | Electron 35 + electron-builder (NSIS x64 installer) |
+| Tests | pytest + pytest-asyncio, ESLint 9, TypeScript, Playwright |
+
+Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schema-contract.json`.
+
+---
+
+## Installation
+
+### Requirements
+
+- **Node.js 20+** (22 recommended) and npm
+- **Python 3.12** with `uv` (recommended) or pip
+- Windows 10/11 x64 for the desktop installer
+- ~4 GB free disk space for models and build outputs
+
+> ### Working from a fresh clone
+> Dependencies, build outputs, runtime storage, logs and scratch state are intentionally excluded by `.gitignore`. After cloning, follow the steps below to install frontend and backend dependencies; run `npm run build` in `frontend` to regenerate `frontend/out` before packaging the desktop app. The 11 MB `yolo11n.onnx` detector is tracked; the 209 MB `big_lama_fp32.onnx` model is downloaded automatically on first use from the SHA-256-pinned HuggingFace URL in `backend/app/services/lama_runtime.py`, keeping the repository below GitHub's 100 MB per-file limit.
+
+### Option A — Windows desktop installer (easiest)
+
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.8.3/` if building locally).
+2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
+3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
+4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
+
+To build the installer yourself:
+
+```bash
+# 1. Produce the static frontend export
+cd frontend
+npm install
+NEXT_EXPORT=true npm run build          # writes frontend/out
+
+# 2. Produce the bundled backend (PyInstaller)
+cd ../backend
+uv venv --python 3.12 .venv
+.venv\Scripts\Activate.ps1               # PowerShell
+uv pip install -r requirements.txt
+pyinstaller layercraft-backend.spec     # writes backend/dist/layercraft-backend
+
+# 3. Package the desktop app
+cd ../electron
+npm install
+npm run dist:win                         # writes dist/AiMagicGrab-Setup-<version>-x64.exe
+```
+
+### Option B — Run from source
+
+**1. Clone and configure the environment**
+
+```bash
+git clone https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
+cd Ai_Magic_Grab
+cp .env.example .env
+```
+
+**2. Start the FastAPI backend (terminal 1)**
+
+```bash
+cd backend
+uv venv --python 3.12 .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS / Linux:
+source .venv/bin/activate
+uv pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+For a zero-config, fully local run, set `OFFLINE_ENGINE=true` in `.env` before starting (deterministic OpenCV detection and LaMa/Telea filling, no API keys required).
+
+**3. Start the Next.js frontend (terminal 2)**
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and upload an image.
+
+### Option C — Docker Compose
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The frontend is served at http://localhost:3000 and the backend at http://localhost:8000. The backend container waits for `/api/health` before the frontend starts.
+
+---
+
+## Configuration
+
+All settings are read from `.env` (see `.env.example` for the full, documented list).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OFFLINE_ENGINE` | `false` | Deterministic local OpenCV + LaMa fills; no cloud calls |
+| `BACKEND_HOST` / `BACKEND_PORT` | `0.0.0.0` / `8000` | Backend bind address |
+| `CORS_ORIGINS` | `localhost:3000,127.0.0.1:3000` | Explicit allowed origins (no wildcard) |
+| `PUBLIC_BACKEND_URL` | `http://localhost:8000` | URL the frontend uses for assets |
+| `MAX_UPLOAD_BYTES` | `15728640` | 15 MB upload cap |
+| `MAX_IMAGE_DIMENSION` | `4096` | Longest-side pixel cap |
+| `DEFAULT_DILATION_RADIUS` | `10` | Inpainting mask dilation in px |
+| `DETECTION_PROVIDER` | `yolo` | `yolo`, `none`, `groundingdino`, `groundingdino_local` |
+| `YOLO_CONFIDENCE` / `YOLO_IOU` | `0.4` / `0.45` | Detector thresholds |
+| `SAM2_PROVIDER` | `opencv` | `opencv`, `replicate`, `huggingface`, `local` |
+| `OCR_PROVIDER` | `opencv` | `opencv` (region labels) or `paddle` (real text) |
+| `FONT_MATCH_PROVIDER` | `google_fallback` | `google_fallback`, `whatfontis`, `mixfont` |
+| `INPAINT_PROVIDER` | `lama` | `lama`, `flux_erase`, `flux_fill`, `telea` |
+| `LAMA_MODEL_PATH` | _(auto)_ | Custom path to the LaMa ONNX model |
+| `STORAGE_BACKEND` | `local` | `local` or `s3` (R2-compatible) |
+| `ALLOW_STDIO_MCP` | `false` | Opt-in gate for stdio MCP servers |
+
+Provider API keys (`REPLICATE_API_TOKEN`, `HUGGINGFACE_API_TOKEN`, `WHATFONTIS_API_KEY`, `MIXFONT_API_KEY`, etc.) are only needed for the corresponding cloud provider and are stored locally under `<userData>/config/`, never echoed back by the API.
+
+---
+
+## Usage guide
+
+1. **Upload** — drop an image on the canvas or use **Import image**.
+2. **Extract** — choose **Auto grab**, **Grab text** or **Extract all** above the canvas; an extraction may ask to confirm replacing existing layers.
+3. **Refine a selection** — with Grab object active, click the object, then use the floating bar to add/remove brush strokes, pick a colour, cancel or **Grab object**.
+4. **Edit** — select a layer on the left; the Properties panel on the right exposes transform, arrange, blend mode, tint and typography. Double-click text on the canvas to edit inline.
+5. **Compose** — add shapes, text or images from the tool rail; use Style copy to transfer a look; open the Color Wheel to pick and apply colours.
+6. **Print checks** — run **Pre-flight check** and choose a guide preset under **Guides**; rulers toggle with Ctrl+R.
+7. **Export** — use the **Export PNG** split button for the configured format, or the caret for PNG, JPG, WebP, PSD, SVG, PNG 2× or a project archive.
+
+Press **?** or open **Shortcuts and help** for the full key map; **Ctrl+K** opens the command palette.
+
+---
+
+## Verification & tests
+
+```bash
+# Backend unit/integration tests
+cd backend
+.venv/Scripts/python.exe -m pytest -v
+
+# End-to-end HTTP pipeline smoke test (spawns its own backend)
+cd ..
+backend/.venv/Scripts/python.exe scripts/smoke_test.py --spawn
+
+# Frontend
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ESLint and `next build`, and live browser checks of upload → auto-grab → grab-text.
+
+---
+
+## Repository layout
+
+```
+.
+├── .env.example                  # Documented configuration template
+├── docker-compose.yml            # One-command web stack
+├── README.md / LICENSE
+├── backend/
+│   ├── app/
+│   │   ├── main.py               # FastAPI app
+│   │   ├── config.py             # Typed settings
+│   │   ├── api/routes.py         # Endpoints
+│   │   ├── schemas/project.py    # Pydantic document models
+│   │   └── services/             # segmentation, ocr, font_match, inpainting,
+│   │                             # lama_runtime, detector, grounding, hotspots,
+│   │                             # object_refine, surface, depth, pipeline, mcp, storage
+│   ├── tests/                    # pytest suite
+│   └── requirements.txt
+├── frontend/
+│   ├── src/app/                  # Next.js App Router entry + globals.css
+│   ├── src/components/           # EditorShell, CanvasStage, toolbars, dialogs
+│   ├── src/lib/                  # api, export, projectStorage, version, theme
+│   ├── src/store/editorStore.ts  # Zustand state + undo/redo
+│   └── src/types/project.ts      # TypeScript document interfaces
+├── electron/                     # Desktop shell + NSIS packaging
+├── docs/                         # Schema contract, research and screenshots/
+├── evidence/                     # Verification artifacts
+└── scripts/                      # smoke_test.py, capture + regression scripts
+```
+
+---
+
+## Release history
+
+### 1.8.3 — Panel, text, error, colour and merge fixes
+- Side panels show an always-present scrollbar; Properties shows both Align to selection and Align to canvas.
+- Resizing a text frame no longer scales the glyphs in the preview.
+- Job error banners auto-dismiss after six seconds and have a close button.
+- Color Wheel Apply has a Photoshop-style Fill/Stroke swap toggle.
+- Merging shape layers rasterizes them into one editable layer.
+
+### 1.8.2 — Modeless Color Wheel
+- The canvas stays live while the plugin is open; selection and return are preserved.
+- Last colour, harmony mode and vision setting persist locally across reopen and reload.
+- Escape closes the plugin only when focus is inside it.
+
+### 1.8.1 — Color Wheel window and align icons
+- The plugin is two wheel-columns wide (520 px) with Harmony under the H/S/L sliders.
+- The window is draggable via its header grip; double-click re-centres it.
+- All six align icons use one lucide family, matching the Position tool.
+
+### 1.8.0 — Color Wheel plugin
+- Retina wheel, keyboard support, H/S/L sliders, hex entry, native picker, screen eyedropper.
+- Ten harmony modes; HEX/RGB/HSL/OKLCH/Display P3/CMYK/CSS-name chips; WCAG grades and CVD simulation.
+- Tints & shades, 30-colour history, saved palettes, and CSS/P3/SCSS/Tailwind/JSON export.
+- Apply to selection writes fill, tint or ink.
+
+### 1.6.1 — Floating selection toolbar
+- The selection confirmation bar has a 28 × 28 px drag handle, is clamped to the canvas, re-docks on double-click and starts docked.
+
+### 1.6.0 — LaMa inpainting release
+- Big-LaMa is the default engine for auto grab, grab text, erase and background reconstruction, on device and offline.
+- An engine picker lists LaMa, FLUX Erase, FLUX.1 Fill and OpenCV Telea; a missing model falls back to Telea instead of failing.
+- Downloads land as `.part` and are SHA-verified before replacing the model file.
+
+### 1.5.2 — Tool rail release
+- Three tool groups: Capture, Main (with a Shape family flyout and Lasso tools) and standalone Line.
+- Style copy samples colour, stroke, geometry and opacity from one layer to another.
+
+### 1.5.1 — Command bar release
+- Icon-only top command bar with hover labels, ordered by usage; distinct Guides and Zoom menus.
+- One home for each extraction action; legible micro-type.
+
+### 1.5.0 — Security, export-parity and correctness release
+- Asset endpoint no longer serves credential files; desktop CORS wildcard removed; stdio MCP opt-in; provider base URLs validated; oversized images rejected before decode.
+- Layered PSD keeps on-screen order; text export matches canvas wrap/baseline/tracking; blend modes survive SVG and PSD.
+- Undo, concurrent jobs, Escape handling and error boundaries fixed; accessibility contrast and target sizes corrected.
+
+### 1.4.1 — Configuration integrity release
+- Transparency-grid toggle works and persists; ESLint restored; config bounds validated; detector thresholds tested.
+
+### 1.4.0 — Minimal workspace release
+- Simplified start screen, single compact tool rail, three primary actions, quiet properties panel, one light theme.
+
+### 1.1.0 — Floating workspace release
+- Floating extraction/editing toolbars, dockable/floatable Layers panel, compact icon mode, dimension controls, standard shortcuts, persistent layout.
+
+### 1.0.0 — Production release
+- Deterministic production OpenCV engine (no fabricated objects or invented OCR text).
+- 13+ AI providers, smart context, MCP support, Canva-style editor, whole-object selection.
+
+### Earlier milestones
+- **0.9.2** — Rebrand to Ai Magic Grab, Photoshop-style movable tool palette, rulers & draggable guides.
+- **0.9.1** — Bug-hunter patch: dialog key guards, SVG escaping, blend parity, Electron traversal fix; configuration-first verification.
+- **0.9.0** — Pre-flight traffic light, print guides, non-destructive compositing, WebP export.
+- **0.7.0** — Version and build date in the title bar.
+- **0.6.0** — Perspective-aware surface text via a Coons patch.
+- **0.5.0** — Object hotspots and scoped edits.
+- **0.4.1 / 0.4.0** — Local fonts; object recolor, hard-mask lock, editable SVG, PNG 2×, depth preview, batch extraction.
+
+---
+
+## License
+
+MIT License
+
+Copyright (c) 2026 Manjay Dongol
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

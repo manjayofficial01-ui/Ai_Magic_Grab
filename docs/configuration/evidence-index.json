@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "1.0",
+  "environment": {
+    "product": "LayerCraft",
+    "version": "1.6.0",
+    "os": "Windows 11",
+    "browser": "Chromium via the in-app browser (FilePanel)",
+    "created": "2026-12-09",
+    "revalidated": "2026-12-12"
+  },
+  "evidence": [
+    {
+      "id": "EV-CFG-01",
+      "type": "source",
+      "location": "frontend/src/lib/preferences.ts",
+      "claim": "AppPreferences shape, defaults, storage key layercraft.prefs.v1, normalization allowlists and fallback behavior.",
+      "status": "source-derived"
+    },
+    {
+      "id": "EV-CFG-02",
+      "type": "source",
+      "location": "frontend/src/components/PreferencesDialog.tsx",
+      "claim": "Preference control surfaces, labels, shortcuts UI, config import/export and reset behavior.",
+      "status": "source-derived"
+    },
+    {
+      "id": "EV-CFG-03",
+      "type": "source",
+      "location": "backend/app/config.py",
+      "claim": "Backend Settings defaults, types, env loading and CORS property.",
+      "status": "source-derived"
+    },
+    {
+      "id": "EV-CFG-04",
+      "type": "source",
+      "location": "electron/main.js",
+      "claim": "Electron passes --api-base-url to the renderer and spawns backend with host/port/storage/mock flags.",
+      "status": "source-derived"
+    },
+    {
+      "id": "EV-CFG-05",
+      "type": "source+observation",
+      "location": "frontend/src/components/TopToolbar.tsx, EditorShell.tsx, lib/export.ts, bug-hunter-report-2026-12-09.md",
+      "claim": "Export menu, guide presets, preflight gate; prior audit proved defaultExportFormat had no consumer (BH-07).",
+      "status": "source-derived plus prior runtime observation"
+    },
+    {
+      "id": "EV-CFG-06",
+      "type": "source",
+      "location": "frontend/src/lib/api.ts, lib/projectStorage.ts, types/project.ts",
+      "claim": "Project-scoped settings, IndexedDB storage and archive import validation boundary.",
+      "status": "source-derived"
+    },
+    {
+      "id": "EV-CFG-07",
+      "type": "automated run",
+      "location": "bug-hunter-report-2026-12-09.md, baseline command logs",
+      "claim": "Typecheck/build/tests/audits baseline and CLI flags used in this workspace.",
+      "status": "observed"
+    },
+    {
+      "id": "EV-CFG-08",
+      "type": "runtime experiment",
+      "location": "docs/configuration/test-matrix.csv (TC-QUICK-*)",
+      "claim": "Post-fix browser and unit observations of default, all enum values, persistence, import, reset and failure path.",
+      "status": "observed 2026-12-09 (8/8 rows executed)"
+    },
+    {
+      "id": "EV-CFG-09",
+      "type": "source",
+      "location": "backend/app/services/{segmentation,grounding,detector,ocr,font_match,inpainting,pipeline}.py, frontend/src/components/{EditorShell,RulerBar,MinimalTopBar}.tsx",
+      "claim": "Consumer traces for settings added after v0.9.1: offline engine (6 modules), detection provider builders, YOLO/Grounding DINO parameter reads, shadow pipeline read, rulers (5 refs), toolbars (9 refs), AI/MCP settings stores (defaults + corrupt-file fallback, API-key redaction).",
+      "status": "source-derived",
+      "recorded": "2026-12-10"
+    },
+    {
+      "id": "EV-CFG-10",
+      "type": "source+runtime experiment",
+      "location": "frontend/src/components/PreferencesDialog.tsx (removed blocks), EditorShell.tsx:346-349, frontend/src/app/layout.tsx:10, frontend/src/app/globals.css:1-9, evidence/2026-12-10_cfg-prefs-inert-controls-removed_verified.png",
+      "claim": "Inert-control discovery (theme: 0 consumers + hardcoded light + single shared palette; showCanvasGrid: 0 consumers outside dialog) and post-fix runtime verification: dialog renders without the two controls, remaining controls intact, no console errors, legacy localStorage keys retained after boot with theme=dark/showCanvasGrid=true seeded.",
+      "status": "observed",
+      "recorded": "2026-12-10"
+    },
+    {
+      "id": "EV-CFG-11",
+      "type": "automated run",
+      "location": "backend/tests (44/44 pass, 2026-12-10), frontend tsc --noEmit clean, next build clean, live GET /api/health at v1.4.0 (provider report observed)",
+      "claim": "Full-suite execution including new configuration contract tests; live backend observation of configured-provider reporting.",
+      "status": "observed",
+      "recorded": "2026-12-10"
+    },
+    {
+      "id": "EV-CFG-12",
+      "type": "source+runtime experiment",
+      "location": "frontend/src/lib/preferences.ts (version 1|2 migration), CanvasStage.tsx (showCheckerboard prop), PreferencesDialog.tsx (restored checkbox), backend/app/config.py (pydantic Field ranges), frontend/eslint.config.mjs, evidence/2026-12-10_cfg-grid-toggle-and-rulers_verified.png",
+      "claim": "Defect-closure pass for v1.4.1: grid toggle wired with v1→v2 migration (legacy false materializes to the old always-on true; v2 persists and reloads correctly — observed in browser); Ctrl+R rulers toggle observed (canvas count 1→3→1, persisted); YOLO confidence/IoU flow from env to detector and NMS keep-set varies with the IoU parameter; 6/6 out-of-range numerics rejected at startup; npm run lint exits 0 (BH-08 closed).",
+      "status": "observed",
+      "recorded": "2026-12-10"
+    },
+    {
+      "id": "EV-CFG-13",
+      "type": "automated run (packaged app)",
+      "location": "electron/dist/win-unpacked/Ai Magic Grab.exe launched with --remote-debugging-port=9333; Playwright connectOverCDP probe of the packaged renderer",
+      "claim": "Packaged 1.4.1 desktop app boots: landing page renders with no startup alert; preload injects apiBaseUrl=http://127.0.0.1:35628 (random free port via additionalArguments); the renderer fetched /api/health through that injected base and got version 1.4.1 with all providers configured. Closes the CFG-ELECTRON-API-BASE residual from baseline 2.",
+      "status": "observed",
+      "recorded": "2026-12-10"
+    },
+    {
+      "id": "EV-CFG-14",
+      "type": "runtime",
+      "location": "live backend on 127.0.0.1 (isolated storage dir) + backend/tests/test_security_regressions.py",
+      "claim": "The asset endpoint refuses every key outside the projects/ subtree; credential files persist outside the served root; a legacy credential file is moved on startup; project assets still resolve.",
+      "status": "verified"
+    },
+    {
+      "id": "EV-CFG-15",
+      "type": "runtime",
+      "location": "live backend, request with Origin: https://evil.example.com and Origin: http://127.0.0.1:4173",
+      "claim": "A foreign origin is not echoed and carries no Allow-Origin header; the app origin is echoed; the desktop launcher no longer sets CORS_ORIGINS=*.",
+      "status": "verified"
+    },
+    {
+      "id": "EV-CFG-16",
+      "type": "runtime",
+      "location": "POST /api/mcp/servers/<id>/test against the live backend",
+      "claim": "A stdio MCP server is refused with 502 and a message naming ALLOW_STDIO_MCP; the flag is documented in .env.example.",
+      "status": "verified"
+    },
+    {
+      "id": "EV-CFG-17",
+      "type": "runtime",
+      "location": "POST /api/ai/models with baseUrl http://169.254.169.254/... and http://127.0.0.1:11434/v1",
+      "claim": "An unsafe provider base URL is rejected with 400 code=invalid_base_url; a loopback local provider is accepted; upstream error bodies never carry the configured key.",
+      "status": "verified"
+    },
+    {
+      "id": "EV-CFG-18",
+      "type": "runtime",
+      "location": "upload of a 5000x100 image and of a decompression-bomb PNG",
+      "claim": "Dimensions are checked before any full decode and a bomb returns 400 rather than 500.",
+      "status": "verified"
+    },
+    {
+      "id": "EV-CFG-19",
+      "type": "source",
+      "location": "frontend/src/components/PreferencesDialog.tsx + frontend/src/lib/preferences.ts",
+      "claim": "The Workspace Panels section now advertises only the Layers visibility toggle; the orientation, position, docked and collapsed controls that had no consumer were removed.",
+      "status": "source-derived"
+    },
+    {
+      "id": "EV-CFG-20",
+      "type": "runtime",
+      "location": "browser session against the static export on 127.0.0.1:4173",
+      "claim": "Upload, auto-grab and grab-text drive the editor; the properties panel dispatches on the selected layer type (text -> FONT/SIZE/WEIGHT, object -> ALIGN/TINT).",
+      "status": "verified"
+    },
+    {
+      "id": "EV-CFG-21",
+      "type": "runtime (packaged backend)",
+      "location": "backend/dist/layercraft-backend/layercraft-backend.exe launched on 127.0.0.1:8021 against a throw-away storage dir",
+      "claim": "The PyInstaller bundle rebuilt from the fixed source carries every hardening: /api/health reports 1.5.0; PUT and GET /api/ai/settings mask the key; GET /api/assets/ai-settings.json and /api/assets/config/ai-settings.json both 404; a foreign Origin is not echoed while the loopback app origin is; a non-loopback http:// provider base URL is refused with 400 code=invalid_base_url before any request; a loopback http:// base URL proceeds and fails with a sanitised 502; a stdio MCP server is refused with 502 and no calc.exe process is ever created; the stored credential file lands in <storage-parent>/config/ and nothing credential-shaped remains inside the served tree.",
+      "status": "verified",
+      "recorded": "2026-12-11"
+    },
+    {
+      "id": "EV-CFG-22",
+      "type": "automated run (packaged app)",
+      "location": "electron/dist-v1.5.0/win-unpacked/Ai Magic Grab.exe launched and inspected; electron/dist-v1.5.0/AiMagicGrab-Setup-1.5.0-x64.exe",
+      "claim": "The packaged 1.5.0 desktop app boots its own bundled backend on a random free port and answers /api/health with version 1.5.0; the window title reads 'Ai Magic Grab v1.5.0 . build 2026.12.11'; %APPDATA%/ai-magic-grab-desktop/config/ is created beside storage/ as the credential location, confirming the fixed layout survives packaging.",
+      "status": "verified",
+      "recorded": "2026-12-11"
+    },
+    {
+      "id": "EV-CFG-23",
+      "type": "source",
+      "location": "frontend/src/components/PreferencesDialog.tsx (diagnostics grid), frontend/src/lib/version.ts",
+      "claim": "The build version is now rendered: /api/health's version field, previously fetched into a typed but unused field, appears as 'Backend: <version>' in the diagnostics grid, and the previously consumer-less APP_VERSION / APP_BUILD constants appear as 'App: v<version> . build <build>' outside the health branch so they stay visible when the backend is unreachable.",
+      "status": "source-derived",
+      "recorded": "2026-12-11"
+    },
+    {
+      "id": "EV-CFG-24",
+      "type": "runtime",
+      "location": "live editor at 1280x720 in Chromium, served from the static export on 127.0.0.1:4173 (v1.5.1 build)",
+      "claim": "The top bar's overflow menu is replaced by a horizontal icon-only command bar in the order Redo, Undo, New project, Rulers, Compare original, Guides, Batch extraction, Pre-flight check, Command palette, AI assistant, MCP servers, Preferences, Shortcuts, Zoom, Reset view, Save project archive, Export PNG. Every command measures 32x32 and carries an aria-label; the tooltip pseudo-element is opacity 0 at rest and 1 on hover at 11px/600; the Guides and Zoom menus use role=menu with menuitemradio entries and stay inside the viewport; selecting a guide applies it and updates the button label; the document and header have zero horizontal overflow; the canvas header contains each extraction action exactly once while the properties panel contains none and shows 'No layer selected.'; the console reports zero warnings and zero errors.",
+      "status": "verified",
+      "recorded": "2026-12-11"
+    },
+    {
+      "id": "EV-CFG-25",
+      "type": "runtime",
+      "location": "live editor at 1280x720 in Chromium, served from the static export on 127.0.0.1:4173 (v1.5.2 build), and the packaged backend in electron/dist-v1.5.2",
+      "claim": "The tool rail reads 8 capture tools, then Add text, Shape, Add image, Style copy, Position and Lasso tools, then a standalone Line; the More tools overflow menu is gone. The Shape and Lasso tools controls carry aria-haspopup=menu, open their family on a 450 ms press-and-hold or a right-click, close on Escape, and mark the current member (filled 17.26:1 against inactive 6.58:1). The rail does not scroll (scrollHeight equals clientHeight, 664) and the document has no horizontal overflow. The Style copy eyedropper samples a layer and applies it to another: 'Style copied from \"Object 2\"' then 'Style applied to \"Object 1\".', with the blue rectangle taking the sampled red on the canvas, and Escape produces 'Style copy cancelled.' after which the next click samples instead of applying. The console reports zero warnings and zero errors. The packaged artifacts carry the release: app.asar contains 1.5.2 and neither 1.5.1 nor 1.5.0, the bundled backend answers /api/health with version 1.5.2, and the shipped page chunk contains 1.5.2, 'Style copy' and 'Lasso tools'. The v1.5.0 security probes were re-run against the packaged binary and still hold: both credential asset paths answer 404, a foreign Origin receives no Access-Control-Allow-Origin, a non-loopback http:// provider base URL is refused with 400 invalid_base_url, and a stdio MCP server is refused with 502 without creating the process.",
+      "status": "verified",
+      "recorded": "2026-12-11"
+    },
+    {
+      "id": "EV-CFG-26",
+      "type": "runtime",
+      "location": "backend/tests/test_inpainting.py (74 tests) inside the full pytest suite; the PyInstaller bundle built from backend/layercraft-backend.spec into a temporary directory and launched on 127.0.0.1:8031 with a throw-away storage directory; measurement probes on a Core i5-13450HX (6 performance and 4 efficiency cores, CPU only, on mains power)",
+      "claim": "The bundled big-lama export (app/models/big_lama_fp32.onnx, 208,851,664 bytes, SHA-256 pinned in lama_runtime.py) fills a gap by rebuilding the background: on a synthetic dot-grid poster with a known true background the mean error inside the gap is 1.1 grey levels at dilation 10 and 1.6 at dilation 0 against 3.3 and 3.0 for OpenCV Telea, and in every case the pixels outside the gap are bit-identical to the source. Not one pixel outside the gap is rewritten, including when two hole groups have overlapping boxes, when the gap lies on an image corner or when the picture is smaller than its window. A lone pixel of hole and 1 to 8 px hairlines are removed rather than tinted. An unchanged gap is solved once and a solved gap is never reused for another picture. A missing model, a configured path that points nowhere or a model that raises mid-fill leaves a Telea plate and is reported by /api/health. A model is used only after its size and SHA-256 match the pin; downloads are https-only, atomic and leave no partial file. The model's worker threads are pinned to the performance cores. The hosted FLUX engines send the documented fields with the key only in its header and only to the configured host, take only the gap from the answer, and report every failure without quoting the key or the response body. The frozen backend, built from the spec, reports inpaintProvider lama with the model loaded and pinned, completes a grab in 2.24 s and produces a clean plate bit-identical (maximum difference 0) to the engine run from the source tree. The hosted engines were not called against the live services.",
+      "status": "verified",
+      "recorded": "2026-12-12"
+    }
+  ]
+}

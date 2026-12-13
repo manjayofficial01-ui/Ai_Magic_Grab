@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://layercraft.dev/schemas/project-document.v1.json",
+  "title": "LayerCraft ProjectDocument Contract",
+  "description": "Shared JSON schema contract between FastAPI backend and Next.js frontend.",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "name",
+    "width",
+    "height",
+    "originalImageUrl",
+    "background",
+    "objects",
+    "texts",
+    "layerOrder",
+    "status",
+    "dilationRadius",
+    "inpaintMode",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "originalImageUrl": { "type": "string" },
+    "background": { "$ref": "#/$defs/BackgroundLayer" },
+    "objects": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ObjectLayer" }
+    },
+    "texts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/TextLayer" }
+    },
+    "layerOrder": {
+      "type": "array",
+      "description": "Ordered bottom-to-top layer IDs (excluding background, which is always the base layer).",
+      "items": { "type": "string" }
+    },
+    "status": { "$ref": "#/$defs/PipelineStage" },
+    "activeJobId": { "type": ["string", "null"] },
+    "errorMessage": { "type": ["string", "null"] },
+    "dilationRadius": { "type": "integer", "minimum": 0, "maximum": 64 },
+    "inpaintMode": { "$ref": "#/$defs/InpaintMode" },
+    "hotspots": {
+      "type": "array",
+      "description": "White-circle pins over scanned object regions. Each pin stores its own mask.",
+      "items": { "$ref": "#/$defs/Hotspot" }
+    },
+    "scopedEdits": {
+      "type": "array",
+      "description": "Scoped edit turns. previousEditId chains turns.",
+      "items": { "$ref": "#/$defs/ScopedEdit" }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "Hotspot": {
+      "type": "object",
+      "required": ["id", "label", "source", "x", "y", "width", "height", "point", "maskUrl", "confidence", "visible"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "source": { "type": "string", "enum": ["auto_scan", "user_pin"] },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 1 },
+        "height": { "type": "number", "minimum": 1 },
+        "point": { "$ref": "#/$defs/PolygonPoint" },
+        "maskUrl": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "visible": { "type": "boolean" }
+      }
+    },
+    "ScopedEdit": {
+      "type": "object",
+      "required": ["id", "instruction", "hotspotIds", "maskUrl", "layerIds", "previousEditId", "note", "createdAt"],
+      "properties": {
+        "id": { "type": "string" },
+        "instruction": { "type": "string" },
+        "hotspotIds": { "type": "array", "items": { "type": "string" } },
+        "maskUrl": { "type": "string" },
+        "layerIds": { "type": "array", "items": { "type": "string" } },
+        "previousEditId": { "type": ["string", "null"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PipelineStage": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "segmenting",
+        "ocr",
+        "matching_fonts",
+        "inpainting",
+        "ready",
+        "error"
+      ]
+    },
+    "InpaintMode": {
+      "type": "string",
+      "enum": ["telea", "lama", "flux_fill"]
+    },
+    "PolygonPoint": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      }
+    },
+    "BoundingBox": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 1 },
+        "height": { "type": "number", "minimum": 1 }
+      }
+    },
+    "FontCandidate": {
+      "type": "object",
+      "required": ["family", "source", "confidence"],
+      "properties": {
+        "family": { "type": "string" },
+        "source": { "type": "string", "enum": ["google", "whatfontis", "mixfont", "system"] },
+        "weight": { "type": "integer", "default": 400 },
+        "style": { "type": "string", "enum": ["normal", "italic"], "default": "normal" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "googleFontUrl": { "type": ["string", "null"] }
+      }
+    },
+    "BackgroundLayer": {
+      "type": "object",
+      "required": ["id", "type", "name", "imageUrl", "cleanPlateUrl", "combinedMaskUrl", "visible", "opacity"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "background" },
+        "name": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "cleanPlateUrl": { "type": ["string", "null"] },
+        "combinedMaskUrl": { "type": ["string", "null"] },
+        "visible": { "type": "boolean" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "ObjectLayer": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "name",
+        "imageUrl",
+        "maskUrl",
+        "x",
+        "y",
+        "width",
+        "height",
+        "originalBbox",
+        "rotation",
+        "scaleX",
+        "scaleY",
+        "opacity",
+        "visible",
+        "locked",
+        "confidence",
+        "sourcePrompt"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "object" },
+        "name": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "maskUrl": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 1 },
+        "height": { "type": "number", "minimum": 1 },
+        "originalBbox": { "$ref": "#/$defs/BoundingBox" },
+        "rotation": { "type": "number" },
+        "scaleX": { "type": "number" },
+        "scaleY": { "type": "number" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "visible": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "tint": {
+          "type": ["string", "null"],
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Render-time recolor of the cutout. Null keeps the source pixels."
+        },
+        "tintStrength": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.8 },
+        "blendMode": {
+          "type": "string",
+          "enum": ["source-over", "multiply", "screen", "overlay", "darken", "lighten"],
+          "default": "source-over",
+          "description": "Render-time composite mode. The source cutout pixels are unchanged."
+        },
+        "brightness": { "type": "number", "minimum": -0.5, "maximum": 0.5, "default": 0 },
+        "contrast": { "type": "number", "minimum": -0.5, "maximum": 0.5, "default": 0 },
+        "saturation": { "type": "number", "minimum": -0.5, "maximum": 0.5, "default": 0 },
+        "sourcePrompt": { "type": "string" },
+        "sourceLayerId": { "type": ["string", "null"], "description": "Layer this object was separated from. Selecting the source never re-selects the object." },
+        "extractionPrompt": { "type": ["string", "null"] },
+        "mergedLayerIds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "TextLayer": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "name",
+        "text",
+        "x",
+        "y",
+        "width",
+        "height",
+        "polygon",
+        "rotation",
+        "fontSize",
+        "fontFamily",
+        "fontWeight",
+        "fontStyle",
+        "fill",
+        "align",
+        "lineHeight",
+        "letterSpacing",
+        "opacity",
+        "visible",
+        "locked",
+        "maskUrl",
+        "confidence",
+        "matchedFonts"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "text" },
+        "name": { "type": "string" },
+        "text": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 1 },
+        "height": { "type": "number", "minimum": 1 },
+        "polygon": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PolygonPoint" }
+        },
+        "rotation": { "type": "number" },
+        "fontSize": { "type": "number", "minimum": 4 },
+        "fontFamily": { "type": "string" },
+        "fontWeight": { "type": "integer", "minimum": 100, "maximum": 900 },
+        "fontStyle": { "type": "string", "enum": ["normal", "italic"] },
+        "fill": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "align": { "type": "string", "enum": ["left", "center", "right"] },
+        "lineHeight": { "type": "number", "minimum": 0.5, "maximum": 4.0 },
+        "letterSpacing": { "type": "number" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "visible": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "maskUrl": { "type": "string" },
+        "warp": {
+          "type": ["object", "null"],
+          "description": "Surface placement: 4 corners, 4 edge arcs, shape, finish and target mask. Null for flat text."
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "matchedFonts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FontCandidate" }
+        }
+      }
+    }
+  }
+}

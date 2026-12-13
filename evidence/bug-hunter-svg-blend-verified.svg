@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+<title>BugHunterBlend</title>
+<desc>Flat text layers are live, selectable SVG text. Warped surface text and object layers are embedded raster PNG images: a mesh warp and a cutout mask are not vector paths. Uploaded local fonts are embedded; other fonts are referenced by family name.</desc>
+<g id="o1" data-name="BlendObject" data-raster="true" opacity="1" style="mix-blend-mode:multiply" transform="translate(5 5) rotate(0) scale(1 1)"><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4AWL6z8DwH4SZGKAAAAAA//8qMqaOAAAABklEQVQDADYSBAFv606fAAAAAElFTkSuQmCC" x="0" y="0" width="20" height="20" preserveAspectRatio="none"/></g>
+<g id="t1" data-name="Fixture Text" opacity="1" transform="translate(10 10) rotate(0)"><text x="0" y="0" font-family="Inter" font-size="20" font-weight="400" font-style="normal" letter-spacing="0" fill="#FFFFFF" text-anchor="start" dominant-baseline="text-before-edge"><tspan x="0">XSS</tspan></text></g>
+</svg>

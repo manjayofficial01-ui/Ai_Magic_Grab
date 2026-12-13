@@ -1,0 +1,63 @@
+{
+  "schema": "layercraft-project-archive",
+  "version": 1,
+  "exportedAt": "2026-12-09T00:00:00Z",
+  "project": {
+    "id": "bug-hunter-fixture",
+    "version": 1,
+    "name": "BugHunterFixture",
+    "width": 200,
+    "height": 100,
+    "originalImageUrl": "",
+    "background": {
+      "id": "background",
+      "type": "background",
+      "name": "Background",
+      "imageUrl": "",
+      "cleanPlateUrl": null,
+      "combinedMaskUrl": null,
+      "visible": false,
+      "opacity": 1
+    },
+    "objects": [],
+    "texts": [
+      {
+        "id": "t1",
+        "type": "text",
+        "name": "Fixture Text",
+        "text": "XSS",
+        "x": 10,
+        "y": 10,
+        "width": 100,
+        "height": 30,
+        "polygon": [],
+        "rotation": 0,
+        "fontSize": 20,
+        "fontFamily": "Inter",
+        "fontWeight": 400,
+        "fontStyle": "normal",
+        "fill": "#111827\" onload=\"alert(1)",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false,
+        "maskUrl": "",
+        "confidence": 1,
+        "matchedFonts": [],
+        "warp": null
+      }
+    ],
+    "layerOrder": ["t1"],
+    "status": "ready",
+    "activeJobId": null,
+    "errorMessage": null,
+    "dilationRadius": 10,
+    "inpaintMode": "telea",
+    "hotspots": [],
+    "scopedEdits": [],
+    "createdAt": "2026-12-09T00:00:00Z",
+    "updatedAt": "2026-12-09T00:00:00Z"
+  }
+}

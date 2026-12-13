@@ -1,0 +1,45 @@
+﻿surface_id,area,route,state,evidence_id,notes
+SURF-PREF-GLOBAL,Global preferences,Preferences dialog → Accessibility & Shortcuts,visited,EV-CFG-02,Single-key toggle and 11 remappable tool keys
+SURF-PREF-EDITOR,Global preferences,Preferences dialog → Editor Defaults,visited,EV-CFG-02,Dilation radius and inpaint engine are consumed on new upload
+SURF-PREF-EXPORT,Global preferences,Preferences dialog → Quick Export Format,visited,EV-CFG-02,Quick-export consumer shipped in v0.9.1 pass (DEV-QUICK-01)
+SURF-PREF-THEME,Global preferences,Preferences dialog → Editor Defaults → Workspace Theme,removed,EV-CFG-10,Inert control (0 consumers; app hardcodes light); select removed 2026-12-10 (DEV-THEME-01); stored theme key retained for v1 compat
+SURF-PREF-GRID,Global preferences,Preferences dialog → transparency grid checkbox,visited,EV-CFG-12,Restored with live consumer 2026-12-10 (CanvasStage showCheckerboard); v1→v2 prefs migration materializes the old always-on value; see DEV-GRID-01 history
+SURF-PREF-RULERS,Global preferences,Command palette / View menu → Show Rulers (Ctrl+R),visited,EV-CFG-12,Consumed by EditorShell (5 refs) and RulerBar; Ctrl+R toggle observed in browser 2026-12-10 (canvases 1→3→1)
+SURF-PREF-TOOLBARS,Global preferences,Preferences dialog → Workspace Toolbars (visible/orientation/position/collapse/dock per panel),visited,EV-CFG-02,Consumed by toolbar components (9 refs); added after v0.9.1 baseline
+SURF-PREF-PRINT,Global preferences,Guides toolbar menu → 6 presets + book parameters,visited,EV-CFG-05,Persisted through AppPreferences
+SURF-PREF-LIFECYCLE,Global preferences,Export JSON / Import JSON / Reset / Done,visited,EV-CFG-02,Import uses normalizePreferences; Reset uses DEFAULT_PREFERENCES
+SURF-PROVIDER-STATUS,Integration,Preferences dialog → Backend AI Providers,visited,EV-CFG-02,Read-only /api/health display
+SURF-EXPORT-MENU,Export,TopToolbar export menu,visited,EV-CFG-05,Six one-off formats plus project archive
+SURF-EXPORT-GATE,Export,Pre-flight confirmation dialog,visited,EV-CFG-05,Blocks export when audit reports issues until user confirms
+SURF-PROJECT-OPS,Project,Inspector → mask dilation + inpaint engine,visited,EV-CFG-06,Per-project values initialized from preferences on upload
+SURF-ARCHIVE-IMPORT,Integration,Open Project (.json),visited,EV-CFG-06,Shallow shape validation; no preference payload
+SURF-CANVAS-GUIDE,Document,Guides menu → thirds/12-col/bleed/trifold/spine,visited,EV-CFG-05,Non-printing overlays
+SURF-OBJECT-TONE,Document,Inspector → object blend mode + tone sliders,visited,EV-CFG-05,Render/export-time only
+SURF-AI-SETTINGS,Integration,AI Assistant dialog → PUT/GET /api/ai/settings → LOCAL_STORAGE_DIR/ai-settings.json,visited,EV-CFG-09,Provider selection/base URLs/models; API keys redacted to bullet mask on read (observed); secrets excluded from catalog values
+SURF-MCP-SETTINGS,Integration,MCP dialog → /api/mcp/servers CRUD → LOCAL_STORAGE_DIR/mcp-settings.json,visited,EV-CFG-09,Server commands/URLs/headers; corrupt JSON loads as empty server list (source-derived)
+SURF-HEALTH-REPORT,Integration,GET /api/health provider report,visited,EV-CFG-11,Observed live at v1.4.0: engine + objectDetector + all provider fields reported
+SURF-BACKEND-CORE,Runtime/deployment,.env → app version/mode/environment/log level,source-derived,EV-CFG-03,No production runtime inspected
+SURF-BACKEND-HTTP,Runtime/deployment,.env → host/port/CORS/public URL,source-derived,EV-CFG-03,Configured values unknown outside local test
+SURF-BACKEND-LIMITS,Runtime/deployment,.env → upload bytes/max dimension/dilation,source-derived,EV-CFG-03,Defaults in Settings; documented values diff-tested (TC-ENV-DOCS-MATCH)
+SURF-BACKEND-STORAGE,Runtime/deployment,.env → storage backend/S3 settings,source-derived,EV-CFG-03,Credentials excluded from catalog values
+SURF-BACKEND-PROVIDERS,Runtime/deployment,.env → SAM/OCR/font/inpaint providers + detection family (DETECTION_PROVIDER yolo/none/groundingdino/groundingdino_local + YOLO/Grounding DINO params),source-derived+observed,EV-CFG-09,Provider enums boundary-tested (TC-SETTINGS-ENUM); YOLO consumer observed live; grounding weights unvalidated
+SURF-BACKEND-OFFLINE,Runtime/deployment,.env OFFLINE_ENGINE → gates semantic detection/OCR/font/inpaint/SAM2 to local paths,source-derived+observed,EV-CFG-09,Consumers traced in 6 modules; gating observed (TC-OFFLINE-GATES); live defaults observed via /api/health
+SURF-BACKEND-SHADOW,Runtime/deployment,.env → shadow detection/max offset,source-derived+observed,EV-CFG-09,Boolean + numeric; both ON and OFF behavior observed (TC-SHADOW-DEFAULT/OFF)
+SURF-ELECTRON-ARGS,Runtime/deployment,Electron additionalArguments / spawn args,source-derived,EV-CFG-04,Random loopback ports and API base URL injection
+SURF-ELECTRON-DATA,Runtime/deployment,Electron userData storage dir,blocked,EV-CFG-04,Runtime path not inspected; no personal data read
+SURF-CLI-SMOKE,Automation,scripts/smoke_test.py flags,visited,EV-CFG-07,--spawn and health port observed in baseline runs
+SURF-BUILD-FLAGS,Automation,NEXT_EXPORT and npm scripts,visited,EV-CFG-07,Used for standalone/static export builds
+SURF-PREFS-STORAGE,Lifecycle,localStorage layercraft.prefs.v1,source-derived+observed,EV-CFG-10,Legacy theme/showCanvasGrid keys retained after boot (TC-PREFS-LEGACY-KEYS)
+SURF-PROJECT-STORAGE,Lifecycle,IndexedDB layercraft-projects + active pointer,source-derived,EV-CFG-06,Per-browser profile
+SURF-ASSET-SERVE,Backend HTTP,GET /api/assets/{key},visited,EV-CFG-14,Scoped to the projects/ subtree; credential files are unreachable (TC-ASSET-SCOPE-01..03)
+SURF-CRED-FILES,Backend filesystem,<storage>/../config/*.json,visited,EV-CFG-14,Credential files live outside the served root; legacy file migrated on startup
+SURF-MCP-STDIO,Backend MCP,stdio transport spawn,visited,EV-CFG-16,Opt-in via ALLOW_STDIO_MCP; refused by default with an actionable message
+SURF-PROVIDER-URL,Backend AI,provider baseUrl,visited,EV-CFG-17,https-only allow-list with a loopback exception; upstream errors sanitised
+SURF-VERSION-DISPLAY,Frontend UI,Preferences > Backend diagnostics grid,visited,EV-CFG-23,"App version and backend version are both rendered; the app line survives a backend outage"
+SURF-PACKAGED-BACKEND,Packaged runtime,resources/backend/layercraft-backend.exe,visited,EV-CFG-21,"The shipped binary carries every hardening; probed on an isolated port"
+SURF-PACKAGED-APP,Packaged runtime,win-unpacked/Ai Magic Grab.exe,visited,EV-CFG-22,"Window title and /api/health both report 1.5.0; credential dir created beside storage/"
+SURF-COMMAND-BAR,Frontend UI,top bar horizontal command bar,visited,EV-CFG-24,"Icon-only commands in usage order; label on hover and on keyboard focus; no overflow menu remains in this region"
+SURF-ZOOM-MENU,Frontend UI,top bar > Zoom dropdown,visited,EV-CFG-24,"Scale-only steps (25/50/100/200/400%); Reset view is a separate command that also re-centres"
+SURF-TOOL-RAIL,Frontend UI,left tool rail,visited,EV-CFG-25,"Three groups: 8 capture tools; then Add text / Shape / Add image / Style copy / Position / Lasso tools; then a standalone Line. The More tools overflow menu is deleted"
+SURF-SHAPE-FLYOUT,Frontend UI,tool rail > Shape flyout,visited,EV-CFG-25,"Rectangle / Circle / Triangle / Star; opens on a 450 ms press-and-hold or a right-click; the current member is marked and Escape closes it"
+SURF-STYLE-COPY,Frontend UI,tool rail > Style copy eyedropper,visited,EV-CFG-25,"Samples a layer colour, stroke and opacity and applies them to another layer; C shortcut; Escape cancels a held style"

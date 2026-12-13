@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+<title>BugHunterFixture</title>
+<desc>Flat text layers are live, selectable SVG text. Warped surface text and object layers are embedded raster PNG images: a mesh warp and a cutout mask are not vector paths. Uploaded local fonts are embedded; other fonts are referenced by family name.</desc>
+<g id="t1" data-name="Fixture Text" opacity="1" transform="translate(10 10) rotate(0)"><text x="0" y="0" font-family="Inter" font-size="20" font-weight="400" font-style="normal" letter-spacing="0" fill="#111827&quot; onload=&quot;alert(1)" text-anchor="start" dominant-baseline="text-before-edge"><tspan x="0">XSS</tspan></text></g>
+</svg>

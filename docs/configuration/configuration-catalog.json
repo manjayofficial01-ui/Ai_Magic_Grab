@@ -1,0 +1,2396 @@
+{
+  "schemaVersion": "1.0",
+  "reference": {
+    "product": "LayerCraft",
+    "version": "1.6.0",
+    "environment": "self-reference; local Windows build",
+    "basis": "source contracts plus isolated runtime checks",
+    "baselines": [
+      {
+        "date": "2026-12-09",
+        "version": "0.9.1",
+        "tests": "22/22 pytest",
+        "note": "initial CFRE pass: 12 settings / 25 surfaces; DEV-QUICK-01 shipped"
+      },
+      {
+        "date": "2026-12-10",
+        "version": "1.4.0",
+        "tests": "44/44 pytest",
+        "note": "revalidation pass: 22 settings / 32 surfaces; DEV-THEME-01 + DEV-GRID-01 shipped"
+      },
+      {
+        "date": "2026-12-10",
+        "version": "1.4.1",
+        "tests": "53/53 pytest + lint clean",
+        "note": "defect-closure pass: grid toggle wired with v1->v2 migration (DEV-GRID-01 superseded), BH-08 lint restored, numeric ranges enforced, YOLO threshold tests added; 22 settings / 32 surfaces"
+      },
+      {
+        "date": "2026-12-11",
+        "version": "1.5.0",
+        "tests": "87/87 pytest + lint clean",
+        "note": "security-hardening pass: asset route scoped to projects/, credential files moved out of the served root, desktop CORS wildcard removed, stdio MCP opt-in, provider base-URL allow-list, upstream error sanitisation, image bounds checked before decode; build version now rendered in the app (BH-25); release build verified against the packaged backend and the packaged desktop app; 26 settings / 39 surfaces / 52 matrix rows"
+      },
+      {
+        "date": "2026-12-11",
+        "version": "1.5.1",
+        "tests": "87/87 pytest + lint clean",
+        "note": "command-bar release: the top bar's overflow menu is replaced by a horizontal icon-only command bar ordered by usage with hover labels; the duplicate extraction action set and the competing instruction are removed (GD-04, GD-07); the remaining overflow controls are named per region (GD-05); inspector labels move to 11px/600 (GD-06); 26 settings / 41 surfaces / 56 matrix rows"
+      },
+      {
+        "date": "2026-12-11",
+        "version": "1.5.2",
+        "tests": "87/87 pytest + lint clean",
+        "note": "tool-rail release: the rail is rebuilt into three groups — capture, main (Add text, Shape, Add image, Style copy, Position, Lasso tools) and a standalone Line; the shape family and the lasso family each sit behind one grouped control with a flyout; the rail's More tools overflow menu is deleted; a new Style copy eyedropper samples a layer's colour, stroke and opacity and applies them to another layer (GD-10, GD-11); no setting was added, removed or re-scoped; 26 settings / 44 surfaces / 60 matrix rows"
+      },
+      {
+        "date": "2026-12-12",
+        "version": "1.6.0",
+        "tests": "166/166 pytest + frontend typecheck/lint clean + packaged-app launch",
+        "note": "fill-engine pass: LaMa becomes the default background fill and is shipped as a bundled, hash-pinned ONNX model; FLUX Erase is added as a hosted engine and the hosted engines are hardened (key only to the configured host, messages that never quote a key or a body); 3 settings added, CFG-INPAINT-DEFAULT re-verified; 29 settings / 44 surfaces / 69 matrix rows; the frozen backend was built and run to prove the bundled model loads"
+      }
+    ],
+    "settings": 29,
+    "surfaces": 44
+  },
+  "settings": [
+    {
+      "id": "CFG-EXPORT-QUICK-FORMAT",
+      "label": "Quick Export Format",
+      "internalKey": "defaultExportFormat",
+      "featurePath": [
+        "Preferences",
+        "Editor Defaults",
+        "Quick Export Format"
+      ],
+      "surfaces": [
+        "SURF-PREF-EXPORT",
+        "SURF-EXPORT-MENU"
+      ],
+      "domain": {
+        "type": "enum",
+        "values": [
+          "png",
+          "jpeg",
+          "webp",
+          "psd",
+          "svg",
+          "png2x"
+        ],
+        "nullable": false
+      },
+      "default": {
+        "kind": "literal",
+        "value": "png"
+      },
+      "scope": "browser profile (localStorage)",
+      "resolution": {
+        "sources": [
+          "layercraft.prefs.v1",
+          "imported preferences JSON",
+          "DEFAULT_PREFERENCES"
+        ],
+        "precedence": [
+          "explicit stored value",
+          "normalized imported value",
+          "built-in default"
+        ],
+        "merge": "whole-object replace on import; unknown values fall back to default"
+      },
+      "context": {
+        "visibleIf": "Preferences dialog open",
+        "enabledIf": "project has layers",
+        "effectiveIf": "quick-export button clicked"
+      },
+      "dependencies": [
+        {
+          "type": "requires-for-effect",
+          "target": "SURF-EXPORT-GATE",
+          "predicate": "preflight issues == 0 OR user confirms"
+        },
+        {
+          "type": "affects",
+          "target": "CFG-EXPORT-FORMAT"
+        }
+      ],
+      "behavior": {
+        "effect": "Selects the format performed by the main Export button click; the adjacent menu still allows one-off formats.",
+        "consumers": [
+          "TopToolbar Export button",
+          "EditorShell.handleExport"
+        ],
+        "sideEffects": "Downloads one file; shows a success toast."
+      },
+      "activation": "immediate on next Export click; no restart",
+      "persistence": "localStorage layercraft.prefs.v1 via loadPreferences/savePreferences",
+      "reset": "Reset button restores 'png'",
+      "failureBehavior": "Missing/malformed/unknown stored value normalizes to 'png'; export errors surface as toast, no silent download",
+      "compatibility": "v1 preferences schema; imported JSON is normalized, unknown keys ignored",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02"
+          ]
+        },
+        "default": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-05",
+            "EV-CFG-08"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "verifiedAt": "2026-12-09",
+      "testIds": [
+        "TC-QUICK-DEFAULT",
+        "TC-QUICK-ALL-ENUMS",
+        "TC-QUICK-PERSIST",
+        "TC-QUICK-IMPORT",
+        "TC-QUICK-INVALID",
+        "TC-QUICK-RESET",
+        "TC-QUICK-GATE",
+        "TC-QUICK-EMPTY"
+      ],
+      "deviationIds": [
+        "DEV-QUICK-01"
+      ]
+    },
+    {
+      "id": "CFG-SHORTCUTS-ENABLED",
+      "label": "Enable single-key tool shortcuts",
+      "internalKey": "singleKeyShortcutsEnabled",
+      "featurePath": [
+        "Preferences",
+        "Accessibility & Shortcuts"
+      ],
+      "surfaces": [
+        "SURF-PREF-GLOBAL"
+      ],
+      "domain": {
+        "type": "boolean",
+        "nullable": false
+      },
+      "default": {
+        "kind": "literal",
+        "value": true
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "DEFAULT_PREFERENCES"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "Preferences open",
+        "enabledIf": "always",
+        "effectiveIf": "EditorShell keydown handler"
+      },
+      "dependencies": [
+        {
+          "type": "gates",
+          "target": "CFG-TOOL-SHORTCUTS",
+          "predicate": "true"
+        }
+      ],
+      "behavior": {
+        "effect": "Suppresses single-key tool switching when false; Ctrl/Cmd shortcuts remain",
+        "consumers": [
+          "EditorShell"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage layercraft.prefs.v1",
+      "reset": "true",
+      "failureBehavior": "malformed value → true",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-TOOL-SHORTCUTS",
+      "label": "Per-tool shortcut keys",
+      "internalKey": "toolShortcuts",
+      "featurePath": [
+        "Preferences",
+        "Accessibility & Shortcuts"
+      ],
+      "surfaces": [
+        "SURF-PREF-GLOBAL"
+      ],
+      "domain": {
+        "type": "map<string, string>",
+        "constraint": "single [a-z0-9] character per tool"
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "select": "v",
+          "click_grab": "g",
+          "box_grab": "b",
+          "brush_grab": "w",
+          "free_lasso": "l",
+          "polygon_lasso": "p",
+          "ai_select": "a",
+          "hotspot_edit": "o",
+          "text_grab": "t",
+          "eraser_click": "e",
+          "pan": "h"
+        }
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "imported JSON",
+          "defaults"
+        ],
+        "precedence": [
+          "stored",
+          "imported",
+          "default"
+        ],
+        "merge": "per-key normalization"
+      },
+      "context": {
+        "visibleIf": "Preferences open",
+        "enabledIf": "singleKeyShortcutsEnabled",
+        "effectiveIf": "EditorShell keydown handler"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Selects active tool on keypress",
+        "consumers": [
+          "EditorShell",
+          "TopToolbar tool hints"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "defaults",
+      "failureBehavior": "invalid key → default for that tool",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-DILATION-DEFAULT",
+      "label": "Default Mask Dilation",
+      "internalKey": "defaultDilationRadius",
+      "featurePath": [
+        "Preferences",
+        "Editor Defaults"
+      ],
+      "surfaces": [
+        "SURF-PREF-EDITOR",
+        "SURF-PROJECT-OPS"
+      ],
+      "domain": {
+        "type": "integer",
+        "min": 0,
+        "max": 32,
+        "unit": "px"
+      },
+      "default": {
+        "kind": "literal",
+        "value": 10
+      },
+      "scope": "browser profile → copied to new project",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "imported JSON",
+          "default"
+        ],
+        "precedence": [
+          "stored",
+          "imported",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "Preferences open",
+        "enabledIf": "always",
+        "effectiveIf": "new project upload"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Sets project.dilationRadius used by mask dilation",
+        "consumers": [
+          "EditorShell.handleUpload",
+          "backend inpaint pipeline"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "next upload",
+      "persistence": "localStorage + project JSON",
+      "reset": "10",
+      "failureBehavior": "out-of-range → clamp via normalization",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-INPAINT-DEFAULT",
+      "label": "Default Inpainter Engine",
+      "internalKey": "defaultInpaintMode",
+      "featurePath": [
+        "Preferences",
+        "Editor Defaults"
+      ],
+      "surfaces": [
+        "SURF-PREF-EDITOR",
+        "SURF-PROJECT-OPS"
+      ],
+      "domain": {
+        "type": "enum",
+        "values": [
+          "lama",
+          "flux_erase",
+          "flux_fill",
+          "telea"
+        ]
+      },
+      "default": {
+        "kind": "literal",
+        "value": "lama"
+      },
+      "scope": "browser profile → copied to new project",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "imported JSON",
+          "default"
+        ],
+        "precedence": [
+          "stored",
+          "imported",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "Preferences open",
+        "enabledIf": "always; a hosted engine can only run with its key, which /api/health reports",
+        "effectiveIf": "new project upload"
+      },
+      "dependencies": [
+        {
+          "type": "requires-provider",
+          "target": "SURF-BACKEND-PROVIDERS",
+          "predicate": "flux_erase needs BFL_API_KEY, flux_fill needs REPLICATE_API_TOKEN or FAL_KEY; lama is bundled and on-device, telea needs nothing"
+        }
+      ],
+      "behavior": {
+        "effect": "Sets project.inpaintMode. lama rebuilds the gap on-device from the bundled model; flux_erase and flux_fill send it to a hosted model; telea is OpenCV's diffusion fill. An engine that cannot run is named under the selector and, for lama, falls back to Telea.",
+        "consumers": [
+          "EditorShell",
+          "backend pipeline"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "next upload",
+      "persistence": "localStorage + project JSON",
+      "reset": "lama",
+      "failureBehavior": "unknown enum → lama",
+      "compatibility": "preferences v3; a stored telea in a v1/v2 profile was that profile's default, not a choice, and moves to lama on load",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02",
+            "EV-CFG-06",
+            "EV-CFG-26"
+          ]
+        },
+        "behavior": {
+          "status": "verified",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "testIds": [
+        "TC-HEALTH-PROVIDERS",
+        "TC-INPAINT-QUALITY",
+        "TC-INPAINT-INVARIANT",
+        "TC-INPAINT-FALLBACK",
+        "TC-ENV-DOCS-MATCH"
+      ],
+      "deviationIds": [],
+      "verifiedAt": "2026-12-12"
+    },
+    {
+      "id": "CFG-LAMA-MODEL",
+      "label": "LaMa model, threads and optional server",
+      "internalKey": "lama_model_path / lama_model_url / lama_model_download / lama_threads / lama_api_url",
+      "featurePath": [
+        "Backend",
+        "Background Reconstruction"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-PROVIDERS"
+      ],
+      "domain": {
+        "type": "string + string + boolean + int(0..64) + string",
+        "constraint": "lama_threads 0..64 enforced by pydantic (TC-SETTINGS-RANGE). An empty lama_model_path resolves to the bundled app/models/big_lama_fp32.onnx, then a PyInstaller bundle, then <config>/models. A bundled or downloaded file is run only when its size and SHA-256 equal the pinned ones; a path set by the operator is loaded as configured."
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "lama_model_path": "",
+          "lama_model_url": "",
+          "lama_model_download": true,
+          "lama_threads": 0,
+          "lama_api_url": "http://localhost:8080/inpaint"
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace per key"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "inpaint provider == lama",
+        "effectiveIf": "first grab; restart to apply a new path, thread count or server"
+      },
+      "dependencies": [
+        {
+          "type": "backs",
+          "target": "CFG-INPAINT-DEFAULT",
+          "predicate": "lama"
+        }
+      ],
+      "behavior": {
+        "effect": "Selects the local LaMa weights, the number of worker threads in one model pass (0 = one per performance core, pinned to it) and an optional LaMa HTTP server. The model is loaded once per process and warmed up at startup.",
+        "consumers": [
+          "inpainting.LamaInpaintingService",
+          "lama_runtime.LamaRuntime",
+          "app.main lifespan warm-up"
+        ],
+        "sideEffects": "With no model present and lama_model_download=true, the pinned 209 MB file is downloaded over https into <config>/models on first use."
+      },
+      "activation": "first grab; restart to apply a new path, thread count or server",
+      "persistence": ".env",
+      "reset": "defaults",
+      "failureBehavior": "Model missing, failing its SHA-256 check, or erroring mid-fill: the optional LAMA_API_URL server is tried, then OpenCV Telea, so the grab still removes the object. /api/health reports lama available=false and names the reason, before the first grab when a configured path is missing.",
+      "compatibility": "onnxruntime >= 1.20 (the export is ONNX IR 10); the thread-affinity spellings of older and newer runtimes are both tried",
+      "securitySensitivity": "medium",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ]
+        },
+        "behavior": {
+          "status": "verified",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "verifiedAt": "2026-12-12",
+      "testIds": [
+        "TC-ENV-DOCS-MATCH",
+        "TC-SETTINGS-RANGE",
+        "TC-INPAINT-DOWNLOAD",
+        "TC-INPAINT-FALLBACK",
+        "TC-INPAINT-PINNED",
+        "TC-INPAINT-PACKAGED"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-FLUX-ERASE",
+      "label": "FLUX Erase (hosted object removal)",
+      "internalKey": "bfl_api_base_url / bfl_api_key / flux_erase_dilate_pixels / flux_erase_timeout",
+      "featurePath": [
+        "Backend",
+        "Background Reconstruction"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-PROVIDERS"
+      ],
+      "domain": {
+        "type": "string + secret + int(0..25) + float(>0..1800)",
+        "constraint": "flux_erase_dilate_pixels 0..25 and flux_erase_timeout >0..1800 enforced by pydantic (TC-SETTINGS-RANGE)."
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "bfl_api_base_url": "https://api.bfl.ai/v1",
+          "bfl_api_key": "",
+          "flux_erase_dilate_pixels": 0,
+          "flux_erase_timeout": 240.0
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace per key"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "inpaint provider == flux_erase and BFL_API_KEY set",
+        "effectiveIf": "each grab made with engine flux_erase"
+      },
+      "dependencies": [
+        {
+          "type": "backs",
+          "target": "CFG-INPAINT-DEFAULT",
+          "predicate": "flux_erase needs BFL_API_KEY"
+        },
+        {
+          "type": "gated-by",
+          "target": "CFG-OFFLINE-ENGINE",
+          "predicate": "offline_engine=true replaces flux_erase with the local LaMa"
+        }
+      ],
+      "behavior": {
+        "effect": "Sends the picture (shrunk to 2 megapixels) and the dilated gap to POST {base}/flux-tools/erase-v1 and polls GET {base}/get_result on the configured host. Only the gap's pixels are taken from the answer.",
+        "consumers": [
+          "inpainting.FluxEraseInpaintingService"
+        ],
+        "sideEffects": "Uploads the image to Black Forest Labs; the provider bills per megapixel."
+      },
+      "activation": "each grab made with engine flux_erase",
+      "persistence": ".env",
+      "reset": "defaults",
+      "failureBehavior": "No key, an HTTP error, a refused task or a timeout raises InpaintingError naming the status or state; the message never quotes the key or the response body, and the job fails instead of filling with another engine.",
+      "compatibility": "BFL FLUX Erase API, endpoint erase-v1 (released 2026-05-21)",
+      "securitySensitivity": "high",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ]
+        },
+        "behavior": {
+          "status": "verified",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ],
+          "note": "Request and polling contract checked against the published API reference and exercised through a scripted HTTP transport; not called against the live service, because no key is available on this machine."
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "verifiedAt": "2026-12-12",
+      "testIds": [
+        "TC-ENV-DOCS-MATCH",
+        "TC-SETTINGS-RANGE",
+        "TC-INPAINT-FLUX-ERASE"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-FLUX-FILL",
+      "label": "FLUX.1 Fill (hosted, prompted)",
+      "internalKey": "flux_fill_provider / fal_key / replicate_api_token / replicate_flux_fill_model / fal_flux_fill_model",
+      "featurePath": [
+        "Backend",
+        "Background Reconstruction"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-PROVIDERS"
+      ],
+      "domain": {
+        "type": "enum(replicate, fal) + secret + secret + string + string",
+        "constraint": "REPLICATE_API_TOKEN is shared with the SAM 2 provider."
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "flux_fill_provider": "replicate",
+          "fal_key": "",
+          "replicate_flux_fill_model": "black-forest-labs/flux-fill-pro",
+          "fal_flux_fill_model": "fal-ai/flux-pro/v1/fill"
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace per key"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "inpaint provider == flux_fill and the chosen provider's key set",
+        "effectiveIf": "each grab made with engine flux_fill"
+      },
+      "dependencies": [
+        {
+          "type": "backs",
+          "target": "CFG-INPAINT-DEFAULT",
+          "predicate": "flux_fill needs REPLICATE_API_TOKEN or FAL_KEY"
+        },
+        {
+          "type": "gated-by",
+          "target": "CFG-OFFLINE-ENGINE",
+          "predicate": "offline_engine=true replaces flux_fill with the local LaMa"
+        }
+      ],
+      "behavior": {
+        "effect": "Sends the picture (shrunk to 2 megapixels), the gap and a fixed background prompt to Replicate or Fal.ai. Only the gap's pixels are taken from the answer. A hosted image file is fetched without the credential.",
+        "consumers": [
+          "inpainting.FluxFillInpaintingService"
+        ],
+        "sideEffects": "Uploads the image to the chosen provider; the provider bills per image or per megapixel."
+      },
+      "activation": "each grab made with engine flux_fill",
+      "persistence": ".env",
+      "reset": "defaults",
+      "failureBehavior": "No key, an HTTP error, a failed prediction or a timeout raises InpaintingError; the message never quotes the key or the response body, and the job fails instead of filling with another engine.",
+      "compatibility": "Replicate predictions API and Fal.ai queue API",
+      "securitySensitivity": "high",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ]
+        },
+        "behavior": {
+          "status": "verified",
+          "evidenceIds": [
+            "EV-CFG-26"
+          ],
+          "note": "Request fields checked against the providers' documented inputs and exercised through a scripted HTTP transport; not called against the live services, because no key is available on this machine."
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "verifiedAt": "2026-12-12",
+      "testIds": [
+        "TC-ENV-DOCS-MATCH",
+        "TC-INPAINT-FLUX-ERASE"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-CANVAS-GRID",
+      "label": "Show transparency grid backdrop",
+      "internalKey": "showCanvasGrid",
+      "featurePath": [
+        "Preferences",
+        "Editor Defaults"
+      ],
+      "surfaces": [
+        "SURF-PREF-GRID"
+      ],
+      "domain": {
+        "type": "boolean"
+      },
+      "default": {
+        "kind": "literal",
+        "value": false
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "default"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "Preferences dialog open",
+        "enabledIf": "always",
+        "effectiveIf": "EditorShell renders CanvasStage checkerboard class"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Toggles the CanvasStage transparency checkerboard backdrop. v1 documents (inert era) materialize the old always-on effective value true on load; v2 documents honor the stored choice.",
+        "consumers": [
+          "EditorShell -> CanvasStage showCheckerboard prop"
+        ],
+        "sideEffects": "visual only"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "true (v2 default)",
+      "failureBehavior": "malformed value normalizes to true; legacy v1 documents always resolve true",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-10",
+            "EV-CFG-12"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-GRID-TOGGLE",
+        "TC-PREFS-LEGACY-KEYS"
+      ],
+      "deviationIds": [
+        "DEV-GRID-01"
+      ],
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "id": "CFG-PRINT-GUIDE",
+      "label": "Non-printing guide preset",
+      "internalKey": "printGuide",
+      "featurePath": [
+        "Guides",
+        "Canvas overlays"
+      ],
+      "surfaces": [
+        "SURF-PREF-PRINT",
+        "SURF-CANVAS-GUIDE"
+      ],
+      "domain": {
+        "type": "enum",
+        "values": [
+          "none",
+          "thirds",
+          "editorial_12",
+          "bleed_safe",
+          "trifold",
+          "book_spine"
+        ]
+      },
+      "default": {
+        "kind": "literal",
+        "value": "none"
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "default"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "Guides menu open",
+        "enabledIf": "project open",
+        "effectiveIf": "canvas render"
+      },
+      "dependencies": [
+        {
+          "type": "computes-default-from",
+          "target": "CFG-BOOK-PAGES",
+          "predicate": "printGuide == book_spine"
+        }
+      ],
+      "behavior": {
+        "effect": "Draws non-printing overlay on Konva canvas",
+        "consumers": [
+          "CanvasStage"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "none",
+      "failureBehavior": "unknown enum → none",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-05"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-BOOK-PAGES",
+      "label": "Book page count",
+      "internalKey": "bookPages",
+      "featurePath": [
+        "Guides",
+        "Book spine"
+      ],
+      "surfaces": [
+        "SURF-PREF-PRINT"
+      ],
+      "domain": {
+        "type": "integer",
+        "min": 1,
+        "max": 2000
+      },
+      "default": {
+        "kind": "literal",
+        "value": 200
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "default"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "printGuide == book_spine",
+        "enabledIf": "always",
+        "effectiveIf": "spine overlay render"
+      },
+      "dependencies": [
+        {
+          "type": "computes-with",
+          "target": "CFG-PAPER-CALIPER",
+          "predicate": "spineMm = pages * caliper"
+        }
+      ],
+      "behavior": {
+        "effect": "Parametric spine width in the overlay",
+        "consumers": [
+          "TopToolbar readout",
+          "CanvasStage"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "200",
+      "failureBehavior": "out-of-range → clamp",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-05"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-PAPER-CALIPER",
+      "label": "Paper caliper (mm/page)",
+      "internalKey": "paperCaliperMm",
+      "featurePath": [
+        "Guides",
+        "Book spine"
+      ],
+      "surfaces": [
+        "SURF-PREF-PRINT"
+      ],
+      "domain": {
+        "type": "number",
+        "min": 0.03,
+        "max": 0.2,
+        "unit": "mm/page"
+      },
+      "default": {
+        "kind": "literal",
+        "value": 0.0572
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "localStorage",
+          "default"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "printGuide == book_spine",
+        "enabledIf": "always",
+        "effectiveIf": "spine overlay render"
+      },
+      "dependencies": [
+        {
+          "type": "computes-with",
+          "target": "CFG-BOOK-PAGES",
+          "predicate": "spineMm = pages * caliper"
+        }
+      ],
+      "behavior": {
+        "effect": "Parametric spine width in the overlay",
+        "consumers": [
+          "TopToolbar readout",
+          "CanvasStage"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "0.0572",
+      "failureBehavior": "out-of-range → clamp",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-05"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-BACKEND-CORS",
+      "label": "Allowed CORS origins",
+      "internalKey": "cors_origins / cors_origin_regex",
+      "featurePath": [
+        "Backend",
+        "HTTP"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-HTTP"
+      ],
+      "domain": {
+        "type": "csv(string) + regex"
+      },
+      "default": {
+        "kind": "literal",
+        "value": "http://localhost:3000,http://127.0.0.1:3000"
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          ".env",
+          "environment",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "server running",
+        "effectiveIf": "browser/Electron request"
+      },
+      "dependencies": [],
+      "behavior": "Allowed browser origins. The desktop launcher previously set '*', which made every origin readable with credentials; the wildcard is removed and '*' is dropped from the parsed list.",
+      "activation": "restart",
+      "persistence": ".env",
+      "reset": "default",
+      "failureBehavior": "empty CSV means no explicit origins; regex still applies",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "high",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03",
+            "EV-CFG-05"
+          ]
+        }
+      },
+      "risk": "high",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-CORS-FOREIGN-ORIGIN",
+        "TC-CORS-NO-WILDCARD",
+        "TC-CORS-NO-WILDCARD-LAUNCHER"
+      ],
+      "deviationIds": [],
+      "verifiedAt": "2026-12-11"
+    },
+    {
+      "id": "CFG-BACKEND-UPLOAD-LIMIT",
+      "label": "Upload size and dimension limits",
+      "internalKey": "max_upload_bytes / max_image_dimension",
+      "featurePath": [
+        "Backend",
+        "Validation"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-LIMITS"
+      ],
+      "domain": {
+        "type": "integer",
+        "min": 1
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "max_upload_bytes": 15728640,
+          "max_image_dimension": 4096
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          ".env",
+          "environment",
+          "defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "upload",
+        "effectiveIf": "validate_and_decode_image"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Rejects oversized/invalid images with HTTP 400",
+        "consumers": [
+          "upload route",
+          "image_ops"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "restart",
+      "persistence": ".env",
+      "reset": "defaults",
+      "failureBehavior": "invalid setting → server start failure",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "medium",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03",
+            "EV-CFG-07"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-ENV-DEFAULTS"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-ELECTRON-API-BASE",
+      "label": "Electron API base URL",
+      "internalKey": "--api-base-url",
+      "featurePath": [
+        "Desktop",
+        "Runtime"
+      ],
+      "surfaces": [
+        "SURF-ELECTRON-ARGS"
+      ],
+      "domain": {
+        "type": "URL",
+        "constraint": "dev: NEXT_PUBLIC_API_BASE_URL; packaged: --api-base-url injected by getBackendLaunchSpec into additionalArguments and read by preload (window.layercraftConfig); backend spawns on a random free port"
+      },
+      "default": {
+        "kind": "computed",
+        "value": "http://127.0.0.1:<random backend port>"
+      },
+      "scope": "renderer process",
+      "resolution": {
+        "sources": [
+          "additionalArguments",
+          "window.layercraftConfig",
+          "NEXT_PUBLIC_API_BASE_URL",
+          "hardcoded localhost:8000"
+        ],
+        "precedence": [
+          "injected",
+          "env",
+          "hardcoded"
+        ],
+        "merge": "first non-empty"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "Electron boot",
+        "effectiveIf": "API calls"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Overrides fetch base URL in renderer",
+        "consumers": [
+          "lib/api.getApiBaseUrl"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "launch",
+      "persistence": "none",
+      "reset": "relaunch",
+      "failureBehavior": "unreachable backend → startup error box",
+      "compatibility": "Electron preload bridge",
+      "securitySensitivity": "medium",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-04",
+            "EV-CFG-06"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-13"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-ELECTRON-API-BASE"
+      ],
+      "deviationIds": [],
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "featurePath": [
+        "Preferences",
+        "Editor Defaults (removed control)"
+      ],
+      "surfaces": [
+        "SURF-PREF-THEME",
+        "SURF-PREFS-STORAGE"
+      ],
+      "domain": {
+        "type": "enum",
+        "values": [
+          "dark",
+          "light",
+          "canva"
+        ],
+        "nullable": false
+      },
+      "default": {
+        "kind": "literal",
+        "value": "light"
+      },
+      "scope": "browser profile (localStorage)",
+      "resolution": {
+        "sources": [
+          "layercraft.prefs.v1",
+          "DEFAULT_PREFERENCES"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace; invalid enum falls back to light"
+      },
+      "context": {
+        "visibleIf": "Preferences dialog open (control removed 2026-12-10)",
+        "enabledIf": "N/A",
+        "effectiveIf": "never - no runtime consumer exists"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "None. EditorShell and the layout boot script hardcode dataset.theme='light'; globals.css defines one shared palette for all three values.",
+        "consumers": [],
+        "sideEffects": "none"
+      },
+      "activation": "N/A",
+      "persistence": "localStorage key retained for v1 compatibility",
+      "reset": "light",
+      "failureBehavior": "malformed value normalizes to light; never crashes",
+      "compatibility": "v1 preferences schema keeps the field so previously stored JSON loads unchanged",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-10"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-10"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "removed",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-CONTROLS-REMOVED",
+        "TC-PREFS-LEGACY-KEYS"
+      ],
+      "deviationIds": [
+        "DEV-THEME-01"
+      ],
+      "id": "CFG-THEME",
+      "label": "Workspace Theme",
+      "internalKey": "theme",
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "featurePath": [
+        "View",
+        "Command palette / menu"
+      ],
+      "surfaces": [
+        "SURF-PREF-RULERS"
+      ],
+      "domain": {
+        "type": "boolean",
+        "nullable": false
+      },
+      "default": {
+        "kind": "literal",
+        "value": false
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "layercraft.prefs.v1",
+          "DEFAULT_PREFERENCES"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "command palette / View menu",
+        "enabledIf": "always",
+        "effectiveIf": "EditorShell toggles + RulerBar render"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Shows or hides the horizontal/vertical ruler overlays",
+        "consumers": [
+          "EditorShell (5 refs)",
+          "RulerBar"
+        ],
+        "sideEffects": "visual only"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "false",
+      "failureBehavior": "malformed value normalizes to false",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-09"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-12"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-RULERS-TOGGLE"
+      ],
+      "deviationIds": [],
+      "id": "CFG-RULERS",
+      "label": "Show rulers",
+      "internalKey": "showRulers",
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "featurePath": [
+        "Preferences",
+        "Workspace Toolbars"
+      ],
+      "surfaces": [
+        "SURF-PREF-TOOLBARS"
+      ],
+      "domain": {
+        "type": "map<ToolbarId, ToolbarLayout>",
+        "constraint": "5 panels; visible/orientation(horizontal|vertical)/position(0-4096 px)/collapsed/docked booleans"
+      },
+      "default": {
+        "kind": "literal",
+        "value": "DEFAULT_TOOLBAR_LAYOUTS (per-panel)"
+      },
+      "scope": "browser profile",
+      "resolution": {
+        "sources": [
+          "layercraft.prefs.v1",
+          "DEFAULT_PREFERENCES"
+        ],
+        "precedence": [
+          "stored",
+          "default"
+        ],
+        "merge": "per-panel; each field sanitized independently on load"
+      },
+      "context": {
+        "visibleIf": "Preferences -> Workspace Toolbars",
+        "enabledIf": "always",
+        "effectiveIf": "toolbar render"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Controls visibility, docking, orientation and position of the five movable toolbars",
+        "consumers": [
+          "toolbar components (9 refs)"
+        ],
+        "sideEffects": "layout only"
+      },
+      "activation": "immediate",
+      "persistence": "localStorage",
+      "reset": "defaults",
+      "failureBehavior": "each malformed field falls back to its default independently",
+      "compatibility": "v1",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-01",
+            "EV-CFG-02"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "source-derived",
+      "testIds": [],
+      "deviationIds": [],
+      "id": "CFG-TOOLBARS",
+      "label": "Workspace toolbar layouts",
+      "internalKey": "toolbars"
+    },
+    {
+      "featurePath": [
+        "Backend",
+        "Runtime"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-OFFLINE"
+      ],
+      "domain": {
+        "type": "boolean",
+        "nullable": false
+      },
+      "default": {
+        "kind": "literal",
+        "value": false
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings default"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "server running",
+        "effectiveIf": "provider builders + /api/health"
+      },
+      "dependencies": [
+        {
+          "type": "gates",
+          "target": "CFG-DETECTION-PROVIDER",
+          "predicate": "offline -> semantic text detector not built"
+        },
+        {
+          "type": "gates",
+          "target": "SURF-BACKEND-PROVIDERS",
+          "predicate": "offline -> SAM2/OCR/font/inpaint resolve to local engines (inpaint: LaMa, else Telea)"
+        }
+      ],
+      "behavior": {
+        "effect": "Forces local deterministic engines: segmentation->opencv, OCR->opencv, font match->google_fallback, inpaint->local LaMa (the hosted FLUX engines are replaced by it), semantic detection->None; /api/health reports segmentationEngine 'opencv'",
+        "consumers": [
+          "routes.health_check",
+          "grounding.build_text_detection_service",
+          "ocr",
+          "font_match",
+          "inpainting",
+          "segmentation (6 refs)"
+        ],
+        "sideEffects": "no remote provider calls in offline mode"
+      },
+      "activation": "restart",
+      "persistence": ".env",
+      "reset": "false",
+      "failureBehavior": "invalid boolean rejected at startup by pydantic",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03",
+            "EV-CFG-09"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-11"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-OFFLINE-GATES",
+        "TC-HEALTH-PROVIDERS",
+        "TC-PIPELINE-OFFLINE"
+      ],
+      "deviationIds": [],
+      "id": "CFG-OFFLINE-ENGINE",
+      "label": "Offline deterministic engine",
+      "internalKey": "offline_engine (.env OFFLINE_ENGINE)",
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "featurePath": [
+        "Backend",
+        "Object Detection"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-PROVIDERS"
+      ],
+      "domain": {
+        "type": "enum",
+        "values": [
+          "yolo",
+          "none",
+          "groundingdino",
+          "groundingdino_local"
+        ],
+        "nullable": false
+      },
+      "default": {
+        "kind": "literal",
+        "value": "yolo"
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings default"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "server running",
+        "effectiveIf": "auto-detect builds a YOLO detector; select-by-text builds a semantic detector"
+      },
+      "dependencies": [
+        {
+          "type": "overridden-by",
+          "target": "CFG-OFFLINE-ENGINE",
+          "predicate": "offline forces semantic detector to None regardless of provider"
+        }
+      ],
+      "behavior": {
+        "effect": "yolo -> bundled YOLO11n ONNX boxes for auto-detect; groundingdino -> HuggingFace text-prompt boxes (token required); groundingdino_local -> local ONNX (model dir required); none -> silhouette-only. Missing token/weights -> service None and heuristic fallback, never a fabricated result.",
+        "consumers": [
+          "segmentation.SegmentationService",
+          "grounding.build_text_detection_service",
+          "routes.health_check.objectDetector"
+        ],
+        "sideEffects": "none at request time; selected at process start"
+      },
+      "activation": "restart",
+      "persistence": ".env",
+      "reset": "yolo",
+      "failureBehavior": "unsupported enum rejected at startup (ValidationError); missing token or model dir degrades to heuristic matching",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-09",
+            "EV-CFG-11"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-SETTINGS-ENUM",
+        "TC-ENV-DOCS-MATCH",
+        "TC-OFFLINE-GATES",
+        "TC-HEALTH-PROVIDERS"
+      ],
+      "deviationIds": [],
+      "id": "CFG-DETECTION-PROVIDER",
+      "label": "Object detection provider",
+      "internalKey": "detection_provider (.env DETECTION_PROVIDER)",
+      "verifiedAt": "2026-12-10",
+      "unknowns": [
+        "real Grounding DINO weights are not bundled; describe-and-select quality unvalidated (adapter decode path unit-tested only)"
+      ]
+    },
+    {
+      "featurePath": [
+        "Backend",
+        "Object Detection"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-PROVIDERS"
+      ],
+      "domain": {
+        "type": "string + float(0..1) + float(0..1)",
+        "constraint": "empty model path resolves to bundled app/models/yolo11n.onnx; confidence/IoU enforced 0..1 by pydantic (TC-SETTINGS-RANGE)"
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "yolo_model_path": "",
+          "yolo_confidence": 0.4,
+          "yolo_iou": 0.45
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace per key"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "detection_provider == yolo",
+        "effectiveIf": "OnnxObjectDetector construction"
+      },
+      "dependencies": [
+        {
+          "type": "enabled-if",
+          "target": "CFG-DETECTION-PROVIDER",
+          "predicate": "yolo"
+        }
+      ],
+      "behavior": {
+        "effect": "Confidence/IoU thresholds and optional custom model path for the auto-detect detector; absent model -> detector disabled with silhouette fallback",
+        "consumers": [
+          "detector.OnnxObjectDetector via build_object_detector"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "restart",
+      "persistence": ".env",
+      "reset": "defaults",
+      "failureBehavior": "missing model file -> detector skipped ('detector model not found'); no auto-detect boxes",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-12"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-ENV-DOCS-MATCH",
+        "TC-YOLO-PARAMS",
+        "TC-SETTINGS-RANGE"
+      ],
+      "deviationIds": [],
+      "id": "CFG-DETECTION-YOLO-PARAMS",
+      "label": "YOLO detector parameters",
+      "internalKey": "yolo_model_path / yolo_confidence / yolo_iou",
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "featurePath": [
+        "Backend",
+        "Object Detection"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-PROVIDERS"
+      ],
+      "domain": {
+        "type": "string + float(0..1) + path",
+        "constraint": "local model dir must contain model.onnx + tokenizer files; threshold enforced 0..1 by pydantic (TC-SETTINGS-RANGE)"
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "grounding_dino_model": "IDEA-Research/grounding-dino-base",
+          "grounding_dino_threshold": 0.35,
+          "grounding_dino_local_model_dir": ""
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace per key"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "detection_provider == groundingdino or groundingdino_local",
+        "effectiveIf": "semantic text-prompt detection"
+      },
+      "dependencies": [
+        {
+          "type": "enabled-if",
+          "target": "CFG-DETECTION-PROVIDER",
+          "predicate": "groundingdino*"
+        }
+      ],
+      "behavior": {
+        "effect": "Threshold gates decode+NMS of raw logits/boxes (pure decode function unit-tested); local dir missing or deps absent -> builder returns None (heuristic fallback)",
+        "consumers": [
+          "GroundingDINOService",
+          "LocalGroundingDINOService"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "restart",
+      "persistence": ".env",
+      "reset": "defaults",
+      "failureBehavior": "missing model dir / missing onnxruntime+transformers -> service construction fails -> None (no crash)",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-11"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-GDINO-DECODER",
+        "TC-ENV-DOCS-MATCH",
+        "TC-SETTINGS-RANGE"
+      ],
+      "deviationIds": [],
+      "id": "CFG-DETECTION-GROUNDING-PARAMS",
+      "label": "Grounding DINO parameters",
+      "internalKey": "grounding_dino_model / grounding_dino_threshold / grounding_dino_local_model_dir",
+      "verifiedAt": "2026-12-10",
+      "unknowns": [
+        "no real model weights available; end-to-end describe-and-select unvalidated"
+      ]
+    },
+    {
+      "featurePath": [
+        "Backend",
+        "Grab pipeline"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-SHADOW"
+      ],
+      "domain": {
+        "type": "boolean + integer",
+        "constraint": "max_offset px reach from object silhouette (default 48); enforced 0..256 by pydantic (TC-SETTINGS-RANGE)"
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "shadow_detection": true,
+          "shadow_max_offset": 48
+        }
+      },
+      "scope": "server process",
+      "resolution": {
+        "sources": [
+          "environment",
+          ".env",
+          "Settings defaults"
+        ],
+        "precedence": [
+          "environment",
+          ".env",
+          "default"
+        ],
+        "merge": "replace per key"
+      },
+      "context": {
+        "visibleIf": "N/A",
+        "enabledIf": "grab-object job without a hard mask lock",
+        "effectiveIf": "extract_rgba_cutout + inpaint mask build"
+      },
+      "dependencies": [
+        {
+          "type": "excludes",
+          "target": "SURF-PROJECT-OPS",
+          "predicate": "hard mask constraint (mask_constraint) disables shadow detection"
+        }
+      ],
+      "behavior": {
+        "effect": "When on, a low-saturation dark blob touching the object's reach (within max_offset) attaches to the cutout with translucent alpha and is inpainted beneath; when off, the shadow stays in the background",
+        "consumers": [
+          "pipeline.grab (detect_soft_shadow via to_thread)"
+        ],
+        "sideEffects": "changes cutout alpha and clean-plate pixels"
+      },
+      "activation": "next grab job (settings read from process-cached Settings; env change requires restart)",
+      "persistence": ".env",
+      "reset": "true / 48",
+      "failureBehavior": "invalid boolean/int rejected at startup by pydantic",
+      "compatibility": "pydantic-settings",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-03"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-11"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-SHADOW-DEFAULT",
+        "TC-SHADOW-OFF",
+        "TC-SETTINGS-RANGE"
+      ],
+      "deviationIds": [],
+      "id": "CFG-SHADOW-DETECTION",
+      "label": "Cast-shadow preservation",
+      "internalKey": "shadow_detection / shadow_max_offset (.env SHADOW_DETECTION / SHADOW_MAX_OFFSET)",
+      "verifiedAt": "2026-12-10"
+    },
+    {
+      "featurePath": [
+        "Integration",
+        "AI Assistant"
+      ],
+      "surfaces": [
+        "SURF-AI-SETTINGS"
+      ],
+      "domain": {
+        "type": "object {activeProvider: string, providers: map<string, {apiKey, baseUrl, model}>}"
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "activeProvider": "openai",
+          "providers": {}
+        }
+      },
+      "scope": "server LOCAL_STORAGE_DIR",
+      "resolution": {
+        "sources": [
+          "ai-settings.json",
+          "built-in default"
+        ],
+        "precedence": [
+          "stored file",
+          "default"
+        ],
+        "merge": "whole document replace on PUT"
+      },
+      "context": {
+        "visibleIf": "AI Assistant dialog",
+        "enabledIf": "server running",
+        "effectiveIf": "AI assistant requests"
+      },
+      "dependencies": [
+        {
+          "type": "affects",
+          "target": "CFG-BACKEND-STORAGE",
+          "predicate": "file lives under local_storage_dir"
+        }
+      ],
+      "behavior": "Provider credentials are written to CFG-CREDENTIAL-DIR, never to the served asset root. GET /api/ai/settings returns a bullet mask; the raw key is never returned by any route.",
+      "activation": "immediate per request",
+      "persistence": "ai-settings.json",
+      "reset": "missing file -> default document",
+      "failureBehavior": "missing/unreadable/corrupt JSON -> default {activeProvider: openai, providers: {}}",
+      "compatibility": "JSON document, no version field",
+      "securitySensitivity": "high",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-09"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-11"
+          ]
+        }
+      },
+      "risk": "high",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-AI-MASK-01",
+        "TC-AI-SETTINGS",
+        "TC-CRED-MOVE-01"
+      ],
+      "deviationIds": [],
+      "id": "CFG-AI-SETTINGS",
+      "label": "AI provider settings",
+      "internalKey": "ai-settings.json",
+      "verifiedAt": "2026-12-11"
+    },
+    {
+      "featurePath": [
+        "Integration",
+        "MCP"
+      ],
+      "surfaces": [
+        "SURF-MCP-SETTINGS"
+      ],
+      "domain": {
+        "type": "object {servers: [{id, name, transport, command, args, url, headers, env, enabled}]}"
+      },
+      "default": {
+        "kind": "literal",
+        "value": {
+          "servers": []
+        }
+      },
+      "scope": "server LOCAL_STORAGE_DIR",
+      "resolution": {
+        "sources": [
+          "mcp-settings.json"
+        ],
+        "precedence": [
+          "stored file"
+        ],
+        "merge": "server list replaced by full document on save"
+      },
+      "context": {
+        "visibleIf": "MCP dialog",
+        "enabledIf": "server running",
+        "effectiveIf": "MCP tool execution"
+      },
+      "dependencies": [
+        {
+          "type": "affects",
+          "target": "CFG-BACKEND-STORAGE",
+          "predicate": "file lives under local_storage_dir"
+        }
+      ],
+      "behavior": "MCP server definitions are written to CFG-CREDENTIAL-DIR. A stdio server runs a local command, so spawning is gated by CFG-MCP-STDOIO. Header and env values are masked in API responses.",
+      "activation": "immediate on save",
+      "persistence": "mcp-settings.json",
+      "reset": "delete file -> empty list",
+      "failureBehavior": "missing/unreadable/corrupt JSON -> empty server list; malformed server entries skipped",
+      "compatibility": "JSON document, no version field",
+      "securitySensitivity": "medium",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-09"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-11"
+          ]
+        }
+      },
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "observed",
+      "testIds": [
+        "TC-CRED-MOVE-02",
+        "TC-MCP-CRUD",
+        "TC-MCP-STDIO-01",
+        "TC-MCP-STDIO-02"
+      ],
+      "deviationIds": [],
+      "id": "CFG-MCP-SETTINGS",
+      "label": "MCP server definitions",
+      "internalKey": "mcp-settings.json",
+      "verifiedAt": "2026-12-11"
+    },
+    {
+      "id": "CFG-STORAGE-ROOT",
+      "label": "Storage Root",
+      "internalKey": "local_storage_dir",
+      "featurePath": [
+        "Backend",
+        "Environment",
+        "Local storage dir"
+      ],
+      "surfaces": [
+        "SURF-BACKEND-CORE",
+        "SURF-ASSET-SERVE"
+      ],
+      "domain": {
+        "type": "path",
+        "values": [
+          "<absolute or relative path>"
+        ],
+        "nullable": false
+      },
+      "default": {
+        "value": "./storage",
+        "source": "code default"
+      },
+      "scope": "server",
+      "resolution": "env LOCAL_STORAGE_DIR > .env > default; resolved once and lru_cached",
+      "context": "desktop app (Electron + browser build)",
+      "dependencies": [],
+      "behavior": "Absolute root for project assets. The asset endpoint serves ONLY keys under 'projects/' inside this root.",
+      "activation": "at process start / per request",
+      "persistence": "none (process-scoped)",
+      "reset": "restart the backend",
+      "failureBehavior": "Reject the key with 404; never fall back to an unserved path.",
+      "compatibility": "S3 storage backend ignores this value.",
+      "securitySensitivity": "medium",
+      "fieldEvidence": "backend/app/config.py",
+      "risk": "medium",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "verifiedAt": "2026-12-11",
+      "testIds": [
+        "CFG-CREDENTIAL-DIR"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-CREDENTIAL-DIR",
+      "label": "Credential Storage Directory",
+      "internalKey": "credential_config_dir",
+      "featurePath": [
+        "Backend",
+        "Environment",
+        "Credential storage"
+      ],
+      "surfaces": [
+        "SURF-AI-SETTINGS",
+        "SURF-MCP-SETTINGS"
+      ],
+      "domain": {
+        "type": "derived path",
+        "values": [
+          "<sibling directory named 'config'>"
+        ],
+        "nullable": false
+      },
+      "default": {
+        "value": "<parent of LOCAL_STORAGE_DIR>/config",
+        "source": "code default"
+      },
+      "scope": "server",
+      "resolution": "derived from LOCAL_STORAGE_DIR at process start",
+      "context": "desktop app (Electron + browser build)",
+      "dependencies": [],
+      "behavior": "Holds ai-settings.json and mcp-settings.json. Deliberately OUTSIDE the served asset root.",
+      "activation": "at process start / per request",
+      "persistence": "none (process-scoped)",
+      "reset": "restart the backend",
+      "failureBehavior": "Startup migration moves a legacy file out of the served root; a failure aborts startup.",
+      "compatibility": "Existing installations keep their keys (file moved, not copied).",
+      "securitySensitivity": "high",
+      "fieldEvidence": "backend/app/config.py",
+      "risk": "high",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "verifiedAt": "2026-12-11",
+      "testIds": [
+        "CFG-STORAGE-ROOT",
+        "CFG-AI-SETTINGS",
+        "CFG-MCP-SETTINGS"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-MCP-STDOIO",
+      "label": "Allow stdio MCP Servers",
+      "internalKey": "allow_stdio_mcp",
+      "featurePath": [
+        "Backend",
+        "Environment",
+        "MCP"
+      ],
+      "surfaces": [
+        "SURF-MCP-SETTINGS"
+      ],
+      "domain": {
+        "type": "boolean",
+        "values": [
+          true,
+          false
+        ],
+        "nullable": false
+      },
+      "default": {
+        "value": false,
+        "source": "code default"
+      },
+      "scope": "server",
+      "resolution": "env ALLOW_STDIO_MCP > .env > default; read at MCPManager construction",
+      "context": "desktop app (Electron + browser build)",
+      "dependencies": [],
+      "behavior": "When false, a stdio MCP server definition may be saved but the command is never spawned.",
+      "activation": "at process start / per request",
+      "persistence": "none (process-scoped)",
+      "reset": "restart the backend",
+      "failureBehavior": "Test endpoint answers 502 with an actionable message naming the flag.",
+      "compatibility": "HTTP-transport MCP servers are unaffected.",
+      "securitySensitivity": "high",
+      "fieldEvidence": "backend/app/config.py",
+      "risk": "high",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "verifiedAt": "2026-12-11",
+      "testIds": [
+        "CFG-MCP-SETTINGS"
+      ],
+      "deviationIds": []
+    },
+    {
+      "id": "CFG-APP-VERSION",
+      "label": "Application Build Version",
+      "internalKey": "APP_VERSION / APP_BUILD / app_version",
+      "featurePath": [
+        "Application",
+        "Diagnostics",
+        "Build version"
+      ],
+      "surfaces": [
+        "SURF-VERSION-DISPLAY",
+        "SURF-PACKAGED-APP"
+      ],
+      "domain": {
+        "type": "version string pair",
+        "values": [
+          "semver (major.minor.patch)",
+          "build date (YYYY.MM.DD)"
+        ],
+        "nullable": false
+      },
+      "default": {
+        "value": "1.5.0 / 2026.12.11",
+        "source": "code constant, repeated on every version surface"
+      },
+      "scope": "application",
+      "resolution": {
+        "sources": [
+          "frontend/src/lib/version.ts (APP_VERSION, APP_BUILD)",
+          "backend/app/config.py (app_version, served by GET /api/health)",
+          "electron/main.js (APP_VERSION from package.json, APP_BUILD constant)",
+          "frontend/package.json, electron/package.json, backend/pyproject.toml"
+        ],
+        "precedence": [
+          "compile-time constants"
+        ],
+        "merge": "the surfaces must agree; a mismatch is release-hygiene defect BH-24"
+      },
+      "context": {
+        "visibleIf": "always (Preferences > Backend diagnostics)",
+        "enabledIf": "N/A",
+        "effectiveIf": "diagnostics read / support requests"
+      },
+      "dependencies": [],
+      "behavior": {
+        "effect": "Displays the running build version and the backend version",
+        "consumers": [
+          "components/PreferencesDialog.tsx (diagnostics grid)",
+          "electron/main.js (window title)"
+        ],
+        "sideEffects": "none"
+      },
+      "activation": "build time",
+      "persistence": "none (compile-time constant)",
+      "reset": "rebuild and reinstall",
+      "failureBehavior": "A surface that disagrees with the others reports a stale version; before BH-25 the web build displayed no version at all.",
+      "compatibility": "All surfaces are bumped together; the old path (no version shown) still works.",
+      "securitySensitivity": "low",
+      "fieldEvidence": {
+        "domain": {
+          "status": "source-derived",
+          "evidenceIds": [
+            "EV-CFG-23"
+          ]
+        },
+        "behavior": {
+          "status": "observed",
+          "evidenceIds": [
+            "EV-CFG-21",
+            "EV-CFG-22",
+            "EV-CFG-23"
+          ]
+        }
+      },
+      "risk": "low",
+      "implementationStatus": "implemented",
+      "verificationStatus": "verified",
+      "testIds": [
+        "TC-VERSION-DISPLAY-01",
+        "TC-PACKAGED-APP-01"
+      ],
+      "deviationIds": [],
+      "verifiedAt": "2026-12-11"
+    }
+  ],
+  "deviations": [
+    {
+      "id": "DEV-QUICK-01",
+      "type": "intentional improvement",
+      "reference": "v0.9.1 Export button opened a format menu; Quick Export Format preference was inert.",
+      "target": "Main Export button performs configured quick export; adjacent caret opens the existing menu.",
+      "reason": "G2 gate forbids inert controls; label already promised a quick export.",
+      "risk": "Users who click Export expecting a menu must now click the caret.",
+      "approval": "Assumed under incremental scope; can be reverted by restoring single-button menu behavior.",
+      "status": "verified 2026-12-09 — consumer shipped and confirmed by TC-QUICK-* suite (8/8 passed); see docs/configuration/parity-report.md"
+    },
+    {
+      "id": "DEV-THEME-01",
+      "type": "control removal (G2 inert-control fix)",
+      "reference": "v1.4.0 Preferences offered a Workspace Theme select (dark/light/canva) that persisted to localStorage but never applied: EditorShell and the layout boot script hardcode dataset.theme='light', and globals.css defines one shared palette for all three values.",
+      "target": "Select removed from Preferences; the stored theme key is retained and normalized so previously saved preferences JSON loads unchanged.",
+      "reason": "G2 forbids inert controls; two source comments state the rebuilt UI deliberately has no theme switch; implementing dark/canva palettes is a design decision outside this scope.",
+      "risk": "Users who previously picked Dark/Canva lose a control that had no visual effect (no behavior change).",
+      "approval": "Assumed under incremental scope; revert = restore the select block in PreferencesDialog.tsx.",
+      "status": "verified 2026-12-10 - TC-CONTROLS-REMOVED and TC-PREFS-LEGACY-KEYS passed with runtime browser evidence (evidence/2026-12-10_cfg-prefs-inert-controls-removed_verified.png)"
+    },
+    {
+      "id": "DEV-GRID-01",
+      "type": "control removal (G2 inert-control fix)",
+      "reference": "v1.4.0 'Show transparency grid backdrop' checkbox persisted but the claimed 'EditorShell main class' consumer is absent since the UI rebuild (0 references); the CanvasStage checkerboard backdrop is applied unconditionally.",
+      "target": "Checkbox removed; the always-on checkerboard is documented as the transparency indicator; the stored showCanvasGrid key is retained and ignored.",
+      "reason": "G2 forbids inert controls. Wiring the toggle was rejected because whole-object preference saves make a stored false indistinguishable from the old inert default, and honoring it would remove the grid every current user sees - that needs a product decision.",
+      "risk": "Users still cannot hide the checkerboard (they never could through this control).",
+      "approval": "Assumed under incremental scope; alternative (wire toggle with default true) registered as follow-up product decision.",
+      "status": "superseded 2026-12-10 - the checkbox was restored with a live consumer (CanvasStage showCheckerboard) and a v1->v2 preferences migration that materializes the old always-on effective value; verified by TC-GRID-TOGGLE + TC-PREFS-LEGACY-KEYS with runtime browser evidence (evidence/2026-12-10_cfg-grid-toggle-and-rulers_verified.png). The original removal is retained here as history."
+    },
+    {
+      "id": "DEV-MCP-STDIO-01",
+      "type": "intentional restriction",
+      "reference": "v1.4.1 spawned any stdio MCP command the user configured, unauthenticated.",
+      "target": "Stdio MCP servers are opt-in via ALLOW_STDIO_MCP=true.",
+      "reason": "G3 gate: no unauthenticated command execution may reach a release build.",
+      "risk": "An existing stdio MCP server stops connecting until the flag is set and the app restarts.",
+      "approval": "Assumed under incremental scope; the error message names the flag and the setting is documented in .env.example.",
+      "status": "verified 2026-12-11 — TC-MCP-STDIO-01..03 passed"
+    },
+    {
+      "id": "DEV-CRED-DIR-01",
+      "type": "intentional relocation",
+      "reference": "v1.4.1 kept ai-settings.json and mcp-settings.json inside the served asset root.",
+      "target": "Credential files live in a sibling 'config' directory outside the served root.",
+      "reason": "G3 gate: a stored credential must never be readable over HTTP.",
+      "risk": "The old file path no longer exists; a legacy file is moved automatically on first start.",
+      "approval": "Assumed under incremental scope; migration is automatic and reversible.",
+      "status": "verified 2026-12-11 — TC-CRED-MOVE-01..03 passed"
+    },
+    {
+      "id": "DEV-BASEURL-HTTPS-01",
+      "type": "intentional restriction",
+      "reference": "v1.4.1 accepted any provider base URL and sent the Authorization header to it.",
+      "target": "https:// only, with http:// allowed for loopback local providers.",
+      "reason": "G3 gate: no credential forwarding to an unvalidated host.",
+      "risk": "A saved http:// LAN base URL for a remote provider is rejected with a 400.",
+      "approval": "Assumed under incremental scope; the rejection message states the rule.",
+      "status": "verified 2026-12-11 — TC-BASEURL-01..04 passed"
+    }
+  ]
+}

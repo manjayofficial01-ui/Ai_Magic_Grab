@@ -1,0 +1,230 @@
+{
+  "report": {
+    "inspectorInputs": [
+      {
+        "tag": "TEXTAREA",
+        "type": null,
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1005,
+          "y": 132.5,
+          "w": 263,
+          "h": 76.5
+        }
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1005,
+          "y": 250,
+          "w": 127.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "number",
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1140.5,
+          "y": 250,
+          "w": 127.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "color",
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "rect": {
+          "x": 1005,
+          "y": 318.5,
+          "w": 127.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "SELECT",
+        "type": null,
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1140.5,
+          "y": 318.5,
+          "w": 127.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "range",
+        "aria": "Letter spacing",
+        "borderColor": "rgb(21, 24, 29)",
+        "borderWidth": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "rect": {
+          "x": 1005,
+          "y": 443,
+          "w": 0,
+          "h": 16
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "number",
+        "aria": "Letter spacing value",
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1011,
+          "y": 435,
+          "w": 121.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "range",
+        "aria": "Line spacing",
+        "borderColor": "rgb(21, 24, 29)",
+        "borderWidth": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "rect": {
+          "x": 1140.5,
+          "y": 443,
+          "w": 0,
+          "h": 16
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "number",
+        "aria": "Line spacing value",
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1146.5,
+          "y": 435,
+          "w": 121.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "number",
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1005,
+          "y": 503.5,
+          "w": 127.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "number",
+        "aria": null,
+        "borderColor": "rgb(132, 139, 148)",
+        "borderWidth": "1px",
+        "bg": "rgb(255, 255, 255)",
+        "rect": {
+          "x": 1140.5,
+          "y": 503.5,
+          "w": 127.5,
+          "h": 32
+        }
+      },
+      {
+        "tag": "INPUT",
+        "type": "range",
+        "aria": null,
+        "borderColor": "rgb(21, 24, 29)",
+        "borderWidth": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "rect": {
+          "x": 1005,
+          "y": 572,
+          "w": 263,
+          "h": 16
+        }
+      }
+    ],
+    "rail": {
+      "rect": {
+        "x": 0,
+        "y": 56,
+        "w": 48,
+        "h": 664
+      },
+      "count": 16,
+      "firstThree": [
+        {
+          "x": 5.5,
+          "y": 64,
+          "w": 36,
+          "h": 36
+        },
+        {
+          "x": 5.5,
+          "y": 102,
+          "w": 36,
+          "h": 36
+        },
+        {
+          "x": 5.5,
+          "y": 140,
+          "w": 36,
+          "h": 36
+        }
+      ],
+      "gaps": [
+        2,
+        2,
+        2
+      ],
+      "scrollH": 664,
+      "clientH": 664
+    },
+    "saveStatus": null,
+    "smallText": [],
+    "smallTextCount": 0,
+    "focusRing": {
+      "outline": "3px none rgb(255, 255, 255)",
+      "outlineColor": "rgb(255, 255, 255)"
+    },
+    "docWidth": 1280,
+    "viewportWidth": 1280
+  },
+  "narrow": {
+    "docWidth": 1024,
+    "viewport": 1024,
+    "lastButton": {
+      "x": 980,
+      "right": 1012,
+      "w": 32,
+      "label": "Choose export format"
+    }
+  },
+  "consoleErrors": []
+}

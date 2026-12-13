@@ -1,0 +1,610 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Bot,
+  Check,
+  ChevronDown,
+  Command,
+  Download,
+  Eye,
+  FileJson,
+  FilePlus2,
+  Grid2X2,
+  HelpCircle,
+  Images,
+  Layers,
+  Palette,
+  Plug,
+  Redo2,
+  RotateCcw,
+  Ruler,
+  Settings,
+  ShieldCheck,
+  Sliders,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import type { ExportFormat } from "@/lib/export";
+import type { PrintGuidePreset } from "@/types/project";
+
+export type SaveStatus = "saved" | "saving" | "unsaved";
+export type ExportStatus = "idle" | "exporting" | "success" | "error";
+
+interface MinimalTopBarProps {
+  projectName: string;
+  zoom: number;
+  canUndo: boolean;
+  canRedo: boolean;
+  saveStatus: SaveStatus;
+  exportStatus: ExportStatus;
+  exportFormat: ExportFormat;
+  preflightIssueCount: number;
+  showOriginal: boolean;
+  showRulers: boolean;
+  printGuide: PrintGuidePreset;
+  mobileDrawer: "none" | "layers" | "inspector";
+  onToggleMobileDrawer: (drawer: "layers" | "inspector") => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onZoomChange: (zoom: number) => void;
+  onFitView: () => void;
+  onExport: (format: ExportFormat) => void;
+  onSaveArchive: () => void;
+  onNewProject: () => void;
+  onToggleOriginal: () => void;
+  onToggleRulers: () => void;
+  onPrintGuideChange: (guide: PrintGuidePreset) => void;
+  onOpenBatch: () => void;
+  onOpenPreflight: () => void;
+  onOpenCommands: () => void;
+  onOpenPreferences: () => void;
+  onOpenAI: () => void;
+  onOpenMCP: () => void;
+  onOpenColorWheel: () => void;
+  onOpenHelp: () => void;
+}
+
+const EXPORT_LABELS: Record<ExportFormat, string> = {
+  png: "PNG",
+  jpeg: "JPG",
+  webp: "WebP",
+  psd: "PSD",
+  svg: "SVG",
+  png2x: "PNG 2×",
+};
+
+/** Visible and announced save state. Never colour-only: text carries the state. */
+const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
+  saved: "Saved",
+  saving: "Saving…",
+  unsaved: "Not saved",
+};
+
+const GUIDES: { id: PrintGuidePreset; label: string }[] = [
+  { id: "none", label: "None" },
+  { id: "thirds", label: "Thirds" },
+  { id: "editorial_12", label: "12-column" },
+  { id: "bleed_safe", label: "Bleed / safe" },
+  { id: "trifold", label: "Tri-fold" },
+  { id: "book_spine", label: "Book spine" },
+];
+
+/** Zoom steps offered by the zoom menu, as a fraction of the canvas size. */
+const ZOOM_PRESETS = [0.25, 0.5, 1, 2, 4];
+
+const iconButton =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-30";
+
+/** A toggle that is currently on, so the state is readable without a tooltip. */
+const iconButtonActive =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]";
+
+const iconButtonMenu =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]";
+
+/**
+ * Wraps a command so its label appears on hover and on keyboard focus.
+ *
+ * The bar is icon-only; the tooltip is the label. `aria-label` on the button
+ * carries the same text to assistive technology, so the name is never
+ * hover-only.
+ */
+function Tip({
+  label,
+  align = "center",
+  children,
+}: {
+  label: string;
+  align?: "center" | "end";
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`relative inline-flex ${align === "end" ? "mcode-tip mcode-tip-end" : "mcode-tip"}`}
+      data-tip={label}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function MinimalTopBar({
+  projectName,
+  zoom,
+  canUndo,
+  canRedo,
+  saveStatus,
+  exportStatus,
+  exportFormat,
+  preflightIssueCount,
+  showOriginal,
+  showRulers,
+  printGuide,
+  mobileDrawer,
+  onToggleMobileDrawer,
+  onUndo,
+  onRedo,
+  onZoomChange,
+  onFitView,
+  onExport,
+  onSaveArchive,
+  onNewProject,
+  onToggleOriginal,
+  onToggleRulers,
+  onPrintGuideChange,
+  onOpenBatch,
+  onOpenPreflight,
+  onOpenCommands,
+  onOpenPreferences,
+  onOpenAI,
+  onOpenMCP,
+  onOpenColorWheel,
+  onOpenHelp,
+}: MinimalTopBarProps) {
+  const [exportOpen, setExportOpen] = useState(false);
+  const [guidesOpen, setGuidesOpen] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const exportRef = useRef<HTMLDivElement | null>(null);
+  const guidesRef = useRef<HTMLDivElement | null>(null);
+  const zoomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportOpen && !guidesOpen && !zoomOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (exportOpen && !exportRef.current?.contains(target)) setExportOpen(false);
+      if (guidesOpen && !guidesRef.current?.contains(target)) setGuidesOpen(false);
+      if (zoomOpen && !zoomRef.current?.contains(target)) setZoomOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        // Dismissing a menu must not also reach the editor's global Escape handler,
+        // which clears the layer selection and resets the active tool.
+        event.stopPropagation();
+        setExportOpen(false);
+        setGuidesOpen(false);
+        setZoomOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [exportOpen, guidesOpen, zoomOpen]);
+
+  const runExport = (format: ExportFormat) => {
+    setExportOpen(false);
+    setGuidesOpen(false);
+    setZoomOpen(false);
+    onExport(format);
+  };
+
+  const dropdownItem = (
+    label: string,
+    icon: ReactNode,
+    action: () => void,
+    trailing?: ReactNode
+  ) => (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={() => {
+        setExportOpen(false);
+        setGuidesOpen(false);
+        setZoomOpen(false);
+        action();
+      }}
+      className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+    >
+      <span className="text-[var(--text-muted)]">{icon}</span>
+      <span className="flex-1 truncate">{label}</span>
+      {trailing}
+    </button>
+  );
+
+  const zoomPercent = Math.round(zoom * 100);
+  const guideLabel = GUIDES.find((guide) => guide.id === printGuide)?.label ?? "None";
+
+  return (
+    <header className="relative z-40 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3">
+      {/* Always in the tree, even at widths where the project block is hidden. */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {SAVE_STATUS_LABELS[saveStatus]}
+      </span>
+      <div className="flex min-w-0 shrink items-center gap-2.5">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[11px] font-semibold text-white">
+          M
+        </div>
+        <div className="hidden min-w-0 max-w-[180px] lg:block">
+          <div className="truncate text-xs font-semibold leading-4">Ai Magic Grab</div>
+          <div className="flex items-center gap-1.5 text-[11px] leading-4 text-[var(--text-muted)]">
+            <span className="truncate">{projectName}</span>
+            <span
+              aria-hidden="true"
+              className={`inline-flex shrink-0 items-center gap-1 ${
+                saveStatus === "unsaved" ? "text-[var(--danger)]" : ""
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  saveStatus === "saved"
+                    ? "bg-[var(--success)]"
+                    : saveStatus === "saving"
+                      ? "bg-[var(--warning)]"
+                      : "bg-[var(--danger)]"
+                }`}
+              />
+              {SAVE_STATUS_LABELS[saveStatus]}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/*
+        The command bar. Order is by how often each command is used, so the
+        highest-traffic commands sit closest to the left edge where the eye
+        starts: history first, then the file and view commands, then the
+        assistive and settings commands.
+      */}
+      <div className="hidden min-w-0 flex-1 items-center gap-0.5 lg:flex">
+        <Tip label="Redo (Ctrl+Shift+Z)">
+          <button type="button" className={iconButton} disabled={!canRedo} onClick={onRedo} aria-label="Redo">
+            <Redo2 className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label="Undo (Ctrl+Z)">
+          <button type="button" className={iconButton} disabled={!canUndo} onClick={onUndo} aria-label="Undo">
+            <Undo2 className="h-4 w-4" />
+          </button>
+        </Tip>
+
+        <span className="mx-1 h-5 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+
+        <Tip label="New project">
+          <button type="button" className={iconButton} onClick={onNewProject} aria-label="New project">
+            <FilePlus2 className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label={showRulers ? "Hide rulers (Ctrl+R)" : "Show rulers (Ctrl+R)"}>
+          <button
+            type="button"
+            className={showRulers ? iconButtonActive : iconButton}
+            onClick={onToggleRulers}
+            aria-label={showRulers ? "Hide rulers" : "Show rulers"}
+            aria-pressed={showRulers}
+          >
+            <Ruler className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label={showOriginal ? "Hide original image" : "Compare original image"}>
+          <button
+            type="button"
+            className={showOriginal ? iconButtonActive : iconButton}
+            onClick={onToggleOriginal}
+            aria-label={showOriginal ? "Hide original image" : "Compare original image"}
+            aria-pressed={showOriginal}
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+        </Tip>
+
+        <div className="relative" ref={guidesRef}>
+          <Tip label={`Guides — ${guideLabel}`}>
+            <button
+              type="button"
+              className={iconButtonMenu}
+              onClick={() => {
+                setGuidesOpen((value) => !value);
+                setZoomOpen(false);
+                setExportOpen(false);
+              }}
+              aria-label={`Guides, currently ${guideLabel}`}
+              aria-haspopup="menu"
+              aria-expanded={guidesOpen}
+            >
+              <Grid2X2 className="h-4 w-4" />
+            </button>
+          </Tip>
+          {guidesOpen ? (
+            <div
+              role="menu"
+              aria-label="Canvas guides"
+              className="absolute left-0 top-10 z-50 w-60 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+            >
+              <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Guides
+              </div>
+              <div className="grid grid-cols-2 gap-0.5 px-1">
+                {GUIDES.map((guide) => (
+                  <button
+                    key={guide.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={printGuide === guide.id}
+                    onClick={() => {
+                      onPrintGuideChange(guide.id);
+                      setGuidesOpen(false);
+                    }}
+                    className={`flex h-7 items-center justify-between rounded-md px-2 text-[11px] ${
+                      printGuide === guide.id
+                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {guide.label}
+                    {printGuide === guide.id ? <Check className="h-3 w-3" /> : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <Tip label="Batch extraction">
+          <button type="button" className={iconButton} onClick={onOpenBatch} aria-label="Batch extraction">
+            <Images className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip
+          label={
+            preflightIssueCount > 0
+              ? `Pre-flight check — ${preflightIssueCount} issue${preflightIssueCount === 1 ? "" : "s"}`
+              : "Pre-flight check"
+          }
+        >
+          <button type="button" className={iconButton} onClick={onOpenPreflight} aria-label="Pre-flight check">
+            <ShieldCheck className="h-4 w-4" />
+            {preflightIssueCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--warning)]"
+              />
+            ) : null}
+          </button>
+        </Tip>
+        <Tip label="Command palette (Ctrl+K)">
+          <button type="button" className={iconButton} onClick={onOpenCommands} aria-label="Command palette">
+            <Command className="h-4 w-4" />
+          </button>
+        </Tip>
+
+        <span className="mx-1 h-5 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+
+        <Tip label="AI assistant">
+          <button type="button" className={iconButton} onClick={onOpenAI} aria-label="AI assistant">
+            <Bot className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label="MCP servers">
+          <button type="button" className={iconButton} onClick={onOpenMCP} aria-label="MCP servers">
+            <Plug className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label="Preferences">
+          <button type="button" className={iconButton} onClick={onOpenPreferences} aria-label="Preferences">
+            <Settings className="h-4 w-4" />
+          </button>
+        </Tip>
+        {/* Plugins sit with the other assistive commands, immediately before help. */}
+        <Tip label="Color Wheel plugin">
+          <button type="button" className={iconButton} onClick={onOpenColorWheel} aria-label="Color Wheel plugin">
+            <Palette className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label="Shortcuts &amp; help (?)">
+          <button type="button" className={iconButton} onClick={onOpenHelp} aria-label="Shortcuts and help">
+            <HelpCircle className="h-4 w-4" />
+          </button>
+        </Tip>
+      </div>
+
+      <div className="ml-auto flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onToggleMobileDrawer("layers")}
+          className={`${iconButton} lg:hidden`}
+          aria-label="Toggle layers"
+          aria-pressed={mobileDrawer === "layers"}
+        >
+          <Layers className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onToggleMobileDrawer("inspector")}
+          className={`${iconButton} lg:hidden`}
+          aria-label="Toggle properties"
+          aria-pressed={mobileDrawer === "inspector"}
+        >
+          <Sliders className="h-4 w-4" />
+        </button>
+
+        {/* Compact zoom strip for widths where the full command bar does not fit. */}
+        <div className="hidden items-center rounded-md border border-[var(--border-subtle)] md:flex lg:hidden">
+          <button
+            type="button"
+            className={iconButton}
+            onClick={() => onZoomChange(Math.max(0.25, zoom - 0.15))}
+            aria-label="Zoom out"
+            title="Zoom out"
+          >
+            <ZoomOut className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            className="h-8 min-w-11 px-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            onClick={onFitView}
+            title="Reset view"
+            aria-label="Reset view"
+          >
+            {zoomPercent}%
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            onClick={() => onZoomChange(Math.min(4, zoom + 0.15))}
+            aria-label="Zoom in"
+            title="Zoom in"
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="relative hidden lg:block" ref={zoomRef}>
+          <Tip label={`Zoom — ${zoomPercent}%`} align="end">
+            <button
+              type="button"
+              className={iconButtonMenu}
+              onClick={() => {
+                setZoomOpen((value) => !value);
+                setGuidesOpen(false);
+                setExportOpen(false);
+              }}
+              aria-label={`Zoom, currently ${zoomPercent} percent`}
+              aria-haspopup="menu"
+              aria-expanded={zoomOpen}
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+          </Tip>
+          {zoomOpen ? (
+            <div
+              role="menu"
+              aria-label="Zoom"
+              className="absolute right-0 top-10 z-50 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+            >
+              {dropdownItem(
+                "Zoom in",
+                <ZoomIn className="h-3.5 w-3.5" />,
+                () => onZoomChange(Math.min(4, zoom + 0.15)),
+                <span className="text-[11px] text-[var(--text-muted)]">+</span>
+              )}
+              {dropdownItem(
+                "Zoom out",
+                <ZoomOut className="h-3.5 w-3.5" />,
+                () => onZoomChange(Math.max(0.25, zoom - 0.15)),
+                <span className="text-[11px] text-[var(--text-muted)]">−</span>
+              )}
+              <div className="my-1 h-px bg-[var(--border-subtle)]" />
+              {ZOOM_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={Math.abs(zoom - preset) < 0.001}
+                  onClick={() => {
+                    onZoomChange(preset);
+                    setZoomOpen(false);
+                  }}
+                  className={`flex min-h-8 w-full items-center justify-between rounded-md px-2.5 text-left text-xs ${
+                    Math.abs(zoom - preset) < 0.001
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span>{Math.round(preset * 100)}%</span>
+                  {Math.abs(zoom - preset) < 0.001 ? <Check className="h-3.5 w-3.5" /> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <Tip label="Reset view — 100% and centred" align="end">
+          <button type="button" className={iconButton} onClick={onFitView} aria-label="Reset view">
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label="Save project archive (Ctrl+S)" align="end">
+          <button type="button" className={iconButton} onClick={onSaveArchive} aria-label="Save project archive">
+            <FileJson className="h-4 w-4" />
+          </button>
+        </Tip>
+
+        <div className="relative flex" ref={exportRef}>
+          <button
+            type="button"
+            disabled={exportStatus === "exporting"}
+            onClick={() => runExport(exportFormat)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-l-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exportStatus === "exporting" ? "Exporting…" : `Export ${EXPORT_LABELS[exportFormat]}`}
+          </button>
+          <button
+            type="button"
+            disabled={exportStatus === "exporting"}
+            onClick={() => {
+              setExportOpen((value) => !value);
+              setGuidesOpen(false);
+              setZoomOpen(false);
+            }}
+            aria-label="Choose export format"
+            aria-haspopup="menu"
+            aria-expanded={exportOpen}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-r-lg border-l border-white/20 bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
+          {exportOpen ? (
+            <div
+              role="menu"
+              aria-label="Export format"
+              className="absolute right-0 top-10 z-50 w-48 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+            >
+              {(Object.keys(EXPORT_LABELS) as ExportFormat[]).map((format) => (
+                <button
+                  key={format}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={format === exportFormat}
+                  onClick={() => runExport(format)}
+                  className="flex min-h-8 w-full items-center justify-between rounded-md px-2.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                >
+                  {EXPORT_LABELS[format]}
+                  {format === exportFormat ? <Check className="h-3.5 w-3.5" /> : null}
+                </button>
+              ))}
+              <div className="my-1 h-px bg-[var(--border-subtle)]" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportOpen(false);
+                  onSaveArchive();
+                }}
+                className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              >
+                <FileJson className="h-3.5 w-3.5" />
+                Project archive
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,42 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: layercraft-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      OFFLINE_ENGINE: ${OFFLINE_ENGINE:-true}
+      BACKEND_HOST: 0.0.0.0
+      BACKEND_PORT: 8000
+      PUBLIC_BACKEND_URL: http://localhost:8000
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      LOCAL_STORAGE_DIR: /app/storage
+    volumes:
+      - layercraft_storage:/app/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    container_name: layercraft-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  layercraft_storage:

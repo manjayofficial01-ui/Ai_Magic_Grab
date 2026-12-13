@@ -1,0 +1,1629 @@
+from __future__ import annotations
+
+import asyncio
+import base64
+import contextlib
+import math
+import time
+import uuid
+from datetime import datetime, timezone
+
+import cv2
+import numpy as np
+
+from app.config import Settings
+from app.schemas.project import (
+    AutoDetectObjectsRequest,
+    BackgroundLayer,
+    BatchItemStatus,
+    BatchStatusResponse,
+    BoundingBox,
+    DepthPreviewResponse,
+    DetectPreviewResponse,
+    DetectedObjectPreview,
+    FullExtractRequest,
+    GrabObjectRequest,
+    GrabTextRequest,
+    Hotspot,
+    HotspotPointRequest,
+    HotspotScanResponse,
+    InpaintMode,
+    JobStatusResponse,
+    ObjectBackgroundRequest,
+    ObjectLayer,
+    PipelineStage,
+    PointPrompt,
+    PolygonPoint,
+    ProjectDocument,
+    ReInpaintRequest,
+    RemoveBackgroundRequest,
+    ScopedEdit,
+    ScopedEditRequest,
+    SelectionPreviewRequest,
+    SelectionPreviewResponse,
+    StrokePrompt,
+    SurfaceTextRequest,
+    TextLayer,
+    TextSelectRequest,
+    TextWarp,
+)
+from app.services.grounding import TextDetectionService, build_text_detection_service
+from app.services.depth import DEPTH_NOTE, estimate_depth_and_normals
+from app.services.font_match import FontMatchService, build_font_match_service
+from app.services.hotspots import (
+    HOTSPOT_NOTE,
+    MIN_MASK_PIXELS,
+    SCOPED_EDIT_NOTE,
+    dilate_union,
+    keep_apart,
+    label_for_mask,
+    mask_bbox,
+    min_pin_spacing,
+    pole_of_inaccessibility,
+)
+from app.services.ocr import OCRDetection
+from app.services.inpainting import build_inpainting_service
+from app.services.object_refine import remove_background_from_png
+from app.services.ocr import OCRService, build_ocr_service
+from app.services.segmentation import SegmentationResult, SegmentationService, build_segmentation_service
+from app.services.storage import StorageService
+from app.services.surface import (
+    SURFACE_NOTE,
+    estimate_topology,
+    fit_text_size,
+    oriented_quad,
+    surface_arcs,
+)
+from app.utils.image_ops import (
+    MATTE_NOTE_COLOUR,
+    ImageValidationError,
+    build_object_matte,
+    combine_masks,
+    decode_image_bytes,
+    decode_mask_bytes,
+    decode_mask_data_url,
+    detect_soft_shadow,
+    encode_mask_png,
+    encode_png,
+    extract_rgba_cutout,
+    refine_object_mask,
+    validate_and_decode_image,
+)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _versioned_url(url: str) -> str:
+    sep = "&" if "?" in url else "?"
+    return f"{url}{sep}v={int(time.time() * 1000)}"
+
+
+class PipelineOrchestrator:
+    """Coordinates project persistence, non-blocking inference jobs, and clean-plate inpainting."""
+
+    def __init__(self, settings: Settings, storage: StorageService) -> None:
+        self.settings = settings
+        self.storage = storage
+        self.segmentation: SegmentationService = build_segmentation_service(settings)
+        self.ocr: OCRService = build_ocr_service(settings)
+        self.font_matcher: FontMatchService = build_font_match_service(settings)
+        self.text_detector: TextDetectionService | None = build_text_detection_service(settings)
+
+        self._projects: dict[str, ProjectDocument] = {}
+        self._jobs: dict[str, JobStatusResponse] = {}
+        self._batches: dict[str, BatchStatusResponse] = {}
+        self._project_locks: dict[str, asyncio.Lock] = {}
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._job_tasks: dict[str, asyncio.Task[None]] = {}
+        self._batch_tasks: dict[str, asyncio.Task[None]] = {}
+
+    def _lock_for(self, project_id: str) -> asyncio.Lock:
+        lock = self._project_locks.get(project_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._project_locks[project_id] = lock
+        return lock
+
+    async def _save_project(self, project: ProjectDocument) -> None:
+        project.updated_at = _now()
+        self._projects[project.id] = project
+        key = f"projects/{project.id}/document.json"
+        await self.storage.put_bytes(
+            key,
+            project.model_dump_json(by_alias=True, indent=2).encode("utf-8"),
+            content_type="application/json",
+        )
+
+    async def get_project(self, project_id: str) -> ProjectDocument:
+        if project_id in self._projects:
+            return self._projects[project_id]
+        key = f"projects/{project_id}/document.json"
+        if await self.storage.exists(key):
+            raw = await self.storage.get_bytes(key)
+            doc = ProjectDocument.model_validate_json(raw.decode("utf-8"))
+            self._projects[project_id] = doc
+            return doc
+        raise FileNotFoundError(f"Project '{project_id}' not found.")
+
+    async def update_project(self, project_id: str, updated: ProjectDocument) -> ProjectDocument:
+        async with self._lock_for(project_id):
+            existing = await self.get_project(project_id)
+            if updated.id != existing.id:
+                raise ValueError("Project ID mismatch.")
+            await self._save_project(updated)
+            return updated
+
+    def get_job(self, job_id: str) -> JobStatusResponse:
+        job = self._jobs.get(job_id)
+        if job is None:
+            raise FileNotFoundError(f"Job '{job_id}' not found.")
+        return job
+
+    def cancel_job(self, job_id: str) -> JobStatusResponse:
+        job = self._jobs.get(job_id)
+        if job is None:
+            raise FileNotFoundError(f"Job '{job_id}' not found.")
+
+        project = self._projects.get(job.project_id)
+        task = self._job_tasks.get(job_id)
+        if task is not None and not task.done():
+            task.cancel()
+            if project is not None:
+                self._update_job(
+                    job_id,
+                    project,
+                    PipelineStage.ERROR,
+                    100,
+                    "Job cancelled",
+                    error="Job cancelled",
+                )
+        elif job.stage not in (PipelineStage.READY, PipelineStage.ERROR) and project is not None:
+            self._update_job(
+                job_id,
+                project,
+                PipelineStage.ERROR,
+                100,
+                "Job cancelled",
+                error="Job cancelled",
+            )
+        return self._jobs[job_id]
+
+    def _update_job(
+        self,
+        job_id: str,
+        project: ProjectDocument,
+        stage: PipelineStage,
+        progress: int,
+        message: str,
+        error: str | None = None,
+    ) -> None:
+        project.status = stage
+        project.error_message = error
+        if stage in (PipelineStage.READY, PipelineStage.ERROR):
+            project.active_job_id = None
+        else:
+            project.active_job_id = job_id
+
+        self._jobs[job_id] = JobStatusResponse(
+            jobId=job_id,
+            projectId=project.id,
+            stage=stage,
+            progress=progress,
+            message=message,
+            error=error,
+            project=project if stage in (PipelineStage.READY, PipelineStage.ERROR) else None,
+        )
+
+    async def create_project_from_upload(self, filename: str, data: bytes) -> ProjectDocument:
+        _, normalized_png, _, width, height = await asyncio.to_thread(
+            validate_and_decode_image,
+            data,
+            filename,
+            self.settings.max_upload_bytes,
+            self.settings.max_image_dimension,
+        )
+        project_id = uuid.uuid4().hex[:12]
+        orig_key = f"projects/{project_id}/original.png"
+        orig_url = await self.storage.put_bytes(orig_key, normalized_png, content_type="image/png")
+
+        clean_name = (filename.rsplit(".", 1)[0] if "." in filename else filename) or "Untitled"
+        doc = ProjectDocument(
+            id=project_id,
+            name=clean_name[:80],
+            width=width,
+            height=height,
+            originalImageUrl=orig_url,
+            background=BackgroundLayer(
+                id="background",
+                name="Background",
+                imageUrl=orig_url,
+                cleanPlateUrl=None,
+                combinedMaskUrl=None,
+                visible=True,
+                opacity=1.0,
+            ),
+            objects=[],
+            texts=[],
+            layerOrder=[],
+            status=PipelineStage.READY,
+            dilationRadius=self.settings.default_dilation_radius,
+            inpaintMode=InpaintMode(self.settings.inpaint_provider),
+        )
+        await self._save_project(doc)
+        return doc
+
+    async def _load_original_bgr(self, project_id: str) -> np.ndarray:
+        orig_bytes = await self.storage.get_bytes(f"projects/{project_id}/original.png")
+        return await asyncio.to_thread(decode_image_bytes, orig_bytes)
+
+    async def _load_image_url(self, url: str) -> np.ndarray:
+        data = await self.storage.get_bytes(self._asset_key(url))
+        return await asyncio.to_thread(decode_image_bytes, data)
+
+    async def _load_source_bgr(self, project: ProjectDocument) -> np.ndarray:
+        """Load the image that the next grab reads from.
+
+        The background plate is the current state of the artwork: the objects and text
+        already extracted are gone from it. A second grab therefore reads the plate, not
+        the pristine original, so it cannot pick up removed pixels again. The original
+        is never overwritten; it stays available for comparison and re-analysis.
+        """
+        try:
+            return await self._load_image_url(project.background.image_url)
+        except (FileNotFoundError, RuntimeError, ValueError):
+            return await self._load_original_bgr(project.id)
+
+    def _asset_key(self, url: str) -> str:
+        marker = "/api/assets/"
+        if marker in url:
+            return url.split(marker, 1)[1].split("?", 1)[0]
+        base = (self.settings.s3_public_base_url or "").rstrip("/")
+        if base and url.startswith(base + "/"):
+            return url[len(base) + 1 :].split("?", 1)[0]
+        return url.split("?", 1)[0].lstrip("/")
+
+    async def _load_layer_mask(
+        self, project: ProjectDocument, layer_id: str, shape: tuple[int, int]
+    ) -> np.ndarray | None:
+        if layer_id == "background":
+            return None
+        key = f"projects/{project.id}/masks/{layer_id}.png"
+        if not await self.storage.exists(key):
+            return None
+        data = await self.storage.get_bytes(key)
+        return await asyncio.to_thread(decode_mask_bytes, data, shape)
+
+    async def _build_object_layer(
+        self,
+        project_id: str,
+        image_bgr: np.ndarray,
+        seg: SegmentationResult,
+        custom_name: str | None = None,
+        index_hint: int = 1,
+        source_layer_id: str | None = "background",
+        extraction_prompt: str | None = None,
+        merged_layer_ids: list[str] | None = None,
+        mask_constraint: np.ndarray | None = None,
+    ) -> ObjectLayer:
+        layer_id = f"obj_{uuid.uuid4().hex[:8]}"
+
+        # Cast-shadow preservation: detect a soft shadow attached to the object so it
+        # travels with the cutout (soft alpha) and the background is reconstructed under it.
+        # A hard-mask lock overrides shadow expansion: protected pixels must not move.
+        extra_alpha: np.ndarray | None = None
+        mask_for_layer = seg.mask
+        if mask_constraint is not None:
+            mask_for_layer = cv2.bitwise_and(seg.mask, mask_constraint)
+            if int(np.count_nonzero(mask_for_layer)) < 25:
+                raise ValueError("The selection does not overlap the white area of the mask.")
+
+        cutout_mask = mask_constraint if mask_constraint is not None else seg.mask
+        # Find an attached cast shadow against the TIGHT object silhouette. A loose grab
+        # region holds background pixels, so a shadow found against it would include
+        # background too, and the plate would lose a patch of its own colour.
+        if mask_constraint is None and self.settings.shadow_detection:
+            tight_alpha, _, _ = await asyncio.to_thread(
+                build_object_matte, image_bgr, cutout_mask, None
+            )
+            solid = np.where(tight_alpha > 32, 255, 0).astype(np.uint8)
+            if int(np.count_nonzero(solid)) >= 25:
+                shadow = await asyncio.to_thread(
+                    detect_soft_shadow, image_bgr, solid, self.settings.shadow_max_offset
+                )
+                if shadow is not None:
+                    extra_alpha = shadow[1]
+
+        # The cutout uses the object mask (or the locked mask); the shadow travels only as
+        # soft `extra_alpha`, so it must not be flattened into the solid core. The matte
+        # keeps the object pixels and makes the surrounding background transparent, and
+        # its tight mask replaces the loose requested region for the plate rebuild: a
+        # generous grab region must not wipe out a patch of its own background.
+        cutout_png, bbox, tight_mask = await asyncio.to_thread(
+            extract_rgba_cutout, image_bgr, cutout_mask, True, extra_alpha, True, True
+        )
+        if mask_constraint is not None:
+            tight_mask = cv2.bitwise_and(tight_mask, mask_constraint)
+        if int(np.count_nonzero(tight_mask)) >= 25:
+            mask_for_layer = tight_mask
+        mask_png = await asyncio.to_thread(encode_mask_png, mask_for_layer)
+
+        cutout_url = await self.storage.put_bytes(
+            f"projects/{project_id}/objects/{layer_id}.png",
+            cutout_png,
+            content_type="image/png",
+        )
+        mask_url = await self.storage.put_bytes(
+            f"projects/{project_id}/masks/{layer_id}.png",
+            mask_png,
+            content_type="image/png",
+        )
+        name = custom_name or (seg.label if seg.label != "Object" else f"Object {index_hint}")
+        return ObjectLayer(
+            id=layer_id,
+            name=name,
+            imageUrl=cutout_url,
+            maskUrl=mask_url,
+            x=bbox.x,
+            y=bbox.y,
+            width=bbox.width,
+            height=bbox.height,
+            originalBbox=bbox,
+            rotation=0.0,
+            scaleX=1.0,
+            scaleY=1.0,
+            opacity=1.0,
+            visible=True,
+            locked=False,
+            confidence=round(float(seg.confidence), 3),
+            sourcePrompt=seg.prompt_summary,
+            sourceLayerId=source_layer_id,
+            extractionPrompt=extraction_prompt,
+            mergedLayerIds=merged_layer_ids or [],
+        )
+
+    async def _rebuild_clean_plate(
+        self,
+        project: ProjectDocument,
+        dilation_radius: int,
+        inpaint_mode: InpaintMode,
+        excluded_layer_ids: set[str] | None = None,
+        fill_only: bool = False,
+    ) -> None:
+        """Rebuild the plate from the immutable original and every current removal.
+
+        The plate is always derived from the original, never from the previous plate, so
+        repeated grabs cannot stack blur into the fill. Every layer mask, plus every
+        erased region recorded on the background, is combined before inpainting.
+        """
+        excluded = excluded_layer_ids or set()
+        image_bgr = await self._load_original_bgr(project.id)
+        h, w = image_bgr.shape[:2]
+        masks: list[np.ndarray] = []
+
+        # Surface text sits on top of the object; it must not erase that object's pixels.
+        active_ids = [
+            layer.id
+            for layer in [*project.objects, *project.texts]
+            if layer.id not in excluded
+            and not (layer.type == "text" and layer.warp is not None)
+        ]
+        for layer_id in active_ids:
+            mask_key = f"projects/{project.id}/masks/{layer_id}.png"
+            if await self.storage.exists(mask_key):
+                mask_bytes = await self.storage.get_bytes(mask_key)
+                mask = await asyncio.to_thread(decode_mask_bytes, mask_bytes, (h, w))
+                masks.append(mask)
+
+        # An object erased without a layer leaves no layer mask. Its stored mask keeps
+        # the region removed on every later rebuild, so it cannot reappear.
+        for erased_url in project.background.erased_mask_urls:
+            try:
+                erased_bytes = await self.storage.get_bytes(self._asset_key(erased_url))
+            except FileNotFoundError:
+                continue
+            masks.append(
+                await asyncio.to_thread(decode_mask_bytes, erased_bytes, (h, w))
+            )
+
+        if not masks:
+            project.background.clean_plate_url = None
+            project.background.combined_mask_url = None
+            project.background.image_url = project.original_image_url
+            project.background.plate_revision = 0
+            return
+
+        combined = await asyncio.to_thread(combine_masks, masks, (h, w))
+        # Even when AI reconstruction is disabled, the source image must no longer
+        # contain the separated object. A fast local fill guarantees that invariant.
+        effective_mode = InpaintMode.TELEA if fill_only else inpaint_mode
+        effective_radius = min(dilation_radius, 6) if fill_only else dilation_radius
+        inpainter = build_inpainting_service(self.settings, effective_mode)
+        clean_bgr, dilated_mask = await inpainter.inpaint(image_bgr, combined, effective_radius)
+
+        clean_png = await asyncio.to_thread(encode_png, clean_bgr)
+        dilated_png = await asyncio.to_thread(encode_mask_png, dilated_mask)
+
+        clean_url = await self.storage.put_bytes(
+            f"projects/{project.id}/clean_plate.png",
+            clean_png,
+            content_type="image/png",
+        )
+        combined_mask_url = await self.storage.put_bytes(
+            f"projects/{project.id}/combined_mask.png",
+            dilated_png,
+            content_type="image/png",
+        )
+
+        versioned_clean = _versioned_url(clean_url)
+        project.background.clean_plate_url = versioned_clean
+        project.background.combined_mask_url = _versioned_url(combined_mask_url)
+        project.background.image_url = versioned_clean
+        project.background.plate_revision += 1
+        project.dilation_radius = dilation_radius
+        project.inpaint_mode = inpaint_mode
+
+    def _spawn_job(self, project_id: str, initial_stage: PipelineStage, message: str, coro_factory) -> JobStatusResponse:
+        job_id = f"job_{uuid.uuid4().hex[:10]}"
+        project = self._projects.get(project_id)
+        if project is None:
+            raise FileNotFoundError(f"Project '{project_id}' not found.")
+
+        self._update_job(job_id, project, PipelineStage.QUEUED, 5, message)
+
+        async def runner() -> None:
+            async with self._lock_for(project_id):
+                proj = await self.get_project(project_id)
+                try:
+                    await coro_factory(job_id, proj)
+                    await self._save_project(proj)
+                    self._update_job(job_id, proj, PipelineStage.READY, 100, "Complete")
+                except asyncio.CancelledError:
+                    self._update_job(
+                        job_id,
+                        proj,
+                        PipelineStage.ERROR,
+                        100,
+                        "Job cancelled",
+                        error="Job cancelled",
+                    )
+                    await self._save_project(proj)
+                    raise
+                except Exception as exc:
+                    self._update_job(
+                        job_id,
+                        proj,
+                        PipelineStage.ERROR,
+                        100,
+                        f"Pipeline failed: {exc}",
+                        error=str(exc),
+                    )
+                    await self._save_project(proj)
+
+        task = asyncio.create_task(runner())
+        self._tasks.add(task)
+        self._job_tasks[job_id] = task
+
+        def _forget(done: asyncio.Task[None]) -> None:
+            self._tasks.discard(done)
+            self._job_tasks.pop(job_id, None)
+
+        task.add_done_callback(_forget)
+        return self._jobs[job_id]
+
+    async def start_grab_object(self, project_id: str, req: GrabObjectRequest) -> JobStatusResponse:
+        project = await self.get_project(project_id)
+        if (
+            req.point is None
+            and not req.points
+            and req.box is None
+            and req.polygon is None
+            and req.stroke is None
+        ):
+            raise ValueError("A `point`, `points`, `box`, `polygon`, or `stroke` prompt is required.")
+
+        mask_lock: np.ndarray | None = None
+        if req.mask_png:
+            try:
+                mask_lock = decode_mask_data_url(req.mask_png, (project.height, project.width))
+            except ImageValidationError as exc:
+                raise ValueError(str(exc)) from exc
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            self._update_job(job_id, proj, PipelineStage.SEGMENTING, 25, "Running SAM 2 segmentation...")
+            image_bgr = await self._load_source_bgr(proj)
+
+            if req.polygon is not None:
+                seg = await self.segmentation.segment_polygon(image_bgr, req.polygon)
+            elif req.points:
+                seg = await self.segmentation.segment_points(image_bgr, req.points)
+            elif req.stroke is not None:
+                seg = await self.segmentation.segment_stroke(image_bgr, req.stroke)
+            else:
+                seg = await self.segmentation.segment_prompt(
+                    image_bgr, point=req.point, box=req.box
+                )
+
+            source_id = req.source_layer_id or "background"
+            source_mask = await self._load_layer_mask(proj, source_id, image_bgr.shape[:2])
+            if source_mask is not None:
+                seg.mask = cv2.bitwise_and(seg.mask, source_mask)
+                if int(np.count_nonzero(seg.mask)) < 25:
+                    raise ValueError(
+                        "The selection does not overlap the selected source layer."
+                    )
+
+            # Hard-mask lock: only white pixels of the supplied mask may change.
+            if mask_lock is not None:
+                seg.mask = cv2.bitwise_and(seg.mask, mask_lock)
+                if int(np.count_nonzero(seg.mask)) < 25:
+                    raise ValueError("The selection does not overlap the white area of the mask.")
+
+            if req.discard_layer:
+                # Magic-eraser mode: erase the region from the base image without a layer.
+                # The mask is recorded on the background, so later plate rebuilds keep
+                # the region removed instead of bringing the pixels back.
+                self._update_job(
+                    job_id,
+                    proj,
+                    PipelineStage.INPAINTING,
+                    70,
+                    "Erasing the selected region...",
+                )
+                erased_url = await self.storage.put_bytes(
+                    f"projects/{proj.id}/erased/{uuid.uuid4().hex[:8]}.png",
+                    await asyncio.to_thread(encode_mask_png, seg.mask),
+                    content_type="image/png",
+                )
+                proj.background.erased_mask_urls.append(erased_url)
+                radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+                mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+                await self._rebuild_clean_plate(
+                    proj, radius, mode, fill_only=not req.auto_inpaint
+                )
+                return
+
+            layer = await self._build_object_layer(
+                proj.id,
+                image_bgr,
+                seg,
+                custom_name=req.name,
+                index_hint=len(proj.objects) + 1,
+                source_layer_id=source_id,
+                mask_constraint=mask_lock,
+            )
+            proj.objects.append(layer)
+            proj.layer_order.append(layer.id)
+
+            self._update_job(
+                job_id,
+                proj,
+                PipelineStage.INPAINTING,
+                70,
+                "Separating object from its source layer...",
+            )
+            radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+            mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+            await self._rebuild_clean_plate(
+                proj, radius, mode, fill_only=not req.auto_inpaint
+            )
+
+        return self._spawn_job(project_id, PipelineStage.SEGMENTING, "Queued object extraction...", work)
+
+    async def _make_hotspot(
+        self,
+        project: ProjectDocument,
+        mask: np.ndarray,
+        label: str,
+        source: str,
+        confidence: float,
+        point: tuple[float, float] | None = None,
+    ) -> Hotspot:
+        """Store one pin mask and return its record."""
+        hotspot_id = f"hs_{uuid.uuid4().hex[:8]}"
+        binary = np.where(mask > 127, 255, 0).astype(np.uint8)
+        mask_png = await asyncio.to_thread(encode_mask_png, binary)
+        mask_url = await self.storage.put_bytes(
+            f"projects/{project.id}/hotspot_masks/{hotspot_id}.png",
+            mask_png,
+            content_type="image/png",
+        )
+        anchor = point or pole_of_inaccessibility(binary)
+        x, y, width, height = mask_bbox(binary)
+        return Hotspot(
+            id=hotspot_id,
+            label=label,
+            source=source,
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            point=PolygonPoint(x=anchor[0], y=anchor[1]),
+            maskUrl=mask_url,
+            confidence=round(float(confidence), 3),
+            visible=True,
+        )
+
+    async def place_surface_text(
+        self, project_id: str, req: SurfaceTextRequest
+    ) -> ProjectDocument:
+        """Fit a warped text layer to one hotspot's surface.
+
+        The layer is a draft: the corners and arcs come from the object outline. A
+        generative pass would take the same mask to blend the ink into the surface.
+        """
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            hotspot = next(
+                (item for item in project.hotspots if item.id == req.hotspot_id), None
+            )
+            if hotspot is None:
+                raise FileNotFoundError(f"Hotspot '{req.hotspot_id}' not found.")
+
+            image_bgr = await self._load_original_bgr(project.id)
+            height, width = image_bgr.shape[:2]
+            mask_bytes = await self.storage.get_bytes(self._asset_key(hotspot.mask_url))
+            mask = await asyncio.to_thread(decode_mask_bytes, mask_bytes, (height, width))
+            if int(np.count_nonzero(mask > 127)) < 25:
+                raise ValueError("That pin has no usable surface to place text on.")
+
+            quad = oriented_quad(mask)
+            topology = req.topology or estimate_topology(mask)
+            arcs = surface_arcs(topology)
+            x, y, box_width, box_height, font_size = fit_text_size(quad)
+
+            layer = TextLayer(
+                id=f"txt_{uuid.uuid4().hex[:8]}",
+                name=f"Text on {hotspot.label}"[:48],
+                text=req.text,
+                x=x,
+                y=y,
+                width=box_width,
+                height=box_height,
+                polygon=[PolygonPoint(x=point[0], y=point[1]) for point in quad],
+                rotation=0.0,
+                fontSize=font_size,
+                fontFamily=req.font_family,
+                fontWeight=req.font_weight,
+                fontStyle="normal",
+                fill=req.fill,
+                align="center",
+                lineHeight=1.1,
+                letterSpacing=0.0,
+                opacity=1.0,
+                visible=True,
+                locked=False,
+                maskUrl=hotspot.mask_url,
+                confidence=hotspot.confidence,
+                matchedFonts=[],
+                warp=TextWarp(
+                    corners=[PolygonPoint(x=point[0], y=point[1]) for point in quad],
+                    topArc=arcs["top"],
+                    bottomArc=arcs["bottom"],
+                    leftArc=arcs["left"],
+                    rightArc=arcs["right"],
+                    topology=topology,
+                    finish=req.finish,
+                    targetMaskUrl=hotspot.mask_url,
+                    targetLabel=hotspot.label,
+                    renderState="draft_preview",
+                    note=SURFACE_NOTE,
+                ),
+            )
+            project.texts.append(layer)
+            project.layer_order.append(layer.id)
+            await self._save_project(project)
+            return project
+
+    async def scan_hotspots(
+        self, project_id: str, max_hotspots: int = 6
+    ) -> HotspotScanResponse:
+        """Scan the image and place white-circle pins over detected objects.
+
+        Manual pins are kept. New pins keep a minimum gap so circles do not overlap.
+        """
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            image_bgr = await self._load_source_bgr(project)
+            height, width = image_bgr.shape[:2]
+            results = await self.segmentation.auto_detect_objects(
+                image_bgr, max_objects=max_hotspots, allow_fallback=False
+            )
+
+            manual = [item for item in project.hotspots if item.source == "user_pin"]
+            anchors = [(item.point.x, item.point.y) for item in manual]
+            spacing = min_pin_spacing(width, height)
+            used_labels: dict[str, int] = {}
+            created: list[Hotspot] = []
+            for index, seg in enumerate(results, start=1):
+                if int(np.count_nonzero(seg.mask > 127)) < MIN_MASK_PIXELS:
+                    continue
+                anchor = pole_of_inaccessibility(seg.mask)
+                if not keep_apart(anchor, anchors, spacing):
+                    continue
+                label = label_for_mask(image_bgr, seg.mask, index, used_labels)
+                created.append(
+                    await self._make_hotspot(
+                        project, seg.mask, label, "auto_scan", seg.confidence, anchor
+                    )
+                )
+                anchors.append(anchor)
+                if len(created) >= max_hotspots:
+                    break
+
+            project.hotspots = [*manual, *created]
+            await self._save_project(project)
+            return HotspotScanResponse(hotspots=project.hotspots, note=HOTSPOT_NOTE)
+
+    async def add_hotspot(
+        self, project_id: str, req: HotspotPointRequest
+    ) -> HotspotScanResponse:
+        """Add one manual pin where the scan missed an object."""
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            if len(project.hotspots) >= 12:
+                raise ValueError("A scene holds at most 12 pins. Dismiss one first.")
+            image_bgr = await self._load_source_bgr(project)
+            seg = await self.segmentation.segment_prompt(image_bgr, point=req.point)
+            mask = np.where(seg.mask > 127, 255, 0).astype(np.uint8)
+            if int(np.count_nonzero(mask)) < MIN_MASK_PIXELS:
+                raise ValueError("Nothing usable was found at that point.")
+            label = (req.label or "").strip()
+            if not label:
+                label = label_for_mask(image_bgr, mask, len(project.hotspots) + 1)
+            hotspot = await self._make_hotspot(
+                project, mask, label[:48], "user_pin", seg.confidence
+            )
+            project.hotspots.append(hotspot)
+            await self._save_project(project)
+            return HotspotScanResponse(hotspots=project.hotspots, note=HOTSPOT_NOTE)
+
+    async def remove_hotspot(self, project_id: str, hotspot_id: str) -> ProjectDocument:
+        """Dismiss one pin. The stored mask asset stays for existing edit records."""
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            remaining = [item for item in project.hotspots if item.id != hotspot_id]
+            if len(remaining) == len(project.hotspots):
+                raise FileNotFoundError(f"Hotspot '{hotspot_id}' not found.")
+            project.hotspots = remaining
+            await self._save_project(project)
+            return project
+
+    async def start_scoped_edit(
+        self, project_id: str, req: ScopedEditRequest
+    ) -> JobStatusResponse:
+        """Cut only the pinned regions into layers and rebuild only those pixels."""
+        project = await self.get_project(project_id)
+        wanted = list(dict.fromkeys(req.hotspot_ids))
+        selected = [item for item in project.hotspots if item.id in set(wanted)]
+        if not selected:
+            raise ValueError("Select at least one hotspot that still exists.")
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            self._update_job(job_id, proj, PipelineStage.SEGMENTING, 20, "Reading pin masks...")
+            image_bgr = await self._load_source_bgr(proj)
+            height, width = image_bgr.shape[:2]
+            targets = [item for item in proj.hotspots if item.id in set(wanted)]
+            if not targets:
+                raise ValueError("The selected pins are no longer in this project.")
+
+            masks: list[np.ndarray] = []
+            for item in targets:
+                mask_bytes = await self.storage.get_bytes(self._asset_key(item.mask_url))
+                masks.append(await asyncio.to_thread(decode_mask_bytes, mask_bytes, (height, width)))
+
+            radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+            scoped_mask = await asyncio.to_thread(dilate_union, masks, (height, width), radius)
+            scoped_url = await self.storage.put_bytes(
+                f"projects/{proj.id}/scoped_masks/{uuid.uuid4().hex[:8]}.png",
+                await asyncio.to_thread(encode_mask_png, scoped_mask),
+                content_type="image/png",
+            )
+
+            self._update_job(
+                job_id,
+                proj,
+                PipelineStage.SEGMENTING,
+                45,
+                "Separating the pinned objects...",
+            )
+            created: list[str] = []
+            for item, mask in zip(targets, masks, strict=True):
+                seg = SegmentationResult(
+                    mask=mask,
+                    confidence=item.confidence,
+                    prompt_summary=f"hotspot({item.source})",
+                    label=item.label,
+                )
+                layer = await self._build_object_layer(
+                    proj.id,
+                    image_bgr,
+                    seg,
+                    custom_name=item.label,
+                    index_hint=len(proj.objects) + 1,
+                    source_layer_id="background",
+                    extraction_prompt=req.instruction.strip() or None,
+                )
+                proj.objects.append(layer)
+                proj.layer_order.append(layer.id)
+                created.append(layer.id)
+
+            previous = proj.scoped_edits[-1].id if proj.scoped_edits else None
+            proj.scoped_edits.append(
+                ScopedEdit(
+                    id=f"edit_{uuid.uuid4().hex[:8]}",
+                    instruction=req.instruction.strip(),
+                    hotspotIds=[item.id for item in targets],
+                    maskUrl=scoped_url,
+                    layerIds=created,
+                    previousEditId=previous,
+                    note=SCOPED_EDIT_NOTE,
+                )
+            )
+            applied = {item.id for item in targets}
+            proj.hotspots = [item for item in proj.hotspots if item.id not in applied]
+
+            self._update_job(
+                job_id, proj, PipelineStage.INPAINTING, 75, "Rebuilding only the pinned area..."
+            )
+            mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+            await self._rebuild_clean_plate(
+                proj, radius, mode, fill_only=not req.auto_inpaint
+            )
+
+        return self._spawn_job(
+            project_id, PipelineStage.SEGMENTING, "Queued scoped hotspot edit...", work
+        )
+
+    async def preview_auto_detect(
+        self, project_id: str, max_objects: int = 8
+    ) -> DetectPreviewResponse:
+        """Detect candidate objects without creating layers — powers the hover preview."""
+        project = await self.get_project(project_id)
+        image_bgr = await self._load_source_bgr(project)
+        results = await self.segmentation.auto_detect_objects(
+            image_bgr, max_objects=max_objects, allow_fallback=False
+        )
+        boxes: list[DetectedObjectPreview] = []
+        for seg in results:
+            ys, xs = np.where(seg.mask > 0)
+            if len(xs) == 0:
+                continue
+            boxes.append(
+                DetectedObjectPreview(
+                    x=float(int(xs.min())),
+                    y=float(int(ys.min())),
+                    width=float(max(1, int(xs.max()) + 1 - int(xs.min()))),
+                    height=float(max(1, int(ys.max()) + 1 - int(ys.min()))),
+                    confidence=round(float(seg.confidence), 3),
+                    label=seg.label,
+                )
+            )
+        return DetectPreviewResponse(boxes=boxes)
+
+    async def preview_selection(
+        self, project_id: str, req: SelectionPreviewRequest
+    ) -> SelectionPreviewResponse:
+        """Return the object area a grab would use, without changing the project.
+
+        The user checks the painted area first, can add or remove pixels, and only then
+        commits. The commit sends this mask back as a hard lock.
+        """
+        project = await self.get_project(project_id)
+        if (
+            req.point is None
+            and not req.points
+            and req.box is None
+            and req.polygon is None
+            and req.stroke is None
+        ):
+            raise ValueError(
+                "A `point`, `points`, `box`, `polygon`, or `stroke` prompt is required."
+            )
+
+        image_bgr = await self._load_source_bgr(project)
+        if req.polygon is not None:
+            seg = await self.segmentation.segment_polygon(image_bgr, req.polygon)
+        elif req.points:
+            seg = await self.segmentation.segment_points(image_bgr, req.points)
+        elif req.stroke is not None:
+            seg = await self.segmentation.segment_stroke(image_bgr, req.stroke)
+        else:
+            seg = await self.segmentation.segment_prompt(
+                image_bgr, point=req.point, box=req.box
+            )
+
+        source_id = req.source_layer_id or "background"
+        source_mask = await self._load_layer_mask(project, source_id, image_bgr.shape[:2])
+        if source_mask is not None:
+            seg.mask = cv2.bitwise_and(seg.mask, source_mask)
+            if int(np.count_nonzero(seg.mask)) < 25:
+                raise ValueError("The selection does not overlap the selected source layer.")
+
+        if req.mask_png:
+            try:
+                lock = decode_mask_data_url(req.mask_png, (project.height, project.width))
+            except ImageValidationError as exc:
+                raise ValueError(str(exc)) from exc
+            seg.mask = cv2.bitwise_and(seg.mask, lock)
+
+        if int(np.count_nonzero(seg.mask)) < 25:
+            raise ValueError("Nothing was selected. Draw over the object again.")
+
+        mask = await asyncio.to_thread(refine_object_mask, seg.mask)
+        # Show what the grab will cut: the matte trims background pixels that sit inside
+        # the found region, so the painted area equals the object, not its bounding area.
+        alpha, _, note = await asyncio.to_thread(build_object_matte, image_bgr, mask, None)
+        if note == MATTE_NOTE_COLOUR:
+            tight = np.where(alpha > 8, 255, 0).astype(np.uint8)
+            if int(np.count_nonzero(tight)) >= 25:
+                mask = tight
+
+        ys, xs = np.where(mask > 0)
+        if len(xs) == 0:
+            raise ValueError("Nothing was selected. Draw over the object again.")
+        x_min = int(xs.min())
+        y_min = int(ys.min())
+        width = max(1, int(xs.max()) + 1 - x_min)
+        height = max(1, int(ys.max()) + 1 - y_min)
+
+        mask_png = await asyncio.to_thread(encode_mask_png, mask)
+        data_url = "data:image/png;base64," + base64.b64encode(mask_png).decode("ascii")
+        return SelectionPreviewResponse(
+            mask_png=data_url,
+            label=seg.label,
+            confidence=round(float(seg.confidence), 3),
+            area=int(np.count_nonzero(mask)),
+            bbox=BoundingBox(x=float(x_min), y=float(y_min), width=float(width), height=float(height)),
+            note="Check the painted area. Paint to add or remove pixels, then grab.",
+        )
+
+    async def start_remove_background(
+        self, project_id: str, req: RemoveBackgroundRequest
+    ) -> JobStatusResponse:
+        await self.get_project(project_id)
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            self._update_job(
+                job_id, proj, PipelineStage.SEGMENTING, 25, "Detecting the foreground subject..."
+            )
+            image_bgr = await self._load_source_bgr(proj)
+            results = await self.segmentation.auto_detect_objects(
+                image_bgr, max_objects=req.max_objects, allow_fallback=False
+            )
+            if not results:
+                raise ValueError("No foreground objects were detected to keep.")
+
+            if not req.keep_existing_layers:
+                old_ids = {layer.id for layer in [*proj.objects, *proj.texts]}
+                proj.layer_order = [lid for lid in proj.layer_order if lid not in old_ids]
+                proj.objects = []
+                proj.texts = []
+
+            start_index = len(proj.objects) + 1
+            for idx, seg in enumerate(results, start=1):
+                layer = await self._build_object_layer(
+                    proj.id,
+                    image_bgr,
+                    seg,
+                    custom_name=seg.label,
+                    index_hint=start_index + idx - 1,
+                )
+                proj.objects.append(layer)
+                proj.layer_order.append(layer.id)
+
+            self._update_job(
+                job_id, proj, PipelineStage.INPAINTING, 70, "Building the replacement background..."
+            )
+            h, w = image_bgr.shape[:2]
+            if req.replacement == "transparent":
+                plate = np.zeros((h, w, 4), dtype=np.uint8)
+            else:
+                plate = np.full((h, w, 4), 255, dtype=np.uint8)
+                plate[:, :, :3] = (255, 255, 255)
+            plate_url = await self.storage.put_bytes(
+                f"projects/{proj.id}/replacement_plate.png",
+                await asyncio.to_thread(encode_png, plate),
+                content_type="image/png",
+            )
+            proj.background.clean_plate_url = None
+            proj.background.combined_mask_url = None
+            proj.background.image_url = plate_url
+
+        return self._spawn_job(
+            project_id, PipelineStage.SEGMENTING, "Queued background removal...", work
+        )
+
+    async def start_auto_detect_objects(
+        self, project_id: str, req: AutoDetectObjectsRequest
+    ) -> JobStatusResponse:
+        await self.get_project(project_id)
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            self._update_job(
+                job_id, proj, PipelineStage.SEGMENTING, 25, "Detecting prominent objects with SAM 2..."
+            )
+            image_bgr = await self._load_source_bgr(proj)
+            results = await self.segmentation.auto_detect_objects(image_bgr, max_objects=req.max_objects)
+
+            for idx, seg in enumerate(results, start=1):
+                layer = await self._build_object_layer(
+                    proj.id,
+                    image_bgr,
+                    seg,
+                    custom_name=seg.label,
+                    index_hint=len(proj.objects) + idx,
+                )
+                proj.objects.append(layer)
+                proj.layer_order.append(layer.id)
+
+            if req.auto_inpaint and results:
+                self._update_job(job_id, proj, PipelineStage.INPAINTING, 75, "Reconstructing background...")
+                radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+                mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+                await self._rebuild_clean_plate(proj, radius, mode)
+
+        return self._spawn_job(project_id, PipelineStage.SEGMENTING, "Queued auto object detection...", work)
+
+    async def start_text_select(
+        self, project_id: str, req: TextSelectRequest
+    ) -> JobStatusResponse:
+        await self.get_project(project_id)
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            self._update_job(
+                job_id, proj, PipelineStage.SEGMENTING, 28, "Locating the described object..."
+            )
+            image_bgr = await self._load_source_bgr(proj)
+            prompt = req.prompt.strip()
+
+            # Semantic detection first (Grounding DINO) when configured: it resolves free-form
+            # descriptions instead of a fixed colour/noun lexicon, then SAM segments the box.
+            grounded: SegmentationResult | None = None
+            detector = self.text_detector
+            if detector is not None:
+                try:
+                    boxes = await detector.detect_text_boxes(image_bgr, prompt)
+                    if not boxes:
+                        self._update_job(
+                            job_id,
+                            proj,
+                            PipelineStage.SEGMENTING,
+                            30,
+                            "No semantic match; trying heuristic matching...",
+                        )
+                except Exception as exc:  # noqa: BLE001 - degrade gracefully to heuristics
+                    boxes = None
+                    self._update_job(
+                        job_id,
+                        proj,
+                        PipelineStage.SEGMENTING,
+                        30,
+                        f"Semantic detector unavailable ({exc}); using heuristic matching...",
+                    )
+                if boxes:
+                    best = boxes[0]
+                    grounded = await self.segmentation.segment_prompt(
+                        image_bgr,
+                        box=BoxPrompt(
+                            x=max(0.0, best.x),
+                            y=max(0.0, best.y),
+                            width=max(1.0, min(float(image_bgr.shape[1]) - best.x, best.width)),
+                            height=max(1.0, min(float(image_bgr.shape[0]) - best.y, best.height)),
+                        ),
+                    )
+                    grounded.prompt_summary = f"grounded:{best.score:.2f}"
+
+            if grounded is not None:
+                seg = grounded
+            else:
+                candidates = await self.segmentation.select_by_text(
+                    image_bgr, prompt, max_candidates=8
+                )
+                if not candidates:
+                    raise ValueError("No object matched that description.")
+                # Dominance-ranked first candidate is the one the user sees selected.
+                seg = candidates[0]
+
+            layer = await self._build_object_layer(
+                proj.id,
+                image_bgr,
+                seg,
+                custom_name=prompt[:48],
+                index_hint=len(proj.objects) + 1,
+                source_layer_id="background",
+                extraction_prompt=prompt,
+            )
+            proj.objects.append(layer)
+            proj.layer_order.append(layer.id)
+
+            self._update_job(
+                job_id, proj, PipelineStage.INPAINTING, 72, "Separating the selected object..."
+            )
+            radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+            mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+            await self._rebuild_clean_plate(
+                proj, radius, mode, fill_only=not req.auto_inpaint
+            )
+
+        return self._spawn_job(
+            project_id, PipelineStage.SEGMENTING, "Queued AI text selection...", work
+        )
+
+    async def _run_text_and_fonts(
+        self,
+        job_id: str,
+        proj: ProjectDocument,
+        image_bgr: np.ndarray,
+    ) -> list[TextLayer]:
+        self._update_job(job_id, proj, PipelineStage.OCR, 45, "Running PaddleOCR text recognition...")
+        detections = await self.ocr.detect_text(image_bgr)
+        if not detections:
+            return []
+
+        self._update_job(job_id, proj, PipelineStage.MATCHING_FONTS, 62, "Matching detected text fonts...")
+        created: list[TextLayer] = []
+        for idx, det in enumerate(detections, start=1):
+            created.append(await self._build_text_layer(proj.id, image_bgr, det, idx))
+
+        # Replace existing extracted text layers on fresh Grab All Text to avoid duplicates
+        old_text_ids = {t.id for t in proj.texts}
+        proj.layer_order = [lid for lid in proj.layer_order if lid not in old_text_ids]
+        proj.texts = created
+        proj.layer_order.extend([t.id for t in created])
+        return created
+
+    @staticmethod
+    def _detection_in_scope(
+        det: OCRDetection,
+        point: PointPrompt | None,
+        box: BoxPrompt | None,
+    ) -> bool:
+        """Return True when an OCR detection overlaps the clicked point or drag box."""
+        x1, y1 = det.bbox.x, det.bbox.y
+        x2, y2 = det.bbox.x + det.bbox.width, det.bbox.y + det.bbox.height
+        if point is not None:
+            return x1 <= point.x <= x2 and y1 <= point.y <= y2
+        if box is not None:
+            bx1, by1 = box.x, box.y
+            bx2, by2 = box.x + box.width, box.y + box.height
+            inter_w = max(0.0, min(x2, bx2) - max(x1, bx1))
+            inter_h = max(0.0, min(y2, by2) - max(y1, by1))
+            inter = inter_w * inter_h
+            return inter >= 0.2 * max(1.0, det.bbox.width * det.bbox.height)
+        return True
+
+    async def _build_text_layer(
+        self,
+        project_id: str,
+        image_bgr: np.ndarray,
+        det: OCRDetection,
+        index_hint: int,
+    ) -> TextLayer:
+        """Create a single editable text layer from one OCR detection."""
+        h, w = image_bgr.shape[:2]
+        layer_id = f"txt_{uuid.uuid4().hex[:8]}"
+        x1 = max(0, int(det.bbox.x))
+        y1 = max(0, int(det.bbox.y))
+        x2 = min(w, int(det.bbox.x + det.bbox.width))
+        y2 = min(h, int(det.bbox.y + det.bbox.height))
+        crop = image_bgr[y1:y2, x1:x2]
+
+        candidates = await self.font_matcher.match_font(crop, det.text, det.font_size)
+        top_font = candidates[0] if candidates else None
+
+        mask_png = await asyncio.to_thread(encode_mask_png, det.mask)
+        mask_url = await self.storage.put_bytes(
+            f"projects/{project_id}/masks/{layer_id}.png",
+            mask_png,
+            content_type="image/png",
+        )
+        return TextLayer(
+            id=layer_id,
+            name=f"Text: {det.text[:22]}",
+            text=det.text,
+            x=det.bbox.x,
+            y=det.bbox.y,
+            width=det.bbox.width,
+            height=det.bbox.height,
+            polygon=det.polygon,
+            rotation=det.rotation,
+            fontSize=det.font_size,
+            fontFamily=top_font.family if top_font else "Inter",
+            fontWeight=top_font.weight if top_font else 600,
+            fontStyle=top_font.style if top_font else "normal",
+            fill=det.fill_hex,
+            align="left",
+            lineHeight=1.15,
+            letterSpacing=0.0,
+            opacity=1.0,
+            visible=True,
+            locked=False,
+            maskUrl=mask_url,
+            confidence=round(det.confidence, 3),
+            matchedFonts=candidates,
+        )
+
+    async def start_grab_text(self, project_id: str, req: GrabTextRequest) -> JobStatusResponse:
+        await self.get_project(project_id)
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            image_bgr = await self._load_source_bgr(proj)
+
+            if req.point is None and req.box is None:
+                # Grab All Text replaces every text layer, so it reads the original for
+                # the same reason as full extract. A scoped grab reads the plate.
+                created = await self._run_text_and_fonts(
+                    job_id, proj, await self._load_original_bgr(proj.id)
+                )
+                if req.auto_inpaint and (created or proj.objects):
+                    self._update_job(job_id, proj, PipelineStage.INPAINTING, 82, "Inpainting text regions...")
+                    radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+                    mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+                    await self._rebuild_clean_plate(proj, radius, mode)
+                return
+
+            # Region-scoped Grab Text: run the full detector, then keep only the words under
+            # the click/box. Existing text layers are preserved (additive semantics).
+            self._update_job(job_id, proj, PipelineStage.OCR, 45, "Reading text in the selected area...")
+            detections = await self.ocr.detect_text(image_bgr)
+            scoped = [
+                det
+                for det in detections
+                if self._detection_in_scope(det, req.point, req.box)
+            ]
+            if not scoped:
+                raise ValueError("No text found in that area. Try clicking directly on a word.")
+
+            self._update_job(job_id, proj, PipelineStage.MATCHING_FONTS, 62, "Matching the grabbed text...")
+            created: list[TextLayer] = []
+            for idx, det in enumerate(scoped, start=1):
+                layer = await self._build_text_layer(
+                    proj.id, image_bgr, det, len(proj.texts) + idx
+                )
+                created.append(layer)
+                proj.texts.append(layer)
+                proj.layer_order.append(layer.id)
+
+            if req.auto_inpaint:
+                self._update_job(job_id, proj, PipelineStage.INPAINTING, 82, "Inpainting text regions...")
+                radius = req.dilation_radius if req.dilation_radius is not None else proj.dilation_radius
+                mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
+                await self._rebuild_clean_plate(proj, radius, mode)
+
+        return self._spawn_job(project_id, PipelineStage.OCR, "Queued OCR & font matching...", work)
+
+    async def _run_full_extract(
+        self, job_id: str, proj: ProjectDocument, req: FullExtractRequest
+    ) -> None:
+        """Shared full-extraction body used by the single-project and batch entry points.
+
+        Full extract replaces every object and text layer, so it reads the pristine
+        original: the old layers are discarded and their masks no longer hold the plate
+        together. A partial grab reads the plate instead.
+        """
+        image_bgr = await self._load_original_bgr(proj.id)
+        if req.detect_objects:
+            self._update_job(job_id, proj, PipelineStage.SEGMENTING, 22, "Detecting objects via SAM 2...")
+            results = await self.segmentation.auto_detect_objects(image_bgr, max_objects=req.max_objects)
+            old_obj_ids = {o.id for o in proj.objects}
+            proj.layer_order = [lid for lid in proj.layer_order if lid not in old_obj_ids]
+            proj.objects = []
+            for idx, seg in enumerate(results, start=1):
+                layer = await self._build_object_layer(
+                    proj.id, image_bgr, seg, custom_name=seg.label, index_hint=idx
+                )
+                proj.objects.append(layer)
+                proj.layer_order.append(layer.id)
+
+        if req.detect_text:
+            await self._run_text_and_fonts(job_id, proj, image_bgr)
+
+        if proj.objects or proj.texts:
+            self._update_job(job_id, proj, PipelineStage.INPAINTING, 82, "Inpainting clean plate...")
+            await self._rebuild_clean_plate(
+                proj, req.dilation_radius, req.inpaint_mode
+            )
+
+    async def start_full_extract(self, project_id: str, req: FullExtractRequest) -> JobStatusResponse:
+        await self.get_project(project_id)
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            await self._run_full_extract(job_id, proj, req)
+
+        return self._spawn_job(project_id, PipelineStage.SEGMENTING, "Queued full layer extraction...", work)
+
+    async def preview_depth(self, project_id: str) -> DepthPreviewResponse:
+        """Local depth + normal preview. Labelled as an estimate on every response."""
+        await self.get_project(project_id)
+        image_bgr = await self._load_original_bgr(project_id)
+        depth_png, normal_png, width, height = await asyncio.to_thread(
+            estimate_depth_and_normals, image_bgr
+        )
+        depth_url = await self.storage.put_bytes(
+            f"projects/{project_id}/depth_estimate.png", depth_png, content_type="image/png"
+        )
+        normal_url = await self.storage.put_bytes(
+            f"projects/{project_id}/normals_estimate.png", normal_png, content_type="image/png"
+        )
+        return DepthPreviewResponse(
+            depthUrl=_versioned_url(depth_url),
+            normalUrl=_versioned_url(normal_url),
+            width=width,
+            height=height,
+            note=DEPTH_NOTE,
+        )
+
+    async def _mirror_job_progress(self, job_id: str, item: BatchItemStatus) -> None:
+        """Copy live job stage/progress into one batch item so the UI updates per file."""
+        while True:
+            job = self._jobs.get(job_id)
+            if job is not None:
+                item.stage = job.stage
+                item.progress = job.progress
+                item.message = job.message
+                item.error = job.error
+            await asyncio.sleep(0.2)
+
+    async def start_batch_extract(
+        self, files: list[tuple[str, bytes]], req: FullExtractRequest
+    ) -> BatchStatusResponse:
+        """Run full extraction on several uploads, unattended, with per-file status."""
+        if not files:
+            raise ValueError("Add at least one image for a batch run.")
+        if len(files) > 20:
+            raise ValueError("A batch run accepts at most 20 images.")
+
+        batch_id = f"batch_{uuid.uuid4().hex[:10]}"
+        status = BatchStatusResponse(
+            batchId=batch_id,
+            stage="running",
+            total=len(files),
+            items=[BatchItemStatus(filename=name or f"image-{idx + 1}") for idx, (name, _) in enumerate(files)],
+        )
+        self._batches[batch_id] = status
+
+        async def runner() -> None:
+            for idx, (filename, data) in enumerate(files):
+                item = status.items[idx]
+                item.message = "Uploading image..."
+                try:
+                    proj = await self.create_project_from_upload(filename or f"image-{idx + 1}", data)
+                    item.project_id = proj.id
+                    job_id = f"job_{uuid.uuid4().hex[:10]}"
+                    self._update_job(
+                        job_id,
+                        proj,
+                        PipelineStage.QUEUED,
+                        5,
+                        "Queued full layer extraction...",
+                    )
+                    monitor = asyncio.create_task(self._mirror_job_progress(job_id, item))
+                    try:
+                        await self._run_full_extract(job_id, proj, req)
+                    finally:
+                        monitor.cancel()
+                        with contextlib.suppress(asyncio.CancelledError):
+                            await monitor
+                    await self._save_project(proj)
+                    self._update_job(job_id, proj, PipelineStage.READY, 100, "Complete")
+                    item.stage = PipelineStage.READY
+                    item.progress = 100
+                    item.message = "Complete"
+                    item.error = None
+                    item.object_count = len(proj.objects)
+                    item.text_count = len(proj.texts)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - one bad file must not stop the batch
+                    item.stage = PipelineStage.ERROR
+                    item.progress = 100
+                    item.message = "Failed"
+                    item.error = str(exc)
+                status.completed = idx + 1
+            status.stage = "ready"
+
+        task = asyncio.create_task(runner())
+        self._batch_tasks[batch_id] = task
+
+        def _forget(done: asyncio.Task[None]) -> None:
+            self._batch_tasks.pop(batch_id, None)
+
+        task.add_done_callback(_forget)
+        return status
+
+    def get_batch(self, batch_id: str) -> BatchStatusResponse:
+        batch = self._batches.get(batch_id)
+        if batch is None:
+            raise FileNotFoundError(f"Batch '{batch_id}' not found.")
+        return batch
+
+    async def start_re_inpaint(self, project_id: str, req: ReInpaintRequest) -> JobStatusResponse:
+        await self.get_project(project_id)
+
+        async def work(job_id: str, proj: ProjectDocument) -> None:
+            self._update_job(job_id, proj, PipelineStage.INPAINTING, 50, "Reconstructing clean plate...")
+            await self._rebuild_clean_plate(
+                proj,
+                req.dilation_radius,
+                req.inpaint_mode,
+                excluded_layer_ids=set(req.excluded_layer_ids),
+            )
+
+        return self._spawn_job(project_id, PipelineStage.INPAINTING, "Queued background reconstruction...", work)
+
+    async def merge_layers(self, project_id: str, layer_ids: list[str]) -> ProjectDocument:
+        """Rasterize and merge selected editable layers into one object layer."""
+        unique_ids = list(dict.fromkeys(layer_ids))
+        if len(unique_ids) < 2:
+            raise ValueError("Select at least two layers to merge.")
+
+        async with self._lock_for(project_id):
+            proj = await self.get_project(project_id)
+            object_map = {obj.id: obj for obj in proj.objects}
+            text_map = {txt.id: txt for txt in proj.texts}
+            selected = [
+                lid for lid in unique_ids if lid in object_map or lid in text_map
+            ]
+            if len(selected) < 2:
+                raise ValueError("Only editable object and text layers can be merged.")
+
+            image_bgr = await self._load_original_bgr(proj.id)
+            h, w = image_bgr.shape[:2]
+            canvas = np.zeros((h, w, 4), dtype=np.uint8)
+            union_mask = np.zeros((h, w), dtype=np.uint8)
+            confidences: list[float] = []
+            insert_at = min(
+                (proj.layer_order.index(lid) for lid in selected if lid in proj.layer_order),
+                default=len(proj.layer_order),
+            )
+
+            for layer_id in selected:
+                obj = object_map.get(layer_id)
+                if obj is not None:
+                    confidences.append(obj.confidence)
+                    cutout_bytes = await self.storage.get_bytes(self._asset_key(obj.image_url))
+                    cutout = np.frombuffer(cutout_bytes, dtype=np.uint8)
+                    cutout = cv2.imdecode(cutout, cv2.IMREAD_UNCHANGED)
+                    if cutout is None:
+                        raise ValueError(f"Could not decode cutout for layer '{obj.name}'.")
+                    if cutout.ndim == 2:
+                        cutout = cv2.cvtColor(cutout, cv2.COLOR_GRAY2BGRA)
+                    elif cutout.shape[2] == 3:
+                        cutout = cv2.cvtColor(cutout, cv2.COLOR_BGR2BGRA)
+                    if cutout.shape[0] != int(round(obj.height)) or cutout.shape[1] != int(round(obj.width)):
+                        cutout = cv2.resize(
+                            cutout,
+                            (max(1, int(round(obj.width))), max(1, int(round(obj.height)))),
+                            interpolation=cv2.INTER_LINEAR,
+                        )
+
+                    angle = float(obj.rotation) * math.pi / 180.0
+                    cos_a, sin_a = math.cos(angle), math.sin(angle)
+                    matrix = np.array(
+                        [
+                            [cos_a * obj.scale_x, -sin_a * obj.scale_y, obj.x],
+                            [sin_a * obj.scale_x, cos_a * obj.scale_y, obj.y],
+                        ],
+                        dtype=np.float32,
+                    )
+                    transformed = cv2.warpAffine(
+                        cutout,
+                        matrix,
+                        (w, h),
+                        flags=cv2.INTER_LINEAR,
+                        borderMode=cv2.BORDER_CONSTANT,
+                        borderValue=(0, 0, 0, 0),
+                    )
+                    alpha = transformed[:, :, 3:4].astype(np.float32) / 255.0 * obj.opacity
+                    src_rgb = transformed[:, :, :3].astype(np.float32) * alpha
+                    dst_alpha = canvas[:, :, 3:4].astype(np.float32) / 255.0
+                    dst_rgb = canvas[:, :, :3].astype(np.float32) * dst_alpha
+                    out_alpha = np.clip(alpha + dst_alpha * (1.0 - alpha), 0.0, 1.0)
+                    out_rgb = np.divide(
+                        src_rgb + dst_rgb * (1.0 - alpha),
+                        np.maximum(out_alpha, 1e-6),
+                    )
+                    canvas[:, :, :3] = np.clip(out_rgb, 0, 255).astype(np.uint8)
+                    canvas[:, :, 3] = (out_alpha[:, :, 0] * 255).astype(np.uint8)
+                    union_mask = cv2.bitwise_or(
+                        union_mask, np.where(transformed[:, :, 3] > 40, 255, 0).astype(np.uint8)
+                    )
+                    continue
+
+                txt = text_map[layer_id]
+                confidences.append(txt.confidence)
+                mask_bytes = await self.storage.get_bytes(self._asset_key(txt.mask_url))
+                text_mask = await asyncio.to_thread(decode_mask_bytes, mask_bytes, (h, w))
+                if not txt.visible:
+                    continue
+                text_layer = np.dstack([image_bgr, text_mask])
+                text_layer[:, :, 3] = (text_layer[:, :, 3].astype(np.float32) * txt.opacity).astype(np.uint8)
+                alpha = text_layer[:, :, 3:4].astype(np.float32) / 255.0
+                src_rgb = text_layer[:, :, :3].astype(np.float32) * alpha
+                dst_alpha = canvas[:, :, 3:4].astype(np.float32) / 255.0
+                dst_rgb = canvas[:, :, :3].astype(np.float32) * dst_alpha
+                out_alpha = np.clip(alpha + dst_alpha * (1.0 - alpha), 0.0, 1.0)
+                out_rgb = np.divide(
+                    src_rgb + dst_rgb * (1.0 - alpha),
+                    np.maximum(out_alpha, 1e-6),
+                )
+                canvas[:, :, :3] = np.clip(out_rgb, 0, 255).astype(np.uint8)
+                canvas[:, :, 3] = (out_alpha[:, :, 0] * 255).astype(np.uint8)
+                union_mask = cv2.bitwise_or(union_mask, text_mask)
+
+            if int(np.count_nonzero(union_mask)) == 0:
+                raise ValueError("The selected layers have no visible pixels to merge.")
+
+            binary = np.where(union_mask > 127, 255, 0).astype(np.uint8)
+            ys, xs = np.where(binary > 0)
+            x_min, y_min = int(xs.min()), int(ys.min())
+            x_max, y_max = int(xs.max()) + 1, int(ys.max()) + 1
+            bbox = BoundingBox(
+                x=float(x_min),
+                y=float(y_min),
+                width=float(max(1, x_max - x_min)),
+                height=float(max(1, y_max - y_min)),
+            )
+            crop = canvas[y_min:y_max, x_min:x_max].copy()
+            crop[:, :, 3] = binary[y_min:y_max, x_min:x_max]
+
+            layer_id = f"obj_{uuid.uuid4().hex[:8]}"
+            cutout_url = await self.storage.put_bytes(
+                f"projects/{proj.id}/objects/{layer_id}.png",
+                encode_png(crop),
+                content_type="image/png",
+            )
+            mask_url = await self.storage.put_bytes(
+                f"projects/{proj.id}/masks/{layer_id}.png",
+                encode_mask_png(binary),
+                content_type="image/png",
+            )
+            merged = ObjectLayer(
+                id=layer_id,
+                name="Merged Layers",
+                imageUrl=cutout_url,
+                maskUrl=mask_url,
+                x=bbox.x,
+                y=bbox.y,
+                width=bbox.width,
+                height=bbox.height,
+                originalBbox=bbox,
+                confidence=round(min(confidences, default=0.9), 3),
+                sourcePrompt="merged",
+                sourceLayerId=None,
+                extractionPrompt=None,
+                mergedLayerIds=selected,
+            )
+
+            proj.objects = [obj for obj in proj.objects if obj.id not in selected]
+            proj.texts = [txt for txt in proj.texts if txt.id not in selected]
+            remaining_order = [lid for lid in proj.layer_order if lid not in selected]
+            remaining_order.insert(min(insert_at, len(remaining_order)), layer_id)
+            proj.layer_order = remaining_order
+            proj.objects.append(merged)
+            await self._save_project(proj)
+            return proj
+
+    async def remove_object_background(
+        self, project_id: str, req: ObjectBackgroundRequest
+    ) -> ProjectDocument:
+        """Remove the background from one selected object layer without touching the plate."""
+        proj = await self.get_project(project_id)
+        layer = next((item for item in proj.objects if item.id == req.layer_id), None)
+        if layer is None:
+            raise FileNotFoundError(f"Object layer {req.layer_id} not found.")
+
+        async with self._lock_for(project_id):
+            source = await self.storage.get_bytes(self._asset_key(layer.image_url))
+            cutout = await asyncio.to_thread(remove_background_from_png, source)
+            url = await self.storage.put_bytes(
+                f"projects/{project_id}/objects/{layer.id}_nobg.png",
+                cutout,
+                content_type="image/png",
+            )
+            layer.image_url = _versioned_url(url)
+            layer.name = f"{layer.name} (background removed)"
+            await self._save_project(proj)
+            return proj

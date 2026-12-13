@@ -1,0 +1,301 @@
+export type PipelineStage =
+  | "queued"
+  | "segmenting"
+  | "ocr"
+  | "matching_fonts"
+  | "inpainting"
+  | "ready"
+  | "error";
+
+export type InpaintMode = "telea" | "lama" | "flux_erase" | "flux_fill";
+
+export interface PolygonPoint {
+  x: number;
+  y: number;
+}
+
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type SurfaceTopology = "planar_angled" | "cylindrical" | "spherical" | "draped_fabric";
+
+export type PrintFinish =
+  | "screen_print_matte"
+  | "glossy_ceramic_decal"
+  | "metallic_foil_stamp"
+  | "embossed_debossed"
+  | "painted_signage"
+  | "glowing_neon";
+
+export interface WarpCorner {
+  x: number;
+  y: number;
+}
+
+/** Text placement on a surface: corners plus edge bend, all in image pixels. */
+export interface TextWarp {
+  corners: [WarpCorner, WarpCorner, WarpCorner, WarpCorner];
+  topArc: number;
+  bottomArc: number;
+  leftArc: number;
+  rightArc: number;
+  topology: SurfaceTopology;
+  finish: PrintFinish;
+  targetMaskUrl: string | null;
+  targetLabel: string | null;
+  renderState: "draft_preview" | "surface_rendered";
+  note: string;
+}
+
+export interface FontCandidate {
+  family: string;
+  source: "google" | "whatfontis" | "mixfont" | "system";
+  weight: number;
+  style: "normal" | "italic";
+  confidence: number;
+  googleFontUrl: string | null;
+}
+
+export interface BackgroundLayer {
+  id: string;
+  type: "background";
+  name: string;
+  imageUrl: string;
+  cleanPlateUrl: string | null;
+  combinedMaskUrl: string | null;
+  /** 0 means the plate is the untouched original. Each rebuild adds one. */
+  plateRevision: number;
+  /** Regions erased without a layer; they stay removed on every plate rebuild. */
+  erasedMaskUrls: string[];
+  visible: boolean;
+  opacity: number;
+}
+
+export type BlendMode =
+  | "source-over"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "darken"
+  | "lighten";
+
+export type ShapeKind = "rectangle" | "ellipse" | "triangle" | "line" | "star";
+
+/** Vector object rendered by the editor toolbar and preserved in PSD/SVG exports. */
+export interface ShapeDescriptor {
+  kind: ShapeKind;
+  fill: string;
+  stroke: string;
+  strokeWidth: number;
+  cornerRadius: number;
+  sides: number;
+  dash: number[];
+}
+
+/**
+ * The appearance sampled by the Style copy tool, ready to be applied to another
+ * layer.
+ *
+ * `fill` is the common denominator every layer can take: a shape's or text
+ * layer's fill colour, or a bitmap layer's tint. It is `null` when the source
+ * has no paintable colour. `shape` is present only when the source was a vector
+ * shape, so the stroke and geometry can travel with the colour.
+ */
+export interface CopiedLayerStyle {
+  fill: string | null;
+  opacity: number;
+  shape?: Omit<ShapeDescriptor, "kind" | "fill">;
+  /** Cutout layers only: how strongly the colour is applied (1 = full replacement). */
+  tintStrength?: number;
+}
+
+export type PrintGuidePreset =
+  | "none"
+  | "thirds"
+  | "editorial_12"
+  | "bleed_safe"
+  | "trifold"
+  | "book_spine";
+
+export interface ObjectLayer {
+  id: string;
+  type: "object";
+  name: string;
+  imageUrl: string;
+  maskUrl: string;
+  x: number;
+  blendMode?: BlendMode;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  y: number;
+  width: number;
+  height: number;
+  originalBbox: BoundingBox;
+  rotation: number;
+  scaleX: number;
+  scaleY: number;
+  opacity: number;
+  visible: boolean;
+  locked: boolean;
+  confidence: number;
+  /** Render-time recolor of the cutout. `null` keeps the original pixels. */
+  tint: string | null;
+  /** How strongly the tint covers the cutout, 0..1. */
+  tintStrength: number;
+  sourcePrompt: string;
+  /** Layer the object was separated from. Selecting the source never selects this object. */
+  sourceLayerId?: string | null;
+  /** Human-readable prompt used for text-driven selection, when applicable. */
+  extractionPrompt?: string | null;
+  /** IDs of layers consumed by a merge operation. */
+  mergedLayerIds?: string[];
+  /** Set for vector shapes created by the editor toolbar. */
+  shape?: ShapeDescriptor | null;
+  /** How this object entered the document. */
+  origin?: "extraction" | "shape" | "upload" | "text";
+}
+
+export interface TextLayer {
+  id: string;
+  type: "text";
+  name: string;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  polygon: PolygonPoint[];
+  rotation: number;
+  fontSize: number;
+  fontFamily: string;
+  fontWeight: number;
+  fontStyle: "normal" | "italic";
+  /**
+   * Paint colour, or `null` for Fill: None. A no-fill text layer keeps its
+   * box, spacing and mask so the wording can be re-inked later; it simply
+   * paints nothing, matching InDesign's Fill: None behaviour.
+   */
+  fill: string | null;
+  align: "left" | "center" | "right";
+  lineHeight: number;
+  letterSpacing: number;
+  opacity: number;
+  visible: boolean;
+  locked: boolean;
+  maskUrl: string;
+  confidence: number;
+  matchedFonts: FontCandidate[];
+  /** Set when the text is warped onto an object surface. */
+  warp: TextWarp | null;
+}
+
+export type EditableLayer = ObjectLayer | TextLayer;
+
+/** A white-circle pin over one detected object region. */
+export interface Hotspot {
+  id: string;
+  label: string;
+  source: "auto_scan" | "user_pin";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Interior anchor for the white circle, in image pixels. */
+  point: PolygonPoint;
+  maskUrl: string;
+  confidence: number;
+  visible: boolean;
+}
+
+/** One scoped edit turn. `previousEditId` chains turns. */
+export interface ScopedEdit {
+  id: string;
+  instruction: string;
+  hotspotIds: string[];
+  maskUrl: string;
+  layerIds: string[];
+  previousEditId: string | null;
+  note: string;
+  createdAt: string;
+}
+
+export interface ProjectDocument {
+  id: string;
+  version: 1;
+  name: string;
+  width: number;
+  height: number;
+  originalImageUrl: string;
+  background: BackgroundLayer;
+  objects: ObjectLayer[];
+  texts: TextLayer[];
+  layerOrder: string[];
+  status: PipelineStage;
+  activeJobId: string | null;
+  errorMessage: string | null;
+  dilationRadius: number;
+  inpaintMode: InpaintMode;
+  hotspots: Hotspot[];
+  scopedEdits: ScopedEdit[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JobStatusResponse {
+  jobId: string;
+  projectId: string;
+  stage: PipelineStage;
+  progress: number;
+  message: string;
+  error: string | null;
+  project: ProjectDocument | null;
+}
+
+export interface DepthPreview {
+  depthUrl: string;
+  normalUrl: string;
+  width: number;
+  height: number;
+  note: string;
+}
+
+export interface BatchItemStatus {
+  filename: string;
+  projectId: string | null;
+  stage: PipelineStage;
+  progress: number;
+  message: string;
+  error: string | null;
+  objectCount: number;
+  textCount: number;
+}
+
+export interface BatchStatusResponse {
+  batchId: string;
+  stage: "running" | "ready" | "error";
+  total: number;
+  completed: number;
+  items: BatchItemStatus[];
+}
+
+export interface PointPrompt {
+  x: number;
+  y: number;
+  label?: 0 | 1;
+}
+
+export interface BoxPrompt {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface PolygonPrompt {
+  points: PolygonPoint[];
+}

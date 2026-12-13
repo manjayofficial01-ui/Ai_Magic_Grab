@@ -1,0 +1,546 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class PipelineStage(str, Enum):
+    QUEUED = "queued"
+    SEGMENTING = "segmenting"
+    OCR = "ocr"
+    MATCHING_FONTS = "matching_fonts"
+    INPAINTING = "inpainting"
+    READY = "ready"
+    ERROR = "error"
+
+
+class InpaintMode(str, Enum):
+    TELEA = "telea"
+    LAMA = "lama"
+    FLUX_ERASE = "flux_erase"
+    FLUX_FILL = "flux_fill"
+
+
+class PolygonPoint(BaseModel):
+    x: float
+    y: float
+
+
+SurfaceTopology = Literal["planar_angled", "cylindrical", "spherical", "draped_fabric"]
+PrintFinish = Literal[
+    "screen_print_matte",
+    "glossy_ceramic_decal",
+    "metallic_foil_stamp",
+    "embossed_debossed",
+    "painted_signage",
+    "glowing_neon",
+]
+
+
+class TextWarp(BaseModel):
+    """Surface placement for a text layer.
+
+    The 4 corners are image pixels in TL, TR, BR, BL order. The arc values bend
+    each edge as a share of the box size, so one grid fits any zoom level.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    corners: list[PolygonPoint] = Field(min_length=4, max_length=4)
+    top_arc: float = Field(default=0.0, ge=-0.5, le=0.5, alias="topArc")
+    bottom_arc: float = Field(default=0.0, ge=-0.5, le=0.5, alias="bottomArc")
+    left_arc: float = Field(default=0.0, ge=-0.5, le=0.5, alias="leftArc")
+    right_arc: float = Field(default=0.0, ge=-0.5, le=0.5, alias="rightArc")
+    topology: SurfaceTopology = "planar_angled"
+    finish: PrintFinish = "screen_print_matte"
+    target_mask_url: str | None = Field(default=None, alias="targetMaskUrl")
+    target_label: str | None = Field(default=None, alias="targetLabel")
+    render_state: Literal["draft_preview", "surface_rendered"] = Field(
+        default="draft_preview", alias="renderState"
+    )
+    note: str = ""
+
+
+class BoundingBox(BaseModel):
+    x: float
+    y: float
+    width: float = Field(ge=1.0)
+    height: float = Field(ge=1.0)
+
+
+class FontCandidate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    family: str
+    source: Literal["google", "whatfontis", "mixfont", "system"]
+    weight: int = 400
+    style: Literal["normal", "italic"] = "normal"
+    confidence: float = Field(ge=0.0, le=1.0)
+    google_font_url: str | None = Field(default=None, alias="googleFontUrl")
+
+
+class BackgroundLayer(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str = "background"
+    type: Literal["background"] = "background"
+    name: str = "Background"
+    image_url: str = Field(alias="imageUrl")
+    clean_plate_url: str | None = Field(default=None, alias="cleanPlateUrl")
+    combined_mask_url: str | None = Field(default=None, alias="combinedMaskUrl")
+    # How many times the plate was rebuilt. 0 means the plate is the untouched original.
+    plate_revision: int = Field(default=0, ge=0, alias="plateRevision")
+    # Regions erased without a layer. They stay removed on every plate rebuild.
+    erased_mask_urls: list[str] = Field(default_factory=list, alias="erasedMaskUrls")
+    visible: bool = True
+    opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
+class ObjectLayer(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    type: Literal["object"] = "object"
+    name: str
+    image_url: str = Field(alias="imageUrl")
+    mask_url: str = Field(alias="maskUrl")
+    x: float
+    y: float
+    width: float = Field(ge=1.0)
+    height: float = Field(ge=1.0)
+    original_bbox: BoundingBox = Field(alias="originalBbox")
+    rotation: float = 0.0
+    scale_x: float = Field(default=1.0, alias="scaleX")
+    scale_y: float = Field(default=1.0, alias="scaleY")
+    opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+    visible: bool = True
+    locked: bool = False
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    # Recolor is a render-time tint on the cutout: the crop pixels stay untouched.
+    tint: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    tint_strength: float = Field(default=0.8, ge=0.0, le=1.0, alias="tintStrength")
+    # Non-destructive compositing, applied at render/export time only.
+    blend_mode: Literal[
+        "source-over", "multiply", "screen", "overlay", "darken", "lighten"
+    ] = Field(default="source-over", alias="blendMode")
+    brightness: float = Field(default=0.0, ge=-0.5, le=0.5)
+    contrast: float = Field(default=0.0, ge=-0.5, le=0.5)
+    saturation: float = Field(default=0.0, ge=-0.5, le=0.5)
+    source_prompt: str = Field(default="auto", alias="sourcePrompt")
+    source_layer_id: str | None = Field(default=None, alias="sourceLayerId")
+    extraction_prompt: str | None = Field(default=None, alias="extractionPrompt")
+    merged_layer_ids: list[str] = Field(default_factory=list, alias="mergedLayerIds")
+
+
+class TextLayer(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    type: Literal["text"] = "text"
+    name: str
+    text: str
+    x: float
+    y: float
+    width: float = Field(ge=1.0)
+    height: float = Field(ge=1.0)
+    polygon: list[PolygonPoint] = Field(default_factory=list)
+    rotation: float = 0.0
+    font_size: float = Field(default=24.0, ge=4.0, alias="fontSize")
+    font_family: str = Field(default="Inter", alias="fontFamily")
+    font_weight: int = Field(default=600, ge=100, le=900, alias="fontWeight")
+    font_style: Literal["normal", "italic"] = Field(default="normal", alias="fontStyle")
+    # `None` is Fill: None — the layer keeps its box and mask but paints
+    # nothing. The hex pattern still applies to every non-null value.
+    fill: str | None = Field(default="#111827", pattern=r"^#[0-9A-Fa-f]{6}$")
+    align: Literal["left", "center", "right"] = "left"
+    line_height: float = Field(default=1.2, ge=0.5, le=4.0, alias="lineHeight")
+    letter_spacing: float = Field(default=0.0, alias="letterSpacing")
+    opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+    visible: bool = True
+    locked: bool = False
+    mask_url: str = Field(alias="maskUrl")
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    matched_fonts: list[FontCandidate] = Field(default_factory=list, alias="matchedFonts")
+    # Set when the text sits on a surface and must be warped, not placed flat.
+    warp: TextWarp | None = None
+
+
+class Hotspot(BaseModel):
+    """A white-circle pin over one scanned object region."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    label: str
+    source: Literal["auto_scan", "user_pin"] = "auto_scan"
+    x: float
+    y: float
+    width: float = Field(ge=1.0)
+    height: float = Field(ge=1.0)
+    point: PolygonPoint
+    mask_url: str = Field(alias="maskUrl")
+    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    visible: bool = True
+
+
+class HotspotScanRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    max_hotspots: int = Field(default=6, ge=1, le=12, alias="maxHotspots")
+
+
+class HotspotScanResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    hotspots: list[Hotspot] = Field(default_factory=list)
+    note: str
+
+
+class HotspotScanRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    max_hotspots: int = Field(default=6, ge=1, le=12, alias="maxHotspots")
+
+
+class HotspotPointRequest(BaseModel):
+    """Manual pin: click an area the scan missed."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    point: PointPrompt
+    label: str | None = Field(default=None, max_length=48)
+
+
+class ScopedEdit(BaseModel):
+    """One scoped edit turn. `previous_edit_id` chains turns like a session id."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    instruction: str = ""
+    hotspot_ids: list[str] = Field(default_factory=list, alias="hotspotIds")
+    mask_url: str = Field(alias="maskUrl")
+    layer_ids: list[str] = Field(default_factory=list, alias="layerIds")
+    previous_edit_id: str | None = Field(default=None, alias="previousEditId")
+    note: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), alias="createdAt")
+
+
+class ScopedEditRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    hotspot_ids: list[str] = Field(min_length=1, alias="hotspotIds")
+    instruction: str = Field(default="", max_length=280)
+    auto_inpaint: bool = Field(default=True, alias="autoInpaint")
+    dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
+
+
+class SurfaceTextRequest(BaseModel):
+    """Create warped text on one hotspot's surface."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    hotspot_id: str = Field(alias="hotspotId")
+    text: str = Field(default="YOUR TEXT", min_length=1, max_length=120)
+    font_family: str = Field(default="Inter", max_length=80, alias="fontFamily")
+    font_weight: int = Field(default=700, ge=100, le=900, alias="fontWeight")
+    fill: str = Field(default="#FFFFFF", pattern=r"^#[0-9A-Fa-f]{6}$")
+    topology: SurfaceTopology | None = None
+    finish: PrintFinish = "screen_print_matte"
+
+
+class ProjectDocument(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    version: Literal[1] = 1
+    name: str
+    width: int = Field(ge=1, le=4096)
+    height: int = Field(ge=1, le=4096)
+    original_image_url: str = Field(alias="originalImageUrl")
+    background: BackgroundLayer
+    objects: list[ObjectLayer] = Field(default_factory=list)
+    texts: list[TextLayer] = Field(default_factory=list)
+    layer_order: list[str] = Field(default_factory=list, alias="layerOrder")
+    status: PipelineStage = PipelineStage.READY
+    active_job_id: str | None = Field(default=None, alias="activeJobId")
+    error_message: str | None = Field(default=None, alias="errorMessage")
+    dilation_radius: int = Field(default=10, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode = Field(default=InpaintMode.LAMA, alias="inpaintMode")
+    hotspots: list[Hotspot] = Field(default_factory=list)
+    scoped_edits: list[ScopedEdit] = Field(default_factory=list, alias="scopedEdits")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), alias="createdAt")
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), alias="updatedAt")
+
+
+class PointPrompt(BaseModel):
+    x: float = Field(ge=0.0)
+    y: float = Field(ge=0.0)
+    label: int = Field(default=1, ge=0, le=1)
+
+
+class BoxPrompt(BaseModel):
+    x: float = Field(ge=0.0)
+    y: float = Field(ge=0.0)
+    width: float = Field(ge=1.0)
+    height: float = Field(ge=1.0)
+
+
+class PolygonPrompt(BaseModel):
+    points: list[PolygonPoint] = Field(min_length=3)
+
+
+class StrokePrompt(BaseModel):
+    """A painted brush stroke: a polyline with a brush width in source-image pixels."""
+
+    points: list[PolygonPoint] = Field(min_length=2)
+    width: float = Field(default=24.0, ge=1.0, le=240.0)
+
+
+class GrabObjectRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    point: PointPrompt | None = None
+    points: list[PointPrompt] = Field(default_factory=list, max_length=64)
+    box: BoxPrompt | None = None
+    polygon: PolygonPrompt | None = None
+    stroke: StrokePrompt | None = None
+    source_layer_id: str | None = Field(default=None, alias="sourceLayerId")
+    name: str | None = None
+    auto_inpaint: bool = Field(default=True, alias="autoInpaint")
+    discard_layer: bool = Field(default=False, alias="discardLayer")
+    dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
+    # Hard-mask lock: white pixels may change, black pixels are protected. PNG data URL
+    # at the exact project size. The selection is intersected with this mask.
+    mask_png: str | None = Field(default=None, alias="maskPng", max_length=12_000_000)
+
+
+class AutoDetectObjectsRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    max_objects: int = Field(default=6, ge=1, le=20, alias="maxObjects")
+    auto_inpaint: bool = Field(default=True, alias="autoInpaint")
+    dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
+
+
+class GrabTextRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    point: PointPrompt | None = None
+    box: BoxPrompt | None = None
+    auto_inpaint: bool = Field(default=True, alias="autoInpaint")
+    dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
+
+
+class TextSelectRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    prompt: str = Field(min_length=2, max_length=160)
+    auto_inpaint: bool = Field(default=True, alias="autoInpaint")
+    dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
+
+
+class MergeLayersRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    layer_ids: list[str] = Field(min_length=2, alias="layerIds")
+
+
+class ReInpaintRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    dilation_radius: int = Field(default=10, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode = Field(default=InpaintMode.LAMA, alias="inpaintMode")
+    excluded_layer_ids: list[str] = Field(default_factory=list, alias="excludedLayerIds")
+
+
+class FullExtractRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    detect_objects: bool = Field(default=True, alias="detectObjects")
+    detect_text: bool = Field(default=True, alias="detectText")
+    max_objects: int = Field(default=6, ge=1, le=20, alias="maxObjects")
+    dilation_radius: int = Field(default=10, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode = Field(default=InpaintMode.LAMA, alias="inpaintMode")
+
+
+class DetectedObjectPreview(BaseModel):
+    """One auto-detected object candidate returned for hover previews (no layers created)."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    confidence: float
+    label: str = "Object"
+
+
+class DetectPreviewResponse(BaseModel):
+    boxes: list[DetectedObjectPreview] = Field(default_factory=list)
+
+
+class SelectionPreviewRequest(BaseModel):
+    """A selection prompt the user wants to check before the grab runs."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    point: PointPrompt | None = None
+    points: list[PointPrompt] = Field(default_factory=list, max_length=64)
+    box: BoxPrompt | None = None
+    polygon: PolygonPrompt | None = None
+    stroke: StrokePrompt | None = None
+    source_layer_id: str | None = Field(default=None, alias="sourceLayerId")
+    # Pixels the user already added or removed by hand. The selection is limited to this.
+    mask_png: str | None = Field(default=None, alias="maskPng", max_length=12_000_000)
+
+
+class SelectionPreviewResponse(BaseModel):
+    """The proposed object area, so the user can confirm it before the grab."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    mask_png: str = Field(alias="maskPng")
+    label: str = "Object"
+    confidence: float = 0.0
+    area: int = 0
+    bbox: BoundingBox
+    note: str = ""
+
+
+class RemoveBackgroundRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    replacement: Literal["white", "transparent"] = "white"
+    max_objects: int = Field(default=8, ge=1, le=20, alias="maxObjects")
+    keep_existing_layers: bool = Field(default=True, alias="keepExistingLayers")
+    dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
+
+
+class DepthPreviewResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    depth_url: str = Field(alias="depthUrl")
+    normal_url: str = Field(alias="normalUrl")
+    width: int
+    height: int
+    note: str
+
+
+class BatchItemStatus(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    filename: str
+    project_id: str | None = Field(default=None, alias="projectId")
+    stage: PipelineStage = PipelineStage.QUEUED
+    progress: int = Field(default=0, ge=0, le=100)
+    message: str = "Queued"
+    error: str | None = None
+    object_count: int = Field(default=0, alias="objectCount")
+    text_count: int = Field(default=0, alias="textCount")
+
+
+class BatchStatusResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    batch_id: str = Field(alias="batchId")
+    stage: Literal["running", "ready", "error"] = "running"
+    total: int
+    completed: int = 0
+    items: list[BatchItemStatus] = Field(default_factory=list)
+
+
+class JobStatusResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    job_id: str = Field(alias="jobId")
+    project_id: str = Field(alias="projectId")
+    stage: PipelineStage
+    progress: int = Field(ge=0, le=100)
+    message: str
+    error: str | None = None
+    project: ProjectDocument | None = None
+
+
+class ObjectBackgroundRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    layer_id: str = Field(alias="layerId")
+    feather_px: int = Field(default=1, ge=0, le=8, alias="featherPx")
+
+
+class AIProviderConfigRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    active_provider: str | None = Field(default=None, alias="activeProvider")
+    providers: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class AIProviderRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    provider: str
+    api_key: str | None = Field(default=None, alias="apiKey")
+    base_url: str | None = Field(default=None, alias="baseUrl")
+    model: str | None = None
+
+
+class AIChatRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    messages: list[dict[str, str]] = Field(min_length=1)
+    provider: str | None = None
+    api_key: str | None = Field(default=None, alias="apiKey")
+    base_url: str | None = Field(default=None, alias="baseUrl")
+    model: str | None = None
+    project_id: str | None = Field(default=None, alias="projectId")
+    selected_layer_ids: list[str] = Field(default_factory=list, alias="selectedLayerIds")
+    context: dict[str, Any] = Field(default_factory=dict)
+
+    @property
+    def context_notes(self) -> str:
+        notes = self.context.get("customNotes") or self.context.get("custom_notes") or ""
+        return str(notes)
+    temperature: float = Field(default=0.4, ge=0.0, le=2.0)
+
+
+class SmartContextRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    project_id: str = Field(alias="projectId")
+    include_project: bool = Field(default=True, alias="includeProject")
+    include_layers: bool = Field(default=True, alias="includeLayers")
+    include_selection: bool = Field(default=True, alias="includeSelection")
+    include_detection: bool = Field(default=True, alias="includeDetection")
+    include_settings: bool = Field(default=False, alias="includeSettings")
+    selected_layer_ids: list[str] = Field(default_factory=list, alias="selectedLayerIds")
+    custom_notes: str = Field(default="", alias="customNotes")
+
+
+class MCPServerRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str | None = None
+    name: str
+    transport: Literal["stdio", "http"] = "stdio"
+    command: str = ""
+    args: list[str] = Field(default_factory=list)
+    env: dict[str, str] = Field(default_factory=dict)
+    url: str = ""
+    headers: dict[str, str] = Field(default_factory=dict)
+    enabled: bool = True
+
+
+class MCPToolCallRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    server_id: str = Field(alias="serverId")
+    name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
