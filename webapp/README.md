@@ -2,7 +2,7 @@
 
 **A complete, browser-only version of Ai Magic Grab.** No Python backend, no server, no account — every pixel stays on your device.
 
-**Live demo:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/> · **GitHub source:** <https://github.com/manjayofficial01-ui/Ai_Magic_Grab/tree/main/webapp>
+> **Legacy prototype.** The official web version is now the exact Electron frontend in [`frontend/`](../frontend/), served at <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>. This folder is kept for reference only.
 
 Upload an image, grab objects and text into editable layers, rebuild clean backgrounds, and export flattened or layered files. Built with React 19, TypeScript and Vite; deployable to any static host.
 
@@ -47,7 +47,7 @@ The Vite config uses a relative base path (`./`), so the build works from a subp
 
 | Platform | Steps |
 |---|---|
-| **GitHub Pages** | Already live: `.github/workflows/deploy-webapp.yml` builds `webapp/dist` on every `main` push and deploys via `actions/deploy-pages`. URL: <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/> |
+| **GitHub Pages** | Not used for this legacy prototype. The live site is built from `frontend/out` by `.github/workflows/deploy-webapp.yml`. |
 | **Netlify** | New site → connect repo → base dir `webapp`, build `npm run build`, publish `webapp/dist` |
 | **Vercel** | Import repo → root directory `webapp` → framework Vite → deploy |
 | **Cloudflare Pages** | Build command `npm run build`, output `webapp/dist` |

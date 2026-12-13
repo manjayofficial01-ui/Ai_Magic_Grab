@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://manjayofficial01-ui.github.io"
     cors_origin_regex: str = r"https?://(localhost|127\.0\.0\.1):\d+"
     public_backend_url: str = "http://localhost:8000"
 

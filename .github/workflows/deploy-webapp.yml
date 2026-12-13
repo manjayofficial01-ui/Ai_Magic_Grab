@@ -1,10 +1,10 @@
-name: Deploy Browser-only WebApp to GitHub Pages
+name: Deploy Electron-equivalent Web frontend to GitHub Pages
 
 on:
   push:
     branches: [main]
     paths:
-      - "webapp/**"
+      - "frontend/**"
       - ".github/workflows/deploy-webapp.yml"
   workflow_dispatch:
 
@@ -26,15 +26,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: webapp/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-        working-directory: webapp
+        working-directory: frontend
       - run: npm run build
-        working-directory: webapp
+        working-directory: frontend
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: webapp/dist
+          path: frontend/out
 
   deploy:
     needs: build

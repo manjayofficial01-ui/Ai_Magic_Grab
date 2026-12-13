@@ -70,7 +70,7 @@ Its six newest viewport-only screenshots, from the current 1.0.0 bundle, are als
 - [Verification & tests](#verification--tests)
 - [Repository layout](#repository-layout)
 - [Use it from any IDE (MCP server)](#use-it-from-any-ide-mcp-server)
-- [Browser-only WebApp](#browser-only-webapp)
+- [Web version (identical to Electron)](#web-version-identical-to-electron)
 - [Release history](#release-history)
 - [License](#license)
 
@@ -367,7 +367,7 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 ```
 .
 ├── .env.example                  # Documented configuration template
-├── .github/workflows/            # GitHub Pages deployment for the WebApp
+├── .github/workflows/            # GitHub Pages deployment for the exact Electron frontend
 ├── docker-compose.yml            # One-command web stack
 ├── README.md / LICENSE
 ├── backend/
@@ -384,6 +384,7 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 ├── frontend/
 │   ├── src/app/                  # Next.js App Router entry + globals.css
 │   ├── src/components/           # EditorShell, CanvasStage, toolbars, dialogs
+│   ├── public/runtime-config.js  # Browser backend-URL injection (Electron uses preload.js)
 │   ├── src/lib/                  # api, export, projectStorage, version, theme
 │   ├── src/store/editorStore.ts  # Zustand state + undo/redo
 │   └── src/types/project.ts      # TypeScript document interfaces
@@ -393,7 +394,7 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 │   ├── aimagicgrab_mcp/          # FastMCP server, API client, schemas, formatting
 │   ├── tests/                    # MCP tool tests
 │   └── README.md                 # IDE install & configuration
-├── webapp/                       # Browser-only WebApp (no backend)
+├── webapp/                       # Legacy browser-only prototype (not the web version)
 │   ├── src/                      # React UI, browser engine, Zustand store
 │   ├── screenshots/              # WebApp captures
 │   └── README.md                 # Run & deploy instructions
@@ -436,47 +437,48 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 
 ---
 
-## Browser-only WebApp
+## Web version (identical to Electron)
 
-> **Try it now:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+> **Live:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
 >
-> **Source:** [`webapp/`](webapp/) · <https://github.com/manjayofficial01-ui/Ai_Magic_Grab/tree/main/webapp>
+> **Source:** [`frontend/`](frontend/) — the **exact same static export** bundled into the Electron installer.
 >
-> Hosted by GitHub Pages and rebuilt automatically by [`.github/workflows/deploy-webapp.yml`](.github/workflows/deploy-webapp.yml) whenever `webapp/` changes on `main`.
+> Auto-deployed by [`.github/workflows/deploy-webapp.yml`](.github/workflows/deploy-webapp.yml) whenever `frontend/` changes on `main`.
 
-A complete **web-only edition** lives in [`webapp/`](webapp/). It runs entirely in the browser — no Python backend, no server, no account, no upload of your images. Built with React 19, TypeScript and Vite, it includes a landing/upload screen, a full canvas editor with click/box/brush object grabbing, text-line detection, magic eraser, layer editing, undo/redo, pre-flight checks and PNG/JPG/WebP/SVG/archive exports.
+The web version is no longer a separate, rewritten application. GitHub Pages serves `frontend/out`, built by `npm run build` in `frontend/` — the same Next.js/Konva/Zustand editor that Electron loads from its local static server. It has the same minimal top bar, tool rail, canvas, layer and inspector panels, Color Wheel plugin, command palette, guides, pre-flight, AI assistant, MCP controls and export formats.
+
+`frontend/next.config.ts` uses `assetPrefix: "./"` so the export works both at the Electron server root and under the GitHub Pages `/Ai_Magic_Grab/` subpath. `frontend/public/runtime-config.js` supplies `window.layercraftConfig.apiBaseUrl` in the browser; Electron's `preload.js` supplies the same value in the desktop app, so the editor code itself is unchanged.
+
+The editor still uses the FastAPI backend, exactly as Electron does. Start it locally (or expose it through your own host):
 
 ```bash
-cd webapp
-npm install
-npm run dev        # http://localhost:3000
+cd backend
+OFFLINE_ENGINE=true python run_server.py --host 127.0.0.1 --port 8000
+# or: docker compose up
 ```
 
-`npm run build` writes a static `webapp/dist` folder deployable to GitHub Pages, Netlify, Vercel, Cloudflare Pages or any web server (relative asset paths, no rewrite rules). Full feature list, screenshots, deployment matrix and algorithm notes: **[webapp/README.md](webapp/README.md)**.
+Then open the live link. It defaults to `http://127.0.0.1:8000`; use `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")` for a different host. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`.
 
-### WebApp screenshots (latest live version)
+[`webapp/`](webapp/) is retained only as a **legacy prototype** and is not the web version.
 
-Captured from the **current WebApp v1.0.0** build — the same build served at the GitHub Pages link above. Viewport-only, no browser chrome.
+### Web version screenshots (same UI as Electron)
 
-| | |
-|---|---|
-| **Landing / upload** | **Editor with image loaded** |
-| ![WebApp landing](webapp/screenshots/01-landing.png) | ![WebApp editor](webapp/screenshots/02-editor.png) |
+These are the shared viewport-only captures — the interface is identical in both editions.
 
 | | |
 |---|---|
-| **Object grabbed into a layer** | **Editable text layers** |
-| ![WebApp object grabbed](webapp/screenshots/03-object-grabbed.png) | ![WebApp text layers](webapp/screenshots/04-text-layers.png) |
+| **Start / empty workspace** | **Image loaded on canvas** |
+| ![Start](docs/screenshots/01-start.png) | ![Editor](docs/screenshots/02-editor.png) |
 
 | | |
 |---|---|
-| **Shortcuts & help** | **Pre-flight check** |
-| ![WebApp shortcuts](webapp/screenshots/05-shortcuts.png) | ![WebApp pre-flight](webapp/screenshots/06-preflight.png) |
+| **Extract all → editable layers** | **Text layer inspector** |
+| ![Extracted layers](docs/screenshots/03-extracted.png) | ![Text inspector](docs/screenshots/04-text-layer.png) |
 
-| |
-|---|
-| **Export menu** |
-| ![WebApp export menu](webapp/screenshots/07-export-menu.png) |
+| | |
+|---|---|
+| **Color Wheel plugin** | **Export format menu** |
+| ![Color Wheel](docs/screenshots/07-color-wheel.png) | ![Export menu](docs/screenshots/10-export-menu.png) |
 
 ---
 
@@ -484,7 +486,7 @@ Captured from the **current WebApp v1.0.0** build — the same build served at t
 
 ### 2026-12-13 — New Anna App and WebApp editions
 - **Anna App 1.0.0** is the latest application version: Anna-native AI, schema-4 bundle, app-scoped storage and six listing screenshots.
-- **Browser-only WebApp 1.0.0** is live on GitHub Pages with an automatic deployment workflow.
+- **Web version** now serves the exact Electron frontend static export on GitHub Pages, with runtime backend-URL config and GitHub Pages CORS support; `webapp/` is a legacy prototype.
 
 ### 1.8.3 — Panel, text, error, colour and merge fixes
 - Side panels show an always-present scrollbar; Properties shows both Align to selection and Align to canvas.
