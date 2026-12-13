@@ -34,8 +34,8 @@ export default function App() {
       if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); if (s.selectedId) s.duplicateLayer(s.selectedId); return; }
       if (e.key === "Delete" || e.key === "Backspace") { if (s.selectedId) s.removeLayer(s.selectedId); return; }
       if (e.key === "Escape") { s.select(null); s.setExportOpen(false); s.setDialog(null); return; }
-      if (e.key === "+" || e.key === "=") { s.setZoom(s.zoom + 0.25); return; }
-      if (e.key === "-") { s.setZoom(s.zoom - 0.25); return; }
+      if (e.key === "+" || e.key === "=") { s.setZoom(s.zoom + 0.05); return; }
+      if (e.key === "-") { s.setZoom(s.zoom - 0.05); return; }
       const map: Record<string, string> = {
         v: "select", g: "grab-object", b: "box-grab", r: "brush-grab",
         t: "grab-text", e: "erase", n: "add-text", s: "shape",

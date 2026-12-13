@@ -53,9 +53,9 @@ export function TopBar() {
       <div className="spacer" />
       {project && <span className="top-name">{project.name}</span>}
       <div className="divider" />
-      <button className="icon-btn" title="Zoom out" onClick={() => setZoom(zoom - 0.25)}><Minus size={16} /></button>
-      <button className="mini-btn" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-      <button className="icon-btn" title="Zoom in" onClick={() => setZoom(zoom + 0.25)}><Plus size={16} /></button>
+      <button className="icon-btn" title="Zoom out (5%)" onClick={() => setZoom(zoom - 0.05)}><Minus size={16} /></button>
+      <button className="mini-btn" title="Reset zoom" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+      <button className="icon-btn" title="Zoom in (5%)" onClick={() => setZoom(zoom + 0.05)}><Plus size={16} /></button>
       <div className="divider" />
       <button className="icon-btn" title="Shortcuts and help" onClick={() => setDialog("shortcuts")}><HelpCircle size={16} /></button>
       <button className="btn-primary" style={{ position: "relative", padding: "8px 12px" }} onClick={() => setExportOpen(!exportOpen)} disabled={!project}>
