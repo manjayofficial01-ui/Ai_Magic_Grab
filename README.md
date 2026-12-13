@@ -420,6 +420,30 @@ npm run dev        # http://localhost:3000
 
 `npm run build` writes a static `webapp/dist` folder deployable to GitHub Pages, Netlify, Vercel, Cloudflare Pages or any web server (relative asset paths, no rewrite rules). Full feature list, screenshots, deployment matrix and algorithm notes: **[webapp/README.md](webapp/README.md)**.
 
+### WebApp screenshots (latest live version)
+
+Captured from the **current WebApp v1.0.0** build — the same build served at the GitHub Pages link above. Viewport-only, no browser chrome.
+
+| | |
+|---|---|
+| **Landing / upload** | **Editor with image loaded** |
+| ![WebApp landing](webapp/screenshots/01-landing.png) | ![WebApp editor](webapp/screenshots/02-editor.png) |
+
+| | |
+|---|---|
+| **Object grabbed into a layer** | **Editable text layers** |
+| ![WebApp object grabbed](webapp/screenshots/03-object-grabbed.png) | ![WebApp text layers](webapp/screenshots/04-text-layers.png) |
+
+| | |
+|---|---|
+| **Shortcuts & help** | **Pre-flight check** |
+| ![WebApp shortcuts](webapp/screenshots/05-shortcuts.png) | ![WebApp pre-flight](webapp/screenshots/06-preflight.png) |
+
+| |
+|---|
+| **Export menu** |
+| ![WebApp export menu](webapp/screenshots/07-export-menu.png) |
+
 ---
 
 ## Release history
