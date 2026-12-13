@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aimagicgrab-mcp"
+version = "1.0.0"
+description = "MCP server exposing the Ai Magic Grab image-to-layers studio to any IDE"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Manjay Dongol" }]
+keywords = ["mcp", "model-context-protocol", "image-editing", "object-extraction", "ocr", "inpainting"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "mcp>=1.9,<2",
+  "httpx>=0.27,<1",
+  "pydantic>=2.9,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.3", "pytest-asyncio>=0.24"]
+
+[project.scripts]
+aimagicgrab-mcp = "aimagicgrab_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/manjayofficial01-ui/Ai_Magic_Grab"
+Repository = "https://github.com/manjayofficial01-ui/Ai_Magic_Grab"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aimagicgrab_mcp*"]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"

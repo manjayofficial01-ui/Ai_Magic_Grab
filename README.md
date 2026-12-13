@@ -38,6 +38,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 - [Usage guide](#usage-guide)
 - [Verification & tests](#verification--tests)
 - [Repository layout](#repository-layout)
+- [Use it from any IDE (MCP server)](#use-it-from-any-ide-mcp-server)
 - [Release history](#release-history)
 - [License](#license)
 
@@ -355,9 +356,41 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 │   └── src/types/project.ts      # TypeScript document interfaces
 ├── electron/                     # Desktop shell + NSIS packaging
 ├── docs/                         # Schema contract, research and screenshots/
+├── mcp/                          # MCP server for any IDE (26 tools)
+│   ├── aimagicgrab_mcp/          # FastMCP server, API client, schemas, formatting
+│   ├── tests/                    # MCP tool tests
+│   └── README.md                 # IDE install & configuration
 ├── evidence/                     # Verification artifacts
 └── scripts/                      # smoke_test.py, capture + regression scripts
 ```
+
+---
+
+## Use it from any IDE (MCP server)
+
+A standalone [Model Context Protocol](https://modelcontextprotocol.io) server lives in [`mcp/`](mcp/). It exposes the application's image pipeline as **26 tools** to any MCP-capable IDE — Claude Desktop, Claude Code, VS Code, Cursor, Windsurf, Cline, Zed and others.
+
+```bash
+pip install "git+https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git#subdirectory=mcp"
+```
+
+Point your IDE at it with stdio:
+
+```json
+{
+  "mcpServers": {
+    "aimagicgrab": {
+      "command": "python",
+      "args": ["-m", "aimagicgrab_mcp.server"],
+      "env": { "AIMAGICGRAB_API_URL": "http://127.0.0.1:8000", "AIMAGICGRAB_AUTO_START": "true" }
+    }
+  }
+}
+```
+
+Then ask your assistant to *upload an image, grab the objects and text, and rebuild the background* — the tools do the rest. The server can auto-start the backend (offline engine) or connect to a running one; it also supports streamable HTTP for shared/remote use.
+
+Full install, per-IDE configuration, environment variables, the tool reference and troubleshooting: **[mcp/README.md](mcp/README.md)**.
 
 ---
 
