@@ -8,6 +8,7 @@
 [![Version](https://img.shields.io/badge/version-1.8.3-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
 [![WebApp live](https://img.shields.io/badge/WebApp-live%20demo-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
+[![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
 
@@ -25,8 +26,36 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 
 ---
 
+## Anna App (latest version)
+
+The **newest application version** is the Anna-native edition in [`anna-app/`](anna-app/) — not the older desktop 1.8.3 build or the earlier browser-only WebApp. It is a schema-4 Anna App that uses **Anna's built-in AI for every AI task** (`anna.llm.complete` for vision/OCR/assistant, `anna.image.edit` for background reconstruction, eraser, recolour and surface text). No API keys, no OpenAI-compatible providers, no local model downloads.
+
+- **Anna App Store:** `@manjaydongol/ai-magic-grab` (app id `1216`, currently `pending_review`) at <https://anna.partners>
+- **Source:** [`anna-app/`](anna-app/) · <https://github.com/manjayofficial01-ui/Ai_Magic_Grab/tree/main/anna-app>
+- **Details:** [anna-app/README.md](anna-app/README.md)
+
+Its six newest viewport-only screenshots, from the current 1.0.0 bundle, are also uploaded to the Anna listing:
+
+| | |
+|---|---|
+| **Landing** | **Editor** |
+| ![Anna app landing](anna-app/screenshots/01-landing.png) | ![Anna app editor](anna-app/screenshots/02-editor.png) |
+
+| | |
+|---|---|
+| **AI extraction + selected layer** | **Layer inspector** |
+| ![Anna app extraction](anna-app/screenshots/03-extracted-layers.png) | ![Anna app layers](anna-app/screenshots/04-layer-inspector.png) |
+
+| | |
+|---|---|
+| **Design / pre-flight** | **Export** |
+| ![Anna app design](anna-app/screenshots/05-design-preflight.png) | ![Anna app export](anna-app/screenshots/06-export.png) |
+
+---
+
 ## Table of contents
 
+- [Anna App (latest version)](#anna-app-latest-version)
 - [What it does](#what-it-does)
 - [Screenshots](#screenshots)
 - [Features](#features)
@@ -368,6 +397,11 @@ The latest release passed 166/166 pytest tests, a clean `tsc --noEmit`, clean ES
 │   ├── src/                      # React UI, browser engine, Zustand store
 │   ├── screenshots/              # WebApp captures
 │   └── README.md                 # Run & deploy instructions
+├── anna-app/                     # Latest version: Anna-native App (schema 4)
+│   ├── bundle/                   # Static SPA + Anna Host API bridge
+│   ├── screenshots/              # Newest app captures (also on anna.partners)
+│   ├── fixtures/                 # Offline mock LLM replies
+│   └── README.md                 # Anna build, test & publish workflow
 ├── evidence/                     # Verification artifacts
 └── scripts/                      # smoke_test.py, capture + regression scripts
 ```
@@ -447,6 +481,10 @@ Captured from the **current WebApp v1.0.0** build — the same build served at t
 ---
 
 ## Release history
+
+### 2026-12-13 — New Anna App and WebApp editions
+- **Anna App 1.0.0** is the latest application version: Anna-native AI, schema-4 bundle, app-scoped storage and six listing screenshots.
+- **Browser-only WebApp 1.0.0** is live on GitHub Pages with an automatic deployment workflow.
 
 ### 1.8.3 — Panel, text, error, colour and merge fixes
 - Side panels show an always-present scrollbar; Properties shows both Align to selection and Align to canvas.

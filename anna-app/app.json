@@ -1,0 +1,18 @@
+{
+  "slug": "ai-magic-grab",
+  "name": "Ai Magic Grab",
+  "tagline": "Turn any image into editable object and text layers — powered by Anna's AI.",
+  "description": "Ai Magic Grab is an Anna-native image studio. Upload a flat image and let Anna's built-in AI find objects, read text into editable layers, reconstruct clean backgrounds and place warped surface text. Grab by click, box or brush; scan hotspots; recolor objects; run batch extraction; and export flattened PNG/JPG/WebP, layered SVG with live text, or a portable project archive. There is nothing to configure: no API key, no external provider, no local model download. Every AI action uses Anna's own vision and image models and spends your existing Anna credit quota. Layers, projects and preferences persist in Anna's app-scoped storage, and results can be sent back to chat as artifacts.",
+  "category": "creative",
+  "logo_file": "assets/logo.png",
+  "screenshots": [
+    "screenshots/01-landing.png",
+    "screenshots/02-editor.png",
+    "screenshots/03-extracted-layers.png",
+    "screenshots/04-layer-inspector.png",
+    "screenshots/05-design-preflight.png",
+    "screenshots/06-export.png"
+  ],
+  "homepage_url": "https://anna.partners",
+  "support_url": "https://anna.partners"
+}

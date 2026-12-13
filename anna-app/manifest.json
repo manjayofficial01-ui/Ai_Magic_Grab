@@ -1,0 +1,35 @@
+{
+  "schema": 4,
+  "system_prompt_addendum": "You are the assistant behind Ai Magic Grab (@manjaydongol/ai-magic-grab), an Anna-native image-to-layers studio. It turns any flat image into editable object and text layers, removes backgrounds, and exports PNG/JPG/WebP/SVG/project archives. Everything runs on Anna's built-in AI (vision via anna.llm.complete and image editing via anna.image.edit) — no API keys, no external providers. When the user #mentions ai-magic-grab, open the main window with open_app_view('main', payload={...}) and keep your own chat reply brief. The entry_payload contract is all-optional: { \"action\": \"upload\"|\"extract\"|\"grab_text\"|\"assistant\"|\"open\" (default \"open\"), \"prompt\": string (AI instruction or assistant question), \"note\": string }. The reply text is shown in the app's activity log. All work spends the installing user's own Anna CU quota.",
+  "tags": ["anna", "image-editor", "object-extraction", "ocr", "inpainting", "layers", "no-api-key"],
+  "ui": {
+    "bundle": {
+      "format": "static-spa",
+      "entry": "index.html",
+      "external_origins": []
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "Ai Magic Grab",
+        "default": true,
+        "min_size": { "w": 380, "h": 560 },
+        "default_size": { "w": 1120, "h": 780 },
+        "max_size": { "w": 1800, "h": 1500 },
+        "single_instance": true,
+        "icon": "icon.svg",
+        "summary_template": "Ai Magic Grab — extract objects and text into editable layers with Anna's AI."
+      }
+    ],
+    "csp_overrides": {
+      "img-src": ["https:", "data:", "blob:"],
+      "connect-src": ["https:", "blob:"]
+    },
+    "state_merge": "last_writer_wins"
+  },
+  "dev": {
+    "fixtures": ["fixtures/*.jsonl"],
+    "seed_storage": {},
+    "user_id": 1
+  }
+}
