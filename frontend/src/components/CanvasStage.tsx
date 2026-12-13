@@ -48,6 +48,12 @@ function additiveFromEvent(evt: unknown): CanvasSelectModifiers {
   return { additive: Boolean(mod && (mod.shiftKey || mod.ctrlKey || mod.metaKey)) };
 }
 
+/** Ctrl / Cmd held while transforming a text frame scales its type with the box. */
+function ctrlHeldFromEvent(evt: unknown): boolean {
+  const mod = evt as Partial<MouseEvent> | null | undefined;
+  return Boolean(mod && (mod.ctrlKey || mod.metaKey));
+}
+
 interface CanvasStageProps {
   project: ProjectDocument;
   selectedLayerId: string | null;
@@ -549,6 +555,9 @@ export function CanvasStage({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
+  // Sticky for the whole transform gesture: Ctrl can be pressed at any point
+  // between mousedown on an anchor and mouseup, not only at one instant.
+  const scaleTypeOnTransformRef = useRef(false);
   const nodeMapRef = useRef<Map<string, Konva.Node>>(new Map());
   const warpDragRef = useRef<{
     id: string;
@@ -1621,26 +1630,49 @@ export function CanvasStage({
                         node.y(outcome.y);
                         onUpdateText(txt.id, { x: outcome.x, y: outcome.y }, true);
                       }}
+                      onTransformStart={(e) => {
+                        scaleTypeOnTransformRef.current = ctrlHeldFromEvent(e.evt);
+                      }}
+                      onTransform={(e) => {
+                        // Ctrl may be pressed after the drag started.
+                        if (ctrlHeldFromEvent(e.evt)) scaleTypeOnTransformRef.current = true;
+                      }}
                       onTransformEnd={(e) => {
                         const node = e.target;
                         const sx = node.scaleX();
                         const sy = node.scaleY();
+                        // Do not clear the flag here: a multi-selection transform
+                        // fires transformend once per node, and every text layer
+                        // in the selection must see the same Ctrl state. The next
+                        // transformstart resets it.
+                        const scaleType =
+                          scaleTypeOnTransformRef.current || ctrlHeldFromEvent(e.evt);
                         node.scaleX(1);
                         node.scaleY(1);
-                        onUpdateText(
-                          txt.id,
-                          {
-                            x: node.x(),
-                            y: node.y(),
-                            // A frame resize changes the box, never the glyphs:
-                            // scaling fontSize here made the live preview look
-                            // stretched whenever the frame grew or shrank.
-                            width: Math.max(24, node.width() * sx),
-                            height: Math.max(24, txt.height * sy),
-                            rotation: node.rotation(),
-                          },
-                          true
-                        );
+                        const patch: Partial<TextLayer> = {
+                          x: node.x(),
+                          y: node.y(),
+                          // By default a frame resize changes the box, never the
+                          // glyphs: scaling fontSize made the live preview look
+                          // stretched whenever the frame grew or shrank.
+                          width: Math.max(24, node.width() * sx),
+                          height: Math.max(24, txt.height * sy),
+                          rotation: node.rotation(),
+                        };
+                        if (scaleType) {
+                          // Geometric mean of the two axes = the frame's overall
+                          // size change; corner handles (Konva keepRatio) scale
+                          // both equally, side handles scale just one axis.
+                          const factor = Math.sqrt(Math.abs(sx * sy));
+                          const fontSize = Math.min(300, Math.max(6, txt.fontSize * factor));
+                          const applied = fontSize / (txt.fontSize || 24);
+                          // Letter spacing is in pixels, so it travels with the
+                          // type; lineHeight is a ratio and stays untouched.
+                          patch.fontSize = Math.round(fontSize * 100) / 100;
+                          patch.letterSpacing =
+                            Math.round(txt.letterSpacing * applied * 100) / 100;
+                        }
+                        onUpdateText(txt.id, patch, true);
                       }}
                     />
                   );

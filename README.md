@@ -5,7 +5,7 @@
 **AI Object & Text Layer Studio — turn any flat image into editable layers.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.8.3-blue.svg)](frontend/package.json)
+[![Version](https://img.shields.io/badge/version-1.8.4-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
 [![WebApp live](https://img.shields.io/badge/WebApp-live%20demo-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
@@ -28,7 +28,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 
 ## Anna App (latest version)
 
-The **newest application version** is the Anna-native edition in [`anna-app/`](anna-app/) — not the older desktop 1.8.3 build or the earlier browser-only WebApp. It is a schema-4 Anna App that uses **Anna's built-in AI for every AI task** (`anna.llm.complete` for vision/OCR/assistant, `anna.image.edit` for background reconstruction, eraser, recolour and surface text). No API keys, no OpenAI-compatible providers, no local model downloads.
+The **newest application version** is the Anna-native edition in [`anna-app/`](anna-app/) — a separate platform edition from the desktop installer (`electron/`) and the earlier browser-only WebApp prototype. It is a schema-4 Anna App that uses **Anna's built-in AI for every AI task** (`anna.llm.complete` for vision/OCR/assistant, `anna.image.edit` for background reconstruction, eraser, recolour and surface text). No API keys, no OpenAI-compatible providers, no local model downloads.
 
 - **Anna App Store:** `@manjaydongol/ai-magic-grab` (app id `1216`, currently `pending_review`) at <https://anna.partners>
 - **Source:** [`anna-app/`](anna-app/) · <https://github.com/manjayofficial01-ui/Ai_Magic_Grab/tree/main/anna-app>
@@ -227,7 +227,7 @@ Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schem
 
 ### Option A — Windows desktop installer (easiest)
 
-1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.8.3/` if building locally).
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.8.4/` if building locally).
 2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
 3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
 4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
@@ -492,6 +492,10 @@ These are the shared viewport-only captures — the interface is identical in bo
 ---
 
 ## Release history
+
+### 1.8.4 — Ctrl-scaled text frames
+- Hold **Ctrl / Cmd** while dragging a text-box handle: font size (and pixel letter spacing) scale with the frame. Without the modifier, resizing still changes only the box.
+- Works in the desktop installer and the web version — both load the same `frontend/out` export. Discoverable from **Help & Shortcuts** and the font-size control hint.
 
 ### 2026-12-14 — Web import / drop fix and backend diagnostics
 - "Import image" and drag & drop now work on the hosted web version without a backend, by building the backend-equivalent project document in the browser.

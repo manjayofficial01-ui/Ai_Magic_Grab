@@ -39,6 +39,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
     { action: "Hold Space for Hand Tool", keys: "Spacebar" },
     { action: "Show / Hide Rulers", keys: "Ctrl+R / Cmd+R" },
     { action: "Nudge Selected Layer (Select mode)", keys: "Arrow keys (Shift = 10 px)" },
+    { action: "Scale text with its frame — font size follows the resize", keys: "Hold Ctrl / Cmd while dragging a text-box handle" },
     { action: "Deselect and Return to Select Tool", keys: "Escape" },
     { action: "Delete Selected Layer", keys: "Delete / Backspace" },
     { action: "Help & Shortcuts", keys: "?" },

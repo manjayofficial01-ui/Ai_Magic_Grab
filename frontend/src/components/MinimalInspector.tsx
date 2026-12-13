@@ -912,6 +912,9 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     <Plus className="h-3.5 w-3.5" />
                   </IconToggle>
                 </div>
+                <p className="mt-1 text-[10px] leading-4 text-[var(--text-muted)]">
+                  Hold Ctrl / Cmd while dragging a text-box handle to scale the type with the frame.
+                </p>
               </Field>
               <div className="flex items-end gap-2">
                 <div className="flex-1">
