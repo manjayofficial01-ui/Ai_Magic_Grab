@@ -52,6 +52,10 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # Chrome Private Network Access: GitHub Pages (public) -> local backend
+        # (loopback) requires the preflight to opt in. Electron's local origin
+        # never triggers this check.
+        allow_private_network=True,
     )
     app.include_router(router)
     return app

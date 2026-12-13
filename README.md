@@ -457,7 +457,9 @@ OFFLINE_ENGINE=true python run_server.py --host 127.0.0.1 --port 8000
 # or: docker compose up
 ```
 
-Then open the live link. It defaults to `http://127.0.0.1:8000`; use `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")` for a different host. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`.
+Then open the live link. It defaults to `http://127.0.0.1:8000`; use `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")` for a different host. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`, and its CORS middleware enables Chrome Private Network Access preflights.
+
+**Browser security note:** current Chromium blocks a public HTTPS page from fetching a plain-HTTP loopback backend unless the Private Network Access checks are satisfied end-to-end. For guaranteed full functionality, serve `frontend/out` from a local static server alongside the backend, or point `?api=` at an HTTPS backend. The GitHub Pages deployment is the identical UI; it becomes fully operational as soon as the backend is reachable under the browser's network rules.
 
 [`webapp/`](webapp/) is retained only as a **legacy prototype** and is not the web version.
 
