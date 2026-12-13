@@ -14,6 +14,7 @@ import {
   type AIProviderSettings,
   type SmartContext,
 } from "@/lib/ai";
+import { getBackendConfig } from "@/lib/api";
 
 interface AiAssistantDialogProps {
   projectId: string;
@@ -58,6 +59,12 @@ export function AiAssistantDialog({ projectId, selectedLayerIds, onClose }: AiAs
   }, [onClose]);
 
   useEffect(() => {
+    if (!getBackendConfig().enabled) {
+      setError(
+        "Browser-local mode: AI tools need the FastAPI backend. Set a backend URL in Preferences → Backend AI Providers, or use the desktop app."
+      );
+      return;
+    }
     let cancelled = false;
     Promise.all([listAIProviders(), getAISettings()])
       .then(([providerData, settingsData]) => {

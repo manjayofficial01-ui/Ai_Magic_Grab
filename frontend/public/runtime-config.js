@@ -15,6 +15,7 @@
   window.layercraftConfig = {
     apiBaseUrl: apiBaseUrl,
     isElectron: false,
+    backendConfigured: !!(override || saved),
     useBackend: !!(override || saved) || localPage,
   };
 })();

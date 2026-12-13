@@ -462,7 +462,9 @@ When a backend *is* reachable, the editor uses it first, exactly as Electron doe
 | GitHub Pages, `?api=` or saved `amg.apiBaseUrl` set | That backend if healthy, browser-local otherwise |
 | GitHub Pages, default config | Browser-local (no blocked loopback request is attempted) |
 
-To enable the AI tools (extract object, grab text, inpaint, OCR, font matching) in the browser, point the page at an HTTPS backend: `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")`, then reload. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`, and its CORS middleware enables Chrome Private Network Access preflights.
+To enable the AI tools (extract object, grab text, inpaint, OCR, font matching) in the browser, open **Preferences → Backend AI Providers (configured in .env)**, enter the backend URL and click **Connect**. It probes `/api/health`, saves the URL to `localStorage["amg.apiBaseUrl"]` and activates the backend for the running session. Equivalent manual options: `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")` followed by a reload. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`, and its CORS middleware enables Chrome Private Network Access preflights.
+
+With no backend, the diagnostics panel explains **browser-local mode** instead of showing a raw `Failed to fetch`, and the AI Assistant says which setting is missing. `App: v<version> · build <build>` stays visible in both states for bug reports.
 
 **Browser security note:** Chromium blocks a public HTTPS page from fetching a plain-HTTP loopback backend (Private Network Access / `loopback` address space). The web build no longer depends on that path for opening images; it only matters if you want the AI actions to reach a local backend, in which case serve `frontend/out` from a local static server alongside the backend.
 
@@ -491,9 +493,10 @@ These are the shared viewport-only captures — the interface is identical in bo
 
 ## Release history
 
-### 2026-12-14 — Web import / drop fix
+### 2026-12-14 — Web import / drop fix and backend diagnostics
 - "Import image" and drag & drop now work on the hosted web version without a backend, by building the backend-equivalent project document in the browser.
 - Runtime config skips the blocked public-HTTPS → loopback probe; `?api=` still switches AI tools to a reachable backend.
+- Preferences diagnostics no longer shows a bare `Failed to fetch`: browser-local mode is explained, and a **Backend API URL → Connect** control probes and activates a backend in-session. The AI Assistant gives the same guidance instead of a network error.
 
 ### 2026-12-13 — New Anna App and WebApp editions
 - **Anna App 1.0.0** is the latest application version: Anna-native AI, schema-4 bundle, app-scoped storage and six listing screenshots.

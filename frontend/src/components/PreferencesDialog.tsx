@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, RotateCcw, Server, Settings, Upload, X } from "lucide-react";
-import { fetchHealth, type HealthReport } from "@/lib/api";
+import {
+  configureBackend,
+  fetchHealth,
+  getBackendConfig,
+  probeBackendUrl,
+  type HealthReport,
+} from "@/lib/api";
 import { INPAINT_ENGINES } from "@/lib/inpaintEngines";
 import { trapDialogFocus } from "@/lib/dialogFocus";
 import { APP_VERSION, APP_BUILD } from "@/lib/version";
@@ -54,6 +60,14 @@ export function PreferencesDialog({
 }: PreferencesDialogProps) {
   const [health, setHealth] = useState<HealthReport | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
+  const [backendConfig, setBackendConfig] = useState(() => getBackendConfig());
+  const [backendUrl, setBackendUrl] = useState(() => {
+    const config = getBackendConfig();
+    return config.backendConfigured || config.isElectron ? config.apiBaseUrl : "";
+  });
+  const [connectBusy, setConnectBusy] = useState(false);
+  const [connectMessage, setConnectMessage] = useState<string | null>(null);
+  const [connectOk, setConnectOk] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -74,10 +88,52 @@ export function PreferencesDialog({
   }, [onClose]);
 
   useEffect(() => {
+    const config = getBackendConfig();
+    setBackendConfig(config);
+    setBackendUrl(config.backendConfigured || config.isElectron ? config.apiBaseUrl : "");
+    // In browser-local mode there is no backend to probe; show the explanatory
+    // panel instead of a raw "Failed to fetch" error.
+    if (!config.enabled) return;
     fetchHealth()
-      .then(setHealth)
-      .catch((err) => setHealthError(err instanceof Error ? err.message : "Backend unreachable"));
+      .then((report) => {
+        setHealth(report);
+        setHealthError(null);
+        setBackendConfig((prev) => ({ ...prev, localMode: false }));
+      })
+      .catch((err) =>
+        setHealthError(err instanceof Error ? err.message : "Backend unreachable")
+      );
   }, []);
+
+  const handleConnectBackend = async () => {
+    const url = backendUrl.trim().replace(/\/$/, "");
+    setConnectMessage(null);
+    if (!/^https?:\/\//i.test(url)) {
+      setConnectOk(false);
+      setConnectMessage("Enter a full http:// or https:// backend URL.");
+      return;
+    }
+    setConnectBusy(true);
+    try {
+      const report = await probeBackendUrl(url);
+      configureBackend(url);
+      setHealth(report);
+      setHealthError(null);
+      setBackendConfig(getBackendConfig());
+      setConnectOk(true);
+      setConnectMessage(
+        `Connected to backend ${report.version || ""}. AI tools are now available in this session.`
+      );
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "unknown error";
+      setConnectOk(false);
+      setConnectMessage(
+        `Could not reach ${url} (${reason}). The backend must allow this page's origin; from GitHub Pages an HTTPS URL is required because browsers block plain-HTTP loopback calls.`
+      );
+    } finally {
+      setConnectBusy(false);
+    }
+  };
 
   const updateShortcut = (tool: ToolMode, value: string) => {
     const cleaned = value.trim().slice(-1).toLowerCase();
@@ -326,9 +382,7 @@ export function PreferencesDialog({
               <Server className="h-3.5 w-3.5 text-[var(--accent-text)]" />
               Backend AI Providers (configured in .env)
             </div>
-            {healthError ? (
-              <p className="text-[var(--danger)]">{healthError}</p>
-            ) : health ? (
+            {health ? (
               <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-mono text-[11px] sm:grid-cols-3">
                 <div>Engine: {health.segmentationEngine || health.sam2Provider}</div>
                 <div>SAM 2: {health.sam2Provider}</div>
@@ -341,9 +395,69 @@ export function PreferencesDialog({
                 <div>Storage: {health.storageBackend}</div>
                 <div>Backend: {health.version || "unknown"}</div>
               </div>
+            ) : backendConfig.localMode ? (
+              <div className="rounded-lg border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3 text-[11px] leading-5 text-[var(--text-secondary)]">
+                <p className="font-semibold text-[var(--text-primary)]">Browser-local mode — no backend connected.</p>
+                <p className="mt-1">
+                  Image import, drag &amp; drop, drawing tools, layers, style editing, exports and
+                  autosave all work offline. AI tools (extract object, grab text, inpaint, OCR and
+                  font matching) need the FastAPI backend. This is expected on the hosted web
+                  version — the browser blocks calls from a public HTTPS page to a local HTTP
+                  backend.
+                </p>
+              </div>
+            ) : healthError ? (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[11px] leading-5">
+                <p className="text-[var(--danger)]">
+                  Backend unreachable at {backendConfig.apiBaseUrl} — {healthError}
+                </p>
+                <p className="mt-1 text-[var(--text-muted)]">
+                  Local editing and exports still work. Start the backend or point the app at a
+                  reachable HTTPS host below to enable AI tools.
+                </p>
+              </div>
             ) : (
               <p className="text-[var(--text-muted)]">Checking backend health...</p>
             )}
+
+            {!health ? (
+              <div className="space-y-1.5">
+                <label htmlFor="backend-url" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  Backend API URL
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    id="backend-url"
+                    value={backendUrl}
+                    onChange={(event) => setBackendUrl(event.target.value)}
+                    placeholder="https://your-backend.example"
+                    spellCheck={false}
+                    className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                  />
+                  <button
+                    type="button"
+                    disabled={connectBusy}
+                    onClick={() => void handleConnectBackend()}
+                    className="inline-flex min-h-7 items-center rounded-md border border-[var(--accent-border)] bg-[var(--bg-panel)] px-2.5 text-[11px] font-semibold text-[var(--accent-text)] hover:border-[var(--accent)] disabled:opacity-50"
+                  >
+                    {connectBusy ? "Connecting…" : "Connect"}
+                  </button>
+                </div>
+                <p className="text-[11px] leading-4 text-[var(--text-muted)]">
+                  Saved to <span className="font-mono">localStorage["amg.apiBaseUrl"]</span> and used on the next
+                  load; <span className="font-mono">?api=</span> overrides it.
+                </p>
+              </div>
+            ) : null}
+            {connectMessage ? (
+              <p role="status" className={`text-[11px] leading-4 ${connectOk ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>
+                {connectMessage}
+              </p>
+            ) : null}
+
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+              Backend URL: {backendConfig.apiBaseUrl} · {backendConfig.isElectron ? "Electron" : "Web"}
+            </p>
             <p className="font-mono text-[11px] text-[var(--text-muted)]">
               App: v{APP_VERSION} · build {APP_BUILD}
             </p>

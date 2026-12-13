@@ -19,6 +19,7 @@ declare global {
       apiBaseUrl?: string;
       isElectron?: boolean;
       useBackend?: boolean;
+      backendConfigured?: boolean;
     };
   }
 }
@@ -46,7 +47,16 @@ export interface HealthReport {
   storageBackend?: string;
 }
 
+export class BackendUnavailableError extends Error {
+  constructor() {
+    super("Browser-local mode: no backend connected.");
+    this.name = "BackendUnavailableError";
+  }
+}
+
 export async function fetchHealth(): Promise<HealthReport> {
+  // Avoid a doomed request (and its console error) on the hosted web build.
+  if (!backendEnabled()) throw new BackendUnavailableError();
   const resp = await fetch(`${getApiBaseUrl()}/api/health`, { cache: "no-store" });
   return handleResponse<HealthReport>(resp);
 }
@@ -123,6 +133,60 @@ function backendEnabled(): boolean {
   // Older preloads do not carry the flag; they are Electron builds with a
   // backend, so default to true for them.
   return window.layercraftConfig?.useBackend !== false;
+}
+
+export interface BackendConfig {
+  enabled: boolean;
+  apiBaseUrl: string;
+  isElectron: boolean;
+  localMode: boolean;
+  backendConfigured: boolean;
+}
+
+/** What the runtime config decided, for status UI. */
+export function getBackendConfig(): BackendConfig {
+  const enabled = backendEnabled();
+  return {
+    enabled,
+    apiBaseUrl: getApiBaseUrl(),
+    isElectron: typeof window !== "undefined" && window.layercraftConfig?.isElectron === true,
+    localMode: !enabled || isLocalBackendMode(),
+    backendConfigured:
+      typeof window !== "undefined" && window.layercraftConfig?.backendConfigured === true,
+  };
+}
+
+/** Probe a user-supplied backend URL (used by the Preferences connection panel). */
+export async function probeBackendUrl(apiBaseUrl: string): Promise<HealthReport> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 6000);
+  try {
+    const resp = await fetch(`${apiBaseUrl.replace(/\/$/, "")}/api/health`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return (await resp.json()) as HealthReport;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** Adopt a backend for the running session and clear cached "unavailable" state. */
+export function configureBackend(apiBaseUrl: string): void {
+  window.layercraftConfig = {
+    ...(window.layercraftConfig ?? {}),
+    apiBaseUrl,
+    useBackend: true,
+    backendConfigured: true,
+  };
+  try {
+    window.localStorage.setItem("amg.apiBaseUrl", apiBaseUrl);
+  } catch {
+    // Private browsing: the session still works, just not across reloads.
+  }
+  backendAvailable = true;
+  backendProbe = Promise.resolve(true);
 }
 
 async function probeBackend(): Promise<boolean> {
