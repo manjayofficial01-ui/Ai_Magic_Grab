@@ -10,12 +10,15 @@ import type {
   ProjectDocument,
 } from "@/types/project";
 import type { InpaintEngineMap } from "@/lib/inpaintEngines";
+import { createLocalProjectFromFile } from "@/lib/localProject";
 
 declare global {
   interface Window {
     __LAYERCRAFT_API_URL__?: string;
     layercraftConfig?: {
       apiBaseUrl?: string;
+      isElectron?: boolean;
+      useBackend?: boolean;
     };
   }
 }
@@ -93,17 +96,93 @@ export function validateImageFileClient(file: File): string | null {
   return null;
 }
 
+/*
+ * Backend reachability for the web build.
+ *
+ * GitHub Pages is a public HTTPS origin; Chromium's Private Network Access
+ * refuses its requests to a plain-HTTP loopback backend. A single short probe
+ * tells us whether uploads should go to the backend (Electron, or a configured
+ * remote API) or be created locally in the browser. The result is cached for
+ * the session; a failed upload later can still flip it back to local mode.
+ */
+let backendAvailable: boolean | null = null;
+let backendProbe: Promise<boolean> | null = null;
+
+/** True once we have positively determined the backend cannot be reached. */
+export function isLocalBackendMode(): boolean {
+  return backendAvailable === false;
+}
+
+function markBackendUnavailable(): void {
+  backendAvailable = false;
+  backendProbe = Promise.resolve(false);
+}
+
+function backendEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  // Older preloads do not carry the flag; they are Electron builds with a
+  // backend, so default to true for them.
+  return window.layercraftConfig?.useBackend !== false;
+}
+
+async function probeBackend(): Promise<boolean> {
+  if (backendAvailable !== null) return backendAvailable;
+  if (!backendEnabled()) {
+    backendAvailable = false;
+    backendProbe = Promise.resolve(false);
+    return false;
+  }
+  if (!backendProbe) {
+    backendProbe = (async () => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 2500);
+      try {
+        const resp = await fetch(`${getApiBaseUrl()}/api/health`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        backendAvailable = resp.ok;
+      } catch {
+        // Network error, CORS rejection, or PNA/loopback denial.
+        backendAvailable = false;
+      } finally {
+        window.clearTimeout(timer);
+      }
+      return backendAvailable;
+    })();
+  }
+  return backendProbe;
+}
+
+/**
+ * Open an image as a new document. Uses the backend when it is reachable
+ * (identical to Electron) and falls back to a browser-native document when it
+ * is not, so "Import image" and drag/drop work in the hosted web version too.
+ */
 export async function uploadProjectImage(file: File): Promise<ProjectDocument> {
   const err = validateImageFileClient(file);
   if (err) throw new Error(err);
 
+  if (!(await probeBackend())) return createLocalProjectFromFile(file);
+
   const formData = new FormData();
   formData.append("file", file);
 
-  const resp = await fetch(`${getApiBaseUrl()}/api/projects/upload`, {
-    method: "POST",
-    body: formData,
-  });
+  let resp: Response;
+  try {
+    resp = await fetch(`${getApiBaseUrl()}/api/projects/upload`, {
+      method: "POST",
+      body: formData,
+    });
+  } catch (error) {
+    // A CORS/PNA rejection or a backend that disappeared shows up as a fetch
+    // TypeError before there is any HTTP response to report.
+    if (error instanceof TypeError) {
+      markBackendUnavailable();
+      return createLocalProjectFromFile(file);
+    }
+    throw error;
+  }
   return handleResponse<ProjectDocument>(resp);
 }
 

@@ -449,17 +449,22 @@ The web version is no longer a separate, rewritten application. GitHub Pages ser
 
 `frontend/next.config.ts` uses `assetPrefix: "./"` so the export works both at the Electron server root and under the GitHub Pages `/Ai_Magic_Grab/` subpath. `frontend/public/runtime-config.js` supplies `window.layercraftConfig.apiBaseUrl` in the browser; Electron's `preload.js` supplies the same value in the desktop app, so the editor code itself is unchanged.
 
-The editor still uses the FastAPI backend, exactly as Electron does. Start it locally (or expose it through your own host):
+### Importing and dropping images
 
-```bash
-cd backend
-OFFLINE_ENGINE=true python run_server.py --host 127.0.0.1 --port 8000
-# or: docker compose up
-```
+**Import image and drag & drop work out of the box on the live link, with no setup.** `frontend/src/lib/localProject.ts` builds the exact same `ProjectDocument` that `POST /api/projects/upload` returns, using the browser's own image decoder: the file is normalised to PNG, capped at the backend's 4096 px limit, and stored as a data URL. The canvas, drawing tools, layers, style editing, exports and IndexedDB autosave therefore all work with zero backend.
 
-Then open the live link. It defaults to `http://127.0.0.1:8000`; use `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")` for a different host. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`, and its CORS middleware enables Chrome Private Network Access preflights.
+When a backend *is* reachable, the editor uses it first, exactly as Electron does — nothing changes for the desktop app or for `npm run dev`:
 
-**Browser security note:** current Chromium blocks a public HTTPS page from fetching a plain-HTTP loopback backend unless the Private Network Access checks are satisfied end-to-end. For guaranteed full functionality, serve `frontend/out` from a local static server alongside the backend, or point `?api=` at an HTTPS backend. The GitHub Pages deployment is the identical UI; it becomes fully operational as soon as the backend is reachable under the browser's network rules.
+| Environment | Upload path |
+| --- | --- |
+| Electron (`preload.js` → `useBackend: true`) | FastAPI `/api/projects/upload` |
+| Local static export / dev server on `localhost` | FastAPI if healthy, browser-local otherwise |
+| GitHub Pages, `?api=` or saved `amg.apiBaseUrl` set | That backend if healthy, browser-local otherwise |
+| GitHub Pages, default config | Browser-local (no blocked loopback request is attempted) |
+
+To enable the AI tools (extract object, grab text, inpaint, OCR, font matching) in the browser, point the page at an HTTPS backend: `?api=https://your-backend.example` or `localStorage.setItem("amg.apiBaseUrl", "https://your-backend.example")`, then reload. The backend's default CORS origins include `https://manjayofficial01-ui.github.io`, and its CORS middleware enables Chrome Private Network Access preflights.
+
+**Browser security note:** Chromium blocks a public HTTPS page from fetching a plain-HTTP loopback backend (Private Network Access / `loopback` address space). The web build no longer depends on that path for opening images; it only matters if you want the AI actions to reach a local backend, in which case serve `frontend/out` from a local static server alongside the backend.
 
 [`webapp/`](webapp/) is retained only as a **legacy prototype** and is not the web version.
 
@@ -485,6 +490,10 @@ These are the shared viewport-only captures — the interface is identical in bo
 ---
 
 ## Release history
+
+### 2026-12-14 — Web import / drop fix
+- "Import image" and drag & drop now work on the hosted web version without a backend, by building the backend-equivalent project document in the browser.
+- Runtime config skips the blocked public-HTTPS → loopback probe; `?api=` still switches AI tools to a reachable backend.
 
 ### 2026-12-13 — New Anna App and WebApp editions
 - **Anna App 1.0.0** is the latest application version: Anna-native AI, schema-4 bundle, app-scoped storage and six listing screenshots.

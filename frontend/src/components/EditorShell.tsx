@@ -49,6 +49,7 @@ import {
   startReInpaint,
   startTextSelect,
   uploadProjectImage,
+  isLocalBackendMode,
   validateImageFileClient,
   type DetectedPreviewBox,
   type SelectionPreviewResult,
@@ -616,7 +617,12 @@ export function EditorShell() {
       setSelectedLayerId(null);
       setZoom(1);
       setPan({ x: 0, y: 0 });
-      setToast({ kind: "success", message: "Image ready. Choose a tool or run an AI action." });
+      setToast({
+        kind: "success",
+        message: isLocalBackendMode()
+          ? "Image opened locally. Drawing, layers and exports are ready; AI tools need a backend connection."
+          : "Image ready. Choose a tool or run an AI action.",
+      });
     } catch (error) {
       setToast({
         kind: "error",
