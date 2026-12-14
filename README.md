@@ -520,6 +520,7 @@ These are the shared viewport-only captures — the interface is identical in bo
 - **Extraction history** records typed AI steps (tool, params, masks as stored assets, result IDs and minimal removed-layer data). The Layers panel opens a timeline to restore a step baseline or replay with edited parameters.
 - Web AI bridge contract is published at `GET /api/bridge/manifest`, documented in Preferences and above. Batch dialog adds a no-account cutout migration path.
 - The Windows installer in [`electron/dist-v1.8.4/`](electron/dist-v1.8.4/) was rebuilt from the updated frontend and backend bundles.
+- Released in commit `fe2ccdf`; GitHub Pages run `49274098456` deployed successfully, and the live bundle was verified to contain the new history, bridge and cutout-migration UI.
 
 ### 2026-12-14 — Web import / drop fix and backend diagnostics
 - "Import image" and drag & drop now work on the hosted web version without a backend, by building the backend-equivalent project document in the browser.
