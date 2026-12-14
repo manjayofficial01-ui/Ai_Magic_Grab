@@ -1,7 +1,9 @@
 import type {
   BatchStatusResponse,
   BoxPrompt,
+  BridgeManifestResponse,
   DepthPreview,
+  ExtractionStep,
   Hotspot,
   InpaintMode,
   JobStatusResponse,
@@ -59,6 +61,13 @@ export async function fetchHealth(): Promise<HealthReport> {
   if (!backendEnabled()) throw new BackendUnavailableError();
   const resp = await fetch(`${getApiBaseUrl()}/api/health`, { cache: "no-store" });
   return handleResponse<HealthReport>(resp);
+}
+
+/** Machine-readable contract for hosted web AI bridges (audit U3). */
+export async function fetchBridgeManifest(): Promise<BridgeManifestResponse> {
+  if (!backendEnabled()) throw new BackendUnavailableError();
+  const resp = await fetch(`${getApiBaseUrl()}/api/bridge/manifest`, { cache: "no-store" });
+  return handleResponse<BridgeManifestResponse>(resp);
 }
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -598,6 +607,9 @@ export async function pollJobUntilDone(
     }
 
     const resp = await fetch(`${getApiBaseUrl()}/api/jobs/${jobId}`, { cache: "no-store" });
+    if (resp.status === 410) {
+      throw new Error("That job expired or the backend restarted. Your project is saved — run the action again.");
+    }
     const status = await handleResponse<JobStatusResponse>(resp);
     onProgress(status);
 
@@ -611,5 +623,67 @@ export async function pollJobUntilDone(
     }
     if (shouldStop?.()) throw new JobCancelledError();
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+}
+
+export interface StepParamEdits {
+  autoInpaint?: boolean;
+  dilationRadius?: number;
+  inpaintMode?: InpaintMode;
+  maxObjects?: number;
+  prompt?: string;
+  replacement?: "white" | "transparent";
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read the saved step mask."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Re-run a recorded AI step. Callers restore the step baseline first. */
+export async function rerunExtractionStep(
+  projectId: string,
+  step: ExtractionStep,
+  edits: StepParamEdits = {}
+): Promise<JobStatusResponse> {
+  const supplied = Object.fromEntries(
+    Object.entries(edits).filter(([, value]) => value !== undefined)
+  ) as Record<string, unknown>;
+  const params: Record<string, unknown> = { ...step.params, ...supplied };
+
+  const maskRef = params.maskRef;
+  if (typeof maskRef === "string" && maskRef) {
+    const url = maskRef.startsWith("http")
+      ? maskRef
+      : `${getApiBaseUrl()}${maskRef.startsWith("/") ? "" : "/"}${maskRef}`;
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error("The saved mask for this step is no longer available.");
+    params.maskPng = await blobToDataUrl(await response.blob());
+  }
+  delete params.maskRef;
+  delete params.maskAttached;
+
+  switch (step.tool) {
+    case "grab_object":
+    case "erase_object":
+      return startGrabObject(projectId, params as Parameters<typeof startGrabObject>[1]);
+    case "grab_text":
+      return startGrabText(projectId, params as Parameters<typeof startGrabText>[1]);
+    case "text_select":
+      return startTextSelect(projectId, params as Parameters<typeof startTextSelect>[1]);
+    case "auto_detect_objects":
+      return startAutoDetectObjects(projectId, params as Parameters<typeof startAutoDetectObjects>[1]);
+    case "remove_background":
+      return startRemoveBackground(projectId, params as Parameters<typeof startRemoveBackground>[1]);
+    case "extract_all":
+      return startExtractAll(projectId, params as Parameters<typeof startExtractAll>[1]);
+    case "re_inpaint":
+      return startReInpaint(projectId, params as Parameters<typeof startReInpaint>[1]);
+    default:
+      throw new Error(`This step type (${step.tool}) cannot be re-run automatically yet.`);
   }
 }

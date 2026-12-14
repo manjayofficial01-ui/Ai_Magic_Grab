@@ -1,3 +1,4 @@
+import { assetToDataUrl, isAssetRef, putAsset, resolveAssetUrl } from "@/lib/assetStore";
 import type { ProjectDocument } from "@/types/project";
 import { getApiBaseUrl } from "@/lib/api";
 
@@ -16,12 +17,15 @@ export interface StoredProjectSummary {
   layerCount: number;
   updatedAt: string;
   thumbnailUrl: string;
+  archived: boolean;
 }
 
 interface StoredProjectRecord {
   id: string;
   updatedAt: string;
   project: ProjectDocument;
+  /** Archived projects are hidden from Recents but never auto-deleted (audit S2). */
+  archived?: boolean;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -42,23 +46,51 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-async function pruneOldProjects(db: IDBDatabase): Promise<void> {
+/**
+ * Keep the Recents list manageable without destroying work. Beyond the limit,
+ * projects are marked archived — recoverable from the manager dialog — and
+ * deletion always requires an explicit user action (audit S2).
+ */
+async function archiveOverflowProjects(db: IDBDatabase, keepActiveId: string): Promise<void> {
   const all = await new Promise<StoredProjectRecord[]>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readonly");
     const req = tx.objectStore(STORE_NAME).getAll();
     req.onsuccess = () => resolve((req.result as StoredProjectRecord[]) ?? []);
     req.onerror = () => reject(req.error ?? new Error("Could not read the project store."));
   });
-  if (all.length <= MAX_RECENT_PROJECTS) return;
-  all.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-  const stale = all.slice(MAX_RECENT_PROJECTS);
+  const active = all.filter((item) => !item.archived && item.id === keepActiveId);
+  const others = all
+    .filter((item) => !item.archived && item.id !== keepActiveId)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const overflow = others.slice(Math.max(0, MAX_RECENT_PROJECTS - active.length));
+  if (overflow.length === 0) return;
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
-    for (const item of stale) store.delete(item.id);
+    for (const item of overflow) store.put({ ...item, archived: true });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error("A project store transaction failed."));
   });
+}
+
+/** Explicit archive/unarchive — never called automatically in the delete direction. */
+export async function setProjectArchived(id: string, archived: boolean): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(id);
+      req.onsuccess = () => {
+        const record = req.result as StoredProjectRecord | undefined;
+        if (record) store.put({ ...record, archived });
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Could not update the project."));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function saveProjectToDb(project: ProjectDocument): Promise<void> {
@@ -75,7 +107,7 @@ export async function saveProjectToDb(project: ProjectDocument): Promise<void> {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("Failed to save project."));
     });
-    await pruneOldProjects(db);
+    await archiveOverflowProjects(db, project.id);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ACTIVE_ID_KEY, project.id);
     }
@@ -116,7 +148,9 @@ export async function deleteProjectFromDb(id: string): Promise<void> {
   }
 }
 
-export async function listRecentProjects(): Promise<StoredProjectSummary[]> {
+export async function listRecentProjects(
+  options: { includeArchived?: boolean } = {}
+): Promise<StoredProjectSummary[]> {
   try {
     const db = await openDatabase();
     try {
@@ -127,15 +161,21 @@ export async function listRecentProjects(): Promise<StoredProjectSummary[]> {
         req.onerror = () => reject(req.error ?? new Error("Could not read the project store."));
       });
       all.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-      return all.map(({ project, updatedAt }) => ({
-        id: project.id,
-        name: project.name,
-        width: project.width,
-        height: project.height,
-        layerCount: project.objects.length + project.texts.length,
-        updatedAt,
-        thumbnailUrl: project.originalImageUrl || project.background.imageUrl,
-      }));
+      const visible = options.includeArchived ? all : all.filter((item) => !item.archived);
+      return await Promise.all(
+        visible.map(async (record) => ({
+          id: record.project.id,
+          name: record.project.name,
+          width: record.project.width,
+          height: record.project.height,
+          layerCount: record.project.objects.length + record.project.texts.length,
+          updatedAt: record.updatedAt,
+          archived: Boolean(record.archived),
+          thumbnailUrl: await resolveAssetUrl(
+            record.project.originalImageUrl || record.project.background.imageUrl
+          ),
+        }))
+      );
     } finally {
       db.close();
     }
@@ -178,13 +218,41 @@ export function clearActiveProjectPointer(): void {
   window.localStorage.removeItem(LEGACY_STORAGE_KEY);
 }
 
-export function exportProjectArchive(project: ProjectDocument): void {
+export async function exportProjectArchive(project: ProjectDocument): Promise<void> {
+  // Archives must be portable: inline `asset://` refs back to data URLs so the
+  // file opens on another machine, while the live document stays compact.
+  const inlined: ProjectDocument = JSON.parse(JSON.stringify(project));
+  const refs = new Set<string>();
+  const collect = (value: string | null | undefined) => {
+    if (isAssetRef(value)) refs.add(value as string);
+  };
+  collect(inlined.originalImageUrl);
+  collect(inlined.background?.imageUrl);
+  collect(inlined.background?.cleanPlateUrl);
+  collect(inlined.background?.combinedMaskUrl);
+  inlined.background?.erasedMaskUrls?.forEach(collect);
+  inlined.objects?.forEach((obj) => { collect(obj.imageUrl); collect(obj.maskUrl); });
+  inlined.texts?.forEach((txt) => collect(txt.maskUrl));
+  const replacements = new Map<string, string>();
+  await Promise.all([...refs].map(async (ref) => replacements.set(ref, await assetToDataUrl(ref))));
+  const swap = (value: string | null | undefined): string | null | undefined =>
+    value && replacements.has(value) ? replacements.get(value)! : value;
+  inlined.originalImageUrl = swap(inlined.originalImageUrl) as string;
+  if (inlined.background) {
+    inlined.background.imageUrl = swap(inlined.background.imageUrl) as string;
+    inlined.background.cleanPlateUrl = swap(inlined.background.cleanPlateUrl) as string | null;
+    inlined.background.combinedMaskUrl = swap(inlined.background.combinedMaskUrl) as string | null;
+    inlined.background.erasedMaskUrls = inlined.background.erasedMaskUrls.map(swap) as string[];
+  }
+  inlined.objects?.forEach((obj) => { obj.imageUrl = swap(obj.imageUrl) as string; obj.maskUrl = swap(obj.maskUrl) as string; });
+  inlined.texts?.forEach((txt) => { txt.maskUrl = swap(txt.maskUrl) as string; });
+
   const payload = JSON.stringify(
     {
       schema: "layercraft-project-archive",
       version: 1,
       exportedAt: new Date().toISOString(),
-      project,
+      project: inlined,
     },
     null,
     2
@@ -224,6 +292,28 @@ export async function parseProjectArchive(file: File): Promise<ProjectDocument> 
     throw new Error("Invalid Ai Magic Grab project archive (.layercraft.json).");
   }
   assertSafeAssetUrls(candidate);
+  // Imported archives carry portable data URLs. Re-ingest them once into the
+  // content-addressed store so the live document stays tiny again.
+  const ingest = async (value: string | null | undefined): Promise<string | null | undefined> => {
+    if (!value || !value.startsWith("data:")) return value;
+    return await putAsset(value);
+  };
+  candidate.originalImageUrl = (await ingest(candidate.originalImageUrl)) as string;
+  if (candidate.background) {
+    candidate.background.imageUrl = (await ingest(candidate.background.imageUrl)) as string;
+    candidate.background.cleanPlateUrl = (await ingest(candidate.background.cleanPlateUrl)) as string | null;
+    candidate.background.combinedMaskUrl = (await ingest(candidate.background.combinedMaskUrl)) as string | null;
+    candidate.background.erasedMaskUrls = await Promise.all(
+      (candidate.background.erasedMaskUrls ?? []).map(async (url) => (await ingest(url)) as string)
+    );
+  }
+  for (const obj of candidate.objects ?? []) {
+    obj.imageUrl = (await ingest(obj.imageUrl)) as string;
+    obj.maskUrl = (await ingest(obj.maskUrl)) as string;
+  }
+  for (const txt of candidate.texts ?? []) {
+    txt.maskUrl = (await ingest(txt.maskUrl)) as string;
+  }
   return candidate;
 }
 
@@ -254,6 +344,7 @@ function isAllowedAssetUrl(value: unknown): boolean {
   if (value === undefined || value === null || value === "") return true;
   if (typeof value !== "string") return false;
   if (value.startsWith("data:") || value.startsWith("blob:")) return true;
+  if (isAssetRef(value)) return true;
   let parsed: URL;
   try {
     parsed = new URL(value);

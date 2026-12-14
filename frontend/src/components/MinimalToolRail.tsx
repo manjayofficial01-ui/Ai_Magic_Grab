@@ -210,7 +210,7 @@ function GroupTool({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-pressed={activeId !== ""}
-        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-35 ${
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:h-11 max-sm:w-11 transition-colors disabled:opacity-35 ${
           activeId
             ? "bg-[var(--accent)] text-white"
             : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -246,7 +246,7 @@ function GroupTool({
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <MemberIcon className="h-3.5 w-3.5" />
+                <MemberIcon className="h-4 w-4" />
                 {member.label}
               </button>
             );
@@ -289,7 +289,7 @@ export function MinimalToolRail({
         title={item.label}
         aria-label={item.label}
         aria-pressed={active}
-        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-35 ${
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:h-11 max-sm:w-11 transition-colors disabled:opacity-35 ${
           active
             ? "bg-[var(--accent)] text-white"
             : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -330,7 +330,7 @@ export function MinimalToolRail({
             onClick={() => fileInputRef.current?.click()}
             title={item.label}
             aria-label={item.label}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <ImagePlus className="h-4 w-4" />
           </button>
@@ -343,7 +343,7 @@ export function MinimalToolRail({
             title={item.label}
             aria-label={item.label}
             aria-pressed={positionActive}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
               positionActive
                 ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"

@@ -73,7 +73,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="flex items-center gap-2">
             <HelpCircle className="h-5 w-5 text-[var(--accent-text)]" />
-            <h2 id="help-title" className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 id="help-title" className="text-base font-bold text-[var(--text-primary)]">
               Shortcuts &amp; Quick Guide
             </h2>
           </div>
@@ -89,7 +89,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+            <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
               <Keyboard className="h-4 w-4 text-[var(--accent-text)]" />
               Keyboard Navigation
             </div>
@@ -97,7 +97,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
               {shortcutList.map((row) => (
                 <div key={row.action} className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-[var(--text-secondary)]">{row.action}</span>
-                  <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                  <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-0.5 font-mono text-xs text-[var(--text-primary)]">
                     {row.keys}
                   </kbd>
                 </div>
@@ -106,7 +106,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
           </div>
 
           <div className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[var(--text-secondary)]">
-            <div className="font-semibold text-[var(--text-primary)]">Workflow Tips</div>
+            <div className="font-medium text-[var(--text-primary)]">Workflow Tips</div>
             <p>• Use Click Grab + Shift-click to include parts, Alt-click to exclude, Enter to extract.</p>
             <p>• Double-click any text layer to edit inline; use Inspector X/Y/W/H for keyboard placement.</p>
             <p>• Projects autosave to IndexedDB; use Export → Save Project Archive (.layercraft.json) for portable backups.</p>
@@ -127,7 +127,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
           <button
             type="button"
             onClick={onClose}
-            className="min-h-8 rounded-md bg-[var(--accent)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+            className="min-h-8 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
           >
             Close
           </button>

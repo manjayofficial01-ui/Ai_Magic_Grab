@@ -14,7 +14,7 @@ const barClass =
   "absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] px-2 py-1.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-e3)]";
 const buttonClass =
   "inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40";
-const microLabel = "text-[11px] text-[var(--text-muted)]";
+const microLabel = "text-xs text-[var(--text-muted)]";
 
 function Stepper({
   label,
@@ -39,7 +39,7 @@ function Stepper({
         onClick={() => onChange(Math.max(min, value - 1))}
         className={buttonClass}
       >
-        <Minus className="h-3.5 w-3.5" />
+        <Minus className="h-4 w-4" />
       </button>
       <span aria-label={`${label} value`} className="w-5 text-center text-xs tabular-nums">
         {value}
@@ -51,7 +51,7 @@ function Stepper({
         onClick={() => onChange(Math.min(max, value + 1))}
         className={buttonClass}
       >
-        <Plus className="h-3.5 w-3.5" />
+        <Plus className="h-4 w-4" />
       </button>
     </span>
   );
@@ -92,7 +92,7 @@ export function FloatingShapeDefaults({
       className={floatingBarClass(bar.pos, barClass)}
     >
       <DragHandle {...bar.dragHandleProps} label="Next shape style" />
-      <span className="shrink-0 px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+      <span className="shrink-0 px-1 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
         Next shape
       </span>
       <span className="flex items-center gap-1">

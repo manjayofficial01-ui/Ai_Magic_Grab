@@ -146,8 +146,8 @@ export function McpDialog({ onClose }: McpDialogProps) {
   };
 
   const fieldClass =
-    "w-full min-h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs";
-  const labelClass = "mb-1 block text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]";
+    "w-full min-h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs";
+  const labelClass = "mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4" onMouseDown={onClose}>
@@ -162,7 +162,7 @@ export function McpDialog({ onClose }: McpDialogProps) {
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3">
           <div className="flex items-center gap-2">
             <Plug className="h-5 w-5 text-[var(--accent-text)]" />
-            <h2 id="mcp-title" className="text-sm font-semibold">Model Context Protocol</h2>
+            <h2 id="mcp-title" className="text-sm font-bold">Model Context Protocol</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close MCP settings" className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]">
             <X className="h-4 w-4" />
@@ -172,25 +172,25 @@ export function McpDialog({ onClose }: McpDialogProps) {
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-2">
           <div className="space-y-3 border-b border-[var(--border-subtle)] p-4 md:border-b-0 md:border-r">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Servers ({servers.length})</h3>
+              <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">Servers ({servers.length})</h3>
               <button type="button" onClick={() => void refresh()} aria-label="Refresh MCP servers" className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-2">
               {servers.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-[var(--border-subtle)] p-4 text-center text-[11px] text-[var(--text-muted)]">No MCP servers configured yet.</p>
+                <p className="rounded-lg border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No MCP servers configured yet.</p>
               ) : null}
               {servers.map((server) => (
                 <div key={server.id} className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-semibold">{server.name}</div>
-                    <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+                    <div className="truncate text-xs font-medium">{server.name}</div>
+                    <div className="truncate font-mono text-xs text-[var(--text-muted)]">
                       {server.transport === "http" ? server.url : `${server.command} ${server.args.join(" ")}`}
                     </div>
                   </div>
                   <button type="button" onClick={() => void test(server.id)} disabled={busy} title="Test connection" className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--success)] disabled:opacity-40">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-4 w-4" />
                   </button>
                   <button type="button" onClick={() => setForm({
                     id: server.id,
@@ -202,16 +202,16 @@ export function McpDialog({ onClose }: McpDialogProps) {
                     envJson: JSON.stringify(Object.fromEntries(server.envKeys.map((key) => [key, ""]))),
                     headersJson: JSON.stringify(Object.fromEntries(server.headerKeys.map((key) => [key, ""]))),
                     enabled: server.enabled,
-                  })} title="Edit server" className="text-[11px] text-[var(--accent-text)]">Edit</button>
+                  })} title="Edit server" className="text-xs text-[var(--accent-text)]">Edit</button>
                   <button type="button" onClick={() => void remove(server.id)} aria-label={`Remove ${server.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--danger)]">
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               ))}
             </div>
 
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <h3 className="text-xs font-semibold">{form.id ? "Edit server" : "Add server"}</h3>
+              <h3 className="text-xs font-medium">{form.id ? "Edit server" : "Add server"}</h3>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className={labelClass} htmlFor="mcp-name">Name</label>
@@ -252,14 +252,14 @@ export function McpDialog({ onClose }: McpDialogProps) {
                   </div>
                 </>
               )}
-              <button type="button" onClick={() => void save()} disabled={busy} className="min-h-9 w-full rounded-md bg-[var(--accent)] text-xs font-semibold text-white disabled:opacity-45">
+              <button type="button" onClick={() => void save()} disabled={busy} className="min-h-10 w-full rounded-md bg-[var(--accent)] text-xs font-medium text-white disabled:opacity-45">
                 {form.id ? "Update server" : "Add server"}
               </button>
             </div>
           </div>
 
           <div className="space-y-3 p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Tools ({tools.length})</h3>
+            <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--text-secondary)]">Tools ({tools.length})</h3>
             <div className="max-h-72 space-y-1 overflow-y-auto">
               {tools.map((tool, index) => (
                 <button
@@ -273,7 +273,7 @@ export function McpDialog({ onClose }: McpDialogProps) {
                   className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-left hover:border-[var(--accent-border)]"
                 >
                   <div className="text-xs font-medium">{tool.name}</div>
-                  <div className="text-[10px] text-[var(--text-muted)]">{tool.serverName} · {(tool.description || "").slice(0, 120)}</div>
+                  <div className="text-xs text-[var(--text-muted)]">{tool.serverName} · {(tool.description || "").slice(0, 120)}</div>
                 </button>
               ))}
             </div>
@@ -281,15 +281,15 @@ export function McpDialog({ onClose }: McpDialogProps) {
               <label className={labelClass} htmlFor="mcp-tool-args">Tool arguments (JSON)</label>
               <textarea id="mcp-tool-args" rows={3} value={toolArgs} onChange={(e) => setToolArgs(e.target.value)} className={fieldClass} />
             </div>
-            <div className="flex flex-wrap gap-2 text-[11px] text-[var(--text-muted)]">
-              <button type="button" onClick={() => selectedTool && void runTool(selectedTool)} disabled={busy || !selectedTool} className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-semibold disabled:opacity-45">
+            <div className="flex flex-wrap gap-2 text-xs text-[var(--text-muted)]">
+              <button type="button" onClick={() => selectedTool && void runTool(selectedTool)} disabled={busy || !selectedTool} className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-medium disabled:opacity-45">
                 Call selected tool
               </button>
               <span>Select a tool above, then call it with JSON arguments.</span>
             </div>
-            {toolResult ? <pre className="max-h-52 overflow-auto rounded bg-[var(--bg-canvas)] p-2 text-[10px] whitespace-pre-wrap">{toolResult}</pre> : null}
-            {error ? <p role="alert" className="text-[11px] text-[var(--danger)]">{error}</p> : null}
-            {notice ? <p role="status" className="text-[11px] text-[var(--success)]">{notice}</p> : null}
+            {toolResult ? <pre className="max-h-52 overflow-auto rounded bg-[var(--bg-canvas)] p-2 text-xs whitespace-pre-wrap">{toolResult}</pre> : null}
+            {error ? <p role="alert" className="text-xs text-[var(--danger)]">{error}</p> : null}
+            {notice ? <p role="status" className="text-xs text-[var(--success)]">{notice}</p> : null}
           </div>
         </div>
       </div>

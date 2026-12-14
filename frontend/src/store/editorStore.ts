@@ -214,10 +214,20 @@ interface EditorState {
   clearGuides: () => void;
 }
 
+/**
+ * History is bounded by serialized bytes, not only by entry count (audit S1).
+ * With `asset://` references a document is tiny, but legacy documents still
+ * contain data URLs — the byte cap protects those too.
+ */
 const MAX_HISTORY = 40;
+const MAX_HISTORY_BYTES = 64 * 1024 * 1024;
 
 function cloneDoc(doc: ProjectDocument): ProjectDocument {
   return JSON.parse(JSON.stringify(doc)) as ProjectDocument;
+}
+
+function entryBytes(entry: HistoryEntry): number {
+  return JSON.stringify(entry).length * 2; // UTF-16 code units
 }
 
 function pushPast(
@@ -231,7 +241,12 @@ function pushPast(
     selectedLayerIds: [...state.selectedLayerIds],
   };
   const next = [...past, entry];
-  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+  if (next.length > MAX_HISTORY) next.splice(0, next.length - MAX_HISTORY);
+  let total = next.reduce((sum, item) => sum + entryBytes(item), 0);
+  while (next.length > 1 && total > MAX_HISTORY_BYTES) {
+    total -= entryBytes(next.shift()!);
+  }
+  return next;
 }
 
 function pruneSelection(project: ProjectDocument | null, ids: string[]): string[] {

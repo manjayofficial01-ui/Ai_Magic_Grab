@@ -63,3 +63,6 @@ backend/app/models/big_lama_fp32.onnx
 .env.local
 .env.*.local
 !.env.example
+
+# Machine-local salt for encrypting saved AI provider keys (never commit)
+backend/config/ai-settings.key

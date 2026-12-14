@@ -8,6 +8,8 @@
  * for the layer kind the app produces most.
  */
 
+import { resolveAssetUrl } from "@/lib/assetStore";
+
 /** The colour is read at a reduced size: the average is the same, the cost is not. */
 const SAMPLE_SIZE = 64;
 
@@ -61,14 +63,15 @@ export async function samplePaintColour(imageUrl: string | null | undefined): Pr
   }
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+async function loadImage(url: string): Promise<HTMLImageElement> {
+  const resolved = await resolveAssetUrl(url);
   return new Promise((resolve, reject) => {
     const image = new window.Image();
-    // A data URL needs no cross-origin permission; a remote one must be
+    // A data/blob URL needs no cross-origin permission; a remote one must be
     // readable, otherwise the canvas would be tainted and unreadable.
-    if (!url.startsWith("data:")) image.crossOrigin = "anonymous";
+    if (!resolved.startsWith("data:") && !resolved.startsWith("blob:")) image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("Could not read the layer image."));
-    image.src = url;
+    image.src = resolved;
   });
 }

@@ -154,8 +154,8 @@ const TONE_CONTROLS: { key: "brightness" | "contrast" | "saturation"; label: str
 
 const fieldClass =
   "w-full min-h-8 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]";
-const labelClass = "mb-1 block text-[13px] leading-[18px] text-[var(--text-secondary)]";
-const mutedClass = "text-[13px] leading-[18px] text-[var(--text-muted)]";
+const labelClass = "mb-1 block text-sm leading-[18px] text-[var(--text-secondary)]";
+const mutedClass = "text-sm leading-[18px] text-[var(--text-muted)]";
 
 export function InspectorPanel({
   project,
@@ -324,12 +324,12 @@ export function InspectorPanel({
       } ${side === "left" ? "border-r" : "border-l"} ${className}`}
     >
       <div
-        className={`border-b border-[var(--border-subtle)] text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] ${
+        className={`border-b border-[var(--border-subtle)] text-xs font-medium uppercase tracking-widerr text-[var(--text-secondary)] ${
           collapsed ? "flex flex-col items-center gap-1 px-1 py-2" : "flex items-center justify-between gap-2 px-3 py-2.5"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Sliders className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
+          <Sliders className="h-4 w-4 shrink-0 text-[var(--accent-text)]" />
           {!collapsed ? (
             <span className="truncate">{context ? `Properties · ${contextLabel}` : "Inspector"}</span>
           ) : null}
@@ -384,8 +384,8 @@ export function InspectorPanel({
       <div className={`amg-panel-scroll min-h-0 flex-1 space-y-5 overflow-y-scroll p-3 text-xs ${collapsed ? "hidden" : ""}`}>
         {context && contextHint ? (
           <section className="space-y-3 rounded-xl border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--accent-text)]">
-              <Sliders className="h-3.5 w-3.5" />
+            <div className="flex items-center gap-1.5 font-medium text-[var(--accent-text)]">
+              <Sliders className="h-4 w-4" />
               {contextLabel}
             </div>
             <p className="text-xs leading-5 text-[var(--text-secondary)]">{contextHint}</p>
@@ -406,7 +406,7 @@ export function InspectorPanel({
                 <button
                   type="button"
                   onClick={() => contextImageRef.current?.click()}
-                  className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+                  className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
                 >
                   <ImagePlus className="h-4 w-4" />
                   Choose image
@@ -423,7 +423,7 @@ export function InspectorPanel({
                 type="button"
                 disabled={busy}
                 onClick={() => onRunExtractionAction(context.action)}
-                className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+                className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Sparkles className="h-4 w-4" />
                 {busy ? "Working..." : "Open batch dialog"}
@@ -440,8 +440,8 @@ export function InspectorPanel({
             }}
             className="space-y-3 rounded-xl border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3"
           >
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--accent-text)]">
-              <Sparkles className="h-3.5 w-3.5" />
+            <div className="flex items-center gap-1.5 font-medium text-[var(--accent-text)]">
+              <Sparkles className="h-4 w-4" />
               AI-Powered Selection
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -464,9 +464,9 @@ export function InspectorPanel({
             <button
               type="submit"
               disabled={aiBusy || aiPrompt.trim().length < 2}
-              className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-4 w-4" />
               {aiBusy ? "Selecting..." : "Select dominant match"}
             </button>
           </form>
@@ -475,7 +475,7 @@ export function InspectorPanel({
         {selectedLayerIds.length > 1 ? (
           <div className="space-y-2.5 rounded-xl border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--accent-text)]">
+              <span className="font-medium text-[var(--accent-text)]">
                 {selectedLayerIds.length} layers selected
               </span>
               <button
@@ -484,7 +484,7 @@ export function InspectorPanel({
                 aria-label="Clear layer selection"
                 className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -495,9 +495,9 @@ export function InspectorPanel({
               type="button"
               onClick={onMerge}
               disabled={busy || aiBusy}
-              className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-4 w-4" />
               Merge selected layers
             </button>
           </div>
@@ -506,8 +506,8 @@ export function InspectorPanel({
         {selectedText ? (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-semibold text-[var(--success)]">
-                <Type className="h-3.5 w-3.5" />
+              <div className="flex items-center gap-1.5 font-medium text-[var(--success)]">
+                <Type className="h-4 w-4" />
                 <span>Typography</span>
               </div>
               <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-xs text-[var(--success)]">
@@ -626,13 +626,13 @@ export function InspectorPanel({
                     aria-pressed={selectedText.fill === null}
                     aria-label="No fill"
                     title={selectedText.fill === null ? "Restore a colour" : "None — paint nothing"}
-                    className={`ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border ${
+                    className={`ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border ${
                       selectedText.fill === null
                         ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                         : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4">
                       <rect
                         x="1.25"
                         y="1.25"
@@ -699,7 +699,7 @@ export function InspectorPanel({
                             : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         }`}
                       >
-                        <Icon className="h-3.5 w-3.5" />
+                        <Icon className="h-4 w-4" />
                       </button>
                     );
                   })}
@@ -807,11 +807,11 @@ export function InspectorPanel({
             {surfaceWarp ? (
               <div className="space-y-3 rounded-xl border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-text)]">
-                    <ScanLine className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-text)]">
+                    <ScanLine className="h-4 w-4" />
                     Surface warp
                   </span>
-                  <span className="max-w-[45%] truncate rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+                  <span className="max-w-[45%] truncate rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]">
                     On {surfaceWarp.targetLabel ?? "object"}
                   </span>
                 </div>
@@ -902,7 +902,7 @@ export function InspectorPanel({
                           warp: applySurfacePreset(surfaceWarp, option.id),
                         })
                       }
-                      className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)]"
+                      className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)]"
                     >
                       {option.label}
                     </button>
@@ -913,7 +913,7 @@ export function InspectorPanel({
                   <summary className="cursor-pointer text-xs text-[var(--text-secondary)]">
                     Model prompt (not sent in local mode)
                   </summary>
-                  <p className="mt-1.5 whitespace-pre-wrap rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                  <p className="mt-1.5 whitespace-pre-wrap rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 font-mono text-xs leading-relaxed text-[var(--text-secondary)]">
                     {buildSurfacePrompt(selectedText!)}
                   </p>
                 </details>
@@ -926,7 +926,7 @@ export function InspectorPanel({
           <div className="space-y-4">
             {selectedObject.shape ? (
               <div className="space-y-3 rounded-xl border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3">
-                <div className="font-semibold text-[var(--accent-text)]">
+                <div className="font-medium text-[var(--accent-text)]">
                   {selectedObject.shape.kind[0].toUpperCase() + selectedObject.shape.kind.slice(1)} properties
                 </div>
                 <p className={mutedClass}>Vector shape. Changes stay live and export to SVG and PSD.</p>
@@ -935,14 +935,14 @@ export function InspectorPanel({
                     <label className={labelClass} htmlFor="shape-fill">Fill</label>
                     <div className="flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-strong)] px-2">
                       <input id="shape-fill" type="color" value={selectedObject.shape.fill} onChange={(e) => onUpdateObject(selectedObject.id, { shape: { ...selectedObject.shape!, fill: e.target.value.toUpperCase() } })} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" />
-                      <span className="font-mono text-[11px]">{selectedObject.shape.fill}</span>
+                      <span className="font-mono text-xs">{selectedObject.shape.fill}</span>
                     </div>
                   </div>
                   <div>
                     <label className={labelClass} htmlFor="shape-stroke">Stroke</label>
                     <div className="flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-strong)] px-2">
                       <input id="shape-stroke" type="color" value={selectedObject.shape.stroke} onChange={(e) => onUpdateObject(selectedObject.id, { shape: { ...selectedObject.shape!, stroke: e.target.value.toUpperCase() } })} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" />
-                      <span className="font-mono text-[11px]">{selectedObject.shape.stroke}</span>
+                      <span className="font-mono text-xs">{selectedObject.shape.stroke}</span>
                     </div>
                   </div>
                 </div>
@@ -966,7 +966,7 @@ export function InspectorPanel({
             ) : null}
 
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--accent-text)]">Object Layer</span>
+              <span className="font-medium text-[var(--accent-text)]">Object Layer</span>
               <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-xs text-[var(--accent-text)]">
                 {Math.round(selectedObject.confidence * 100)}% mask
               </span>
@@ -1025,13 +1025,13 @@ export function InspectorPanel({
                     aria-pressed={dimensionsLinked}
                     title={dimensionsLinked ? "Unlink width and height" : "Link width and height proportionally"}
                     aria-label={dimensionsLinked ? "Unlink width and height" : "Link width and height proportionally"}
-                    className={`inline-flex h-6 w-6 items-center justify-center rounded border ${
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded border ${
                       dimensionsLinked
                         ? "border-[var(--accent-border)] bg-[var(--accent)]/15 text-[var(--accent-text)]"
                         : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <Link2 className="h-3.5 w-3.5" />
+                    <Link2 className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="flex gap-1">
@@ -1146,7 +1146,7 @@ export function InspectorPanel({
             <div>
               <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span className="inline-flex items-center gap-1">
-                  <Palette className="h-3.5 w-3.5" />
+                  <Palette className="h-4 w-4" />
                   Recolor (tint)
                 </span>
                 <span className="font-mono">
@@ -1184,7 +1184,7 @@ export function InspectorPanel({
                   type="button"
                   disabled={!selectedObject.tint}
                   onClick={() => onUpdateObject(selectedObject.id, { tint: null })}
-                  className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
+                  className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
                 >
                   Clear
                 </button>
@@ -1196,13 +1196,13 @@ export function InspectorPanel({
 
             {!selectedObject.shape ? (
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-                <div className="mb-1.5 font-semibold text-[var(--text-primary)]">Selected object background</div>
+                <div className="mb-1.5 font-medium text-[var(--text-primary)]">Selected object background</div>
                 <p className={mutedClass}>Keeps this object and makes everything else in its crop transparent. The clean plate stays untouched.</p>
                 <button
                   type="button"
                   disabled={objectBgBusy || busy}
                   onClick={onRemoveObjectBackground}
-                  className="mt-2 min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
+                  className="mt-2 min-h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
                 >
                   {objectBgBusy ? "Removing background..." : "Remove background from object"}
                 </button>
@@ -1211,7 +1211,7 @@ export function InspectorPanel({
 
             <div className="border-t border-[var(--border-subtle)] pt-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="font-semibold text-[var(--accent-text)]">Compositing & tone</span>
+                <span className="font-medium text-[var(--accent-text)]">Compositing & tone</span>
                 <button
                   type="button"
                   disabled={
@@ -1228,7 +1228,7 @@ export function InspectorPanel({
                       saturation: 0,
                     })
                   }
-                  className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
+                  className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
                 >
                   Reset
                 </button>
@@ -1293,7 +1293,7 @@ export function InspectorPanel({
 
         {selectedLayerId === "background" ? (
           <div className="space-y-3">
-            <div className="font-semibold text-[var(--text-primary)]">Background Layer</div>
+            <div className="font-medium text-[var(--text-primary)]">Background Layer</div>
             <div>
               <div className="mb-1 flex justify-between text-xs text-[var(--text-secondary)]">
                 <span>Opacity</span>
@@ -1314,8 +1314,8 @@ export function InspectorPanel({
         ) : null}
 
         <div className="border-t border-[var(--border-subtle)] pt-4">
-          <div className="mb-3 flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--warning)]" />
+          <div className="mb-3 flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+            <Sparkles className="h-4 w-4 text-[var(--warning)]" />
             <span>Background Inpainting</span>
           </div>
 
@@ -1323,7 +1323,7 @@ export function InspectorPanel({
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-[var(--text-secondary)]">Grab source</span>
-                <span className="font-mono text-[11px] text-[var(--accent-text)]">
+                <span className="font-mono text-xs text-[var(--accent-text)]">
                   {project.background.cleanPlateUrl
                     ? `plate v${project.background.plateRevision}`
                     : "original image"}
@@ -1357,16 +1357,16 @@ export function InspectorPanel({
               {maskLockName ? (
                 <div className="mt-1.5 flex items-center justify-between gap-2 rounded-md border border-[var(--success)]/50 bg-[var(--bg-canvas)] px-2 py-1">
                   <span className="inline-flex min-w-0 items-center gap-1 text-xs text-[var(--success)]">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
                     <span className="truncate">Locked: {maskLockName}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => onMaskLockChange(null)}
                     aria-label="Clear mask lock"
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
               ) : null}
@@ -1417,9 +1417,9 @@ export function InspectorPanel({
               type="button"
               disabled={busy || (project.objects.length === 0 && project.texts.length === 0)}
               onClick={onReInpaint}
-              className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
+              className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-4 w-4" />
               Re-Inpaint Clean Plate
             </button>
 
@@ -1433,7 +1433,7 @@ export function InspectorPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => onRemoveBackground("white")}
-                  className="min-h-9 flex-1 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+                  className="min-h-10 flex-1 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
                 >
                   To White
                 </button>
@@ -1441,7 +1441,7 @@ export function InspectorPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => onRemoveBackground("transparent")}
-                  className="min-h-9 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
+                  className="min-h-10 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
                 >
                   To Transparent
                 </button>
@@ -1455,8 +1455,8 @@ export function InspectorPanel({
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-4">
-          <div className="mb-2 flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-            <ScanLine className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+          <div className="mb-2 flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+            <ScanLine className="h-4 w-4 text-[var(--accent-text)]" />
             <span>Depth Estimate</span>
           </div>
           <p className={mutedClass}>
@@ -1467,9 +1467,9 @@ export function InspectorPanel({
             type="button"
             onClick={() => void loadDepth()}
             disabled={depthBusy}
-            className="mt-2 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
+            className="mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
           >
-            <ScanLine className="h-3.5 w-3.5" />
+            <ScanLine className="h-4 w-4" />
             {depthBusy ? "Estimating..." : depth ? "Refresh estimate" : "Estimate depth & normals"}
           </button>
           {depthError ? (
@@ -1501,8 +1501,8 @@ export function InspectorPanel({
 
         <div className="border-t border-[var(--border-subtle)] pt-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-              <Type className="h-3.5 w-3.5 text-[var(--success)]" />
+            <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+              <Type className="h-4 w-4 text-[var(--success)]" />
               <span>Local Fonts</span>
             </div>
             <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
@@ -1529,7 +1529,7 @@ export function InspectorPanel({
           </p>
           {fontBusy ? (
             <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-[var(--accent-text)]">
-              <Upload className="h-3.5 w-3.5" />
+              <Upload className="h-4 w-4" />
               Reading font...
             </p>
           ) : null}
@@ -1561,7 +1561,7 @@ export function InspectorPanel({
                     type="button"
                     onClick={() => void handleApplyLocalFont(font.family)}
                     disabled={!selectedText}
-                    className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
+                    className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
                   >
                     Apply
                   </button>
@@ -1571,7 +1571,7 @@ export function InspectorPanel({
                     aria-label={`Remove ${font.family}`}
                     className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--danger)]"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </li>
               ))}

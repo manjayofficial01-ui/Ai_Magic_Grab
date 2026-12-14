@@ -12,6 +12,7 @@ from app.schemas.project import (
     AIProviderRequest,
     AutoDetectObjectsRequest,
     BatchStatusResponse,
+    BridgeManifestResponse,
     DepthPreviewResponse,
     DetectPreviewResponse,
     FullExtractRequest,
@@ -38,14 +39,16 @@ from app.schemas.project import (
 from app.services.ai_provider import (
     AISettingsStore,
     ProviderError,
+    PROVIDER_MAP,
     build_smart_context,
     chat,
     fetch_models,
     provider_list,
+    test_connection,
 )
 from app.services.inpainting import inpainting_status
 from app.services.mcp import MCPManager
-from app.services.pipeline import PipelineOrchestrator
+from app.services.pipeline import JobExpiredError, PipelineOrchestrator
 from app.utils.image_ops import ImageValidationError
 
 router = APIRouter(prefix="/api", tags=["layercraft"])
@@ -82,6 +85,31 @@ async def health_check(request: Request) -> dict[str, object]:
         "inpaintEngines": inpainting_status(settings),
         "storageBackend": settings.storage_backend,
     }
+
+
+@router.get("/bridge/manifest", response_model=BridgeManifestResponse)
+async def bridge_manifest(request: Request) -> BridgeManifestResponse:
+    """Describe the contract a stateless HTTPS bridge must implement (U3)."""
+    return BridgeManifestResponse(
+        baseUrl=str(request.base_url).rstrip("/"),
+        endpoints=[
+            "GET /api/health",
+            "GET /api/bridge/manifest",
+            "POST /api/projects/upload",
+            "GET/PUT /api/projects/{project_id}",
+            "POST /api/projects/{project_id}/grab-object",
+            "POST /api/projects/{project_id}/grab-text",
+            "POST /api/projects/{project_id}/select-by-text",
+            "POST /api/projects/{project_id}/extract-all",
+            "POST /api/projects/{project_id}/auto-detect-objects",
+            "POST /api/projects/{project_id}/remove-background",
+            "POST /api/projects/{project_id}/inpaint",
+            "POST /api/batch/extract",
+            "GET /api/batch/{batch_id}",
+            "GET /api/jobs/{job_id}",
+            "POST /api/jobs/{job_id}/cancel",
+        ],
+    )
 
 
 @router.post("/projects/upload", response_model=ProjectDocument, status_code=status.HTTP_201_CREATED)
@@ -429,6 +457,8 @@ async def get_job_status(
 ) -> JobStatusResponse:
     try:
         return orchestrator.get_job(job_id)
+    except JobExpiredError as exc:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
@@ -440,6 +470,8 @@ async def cancel_job_status(
 ) -> JobStatusResponse:
     try:
         return orchestrator.cancel_job(job_id)
+    except JobExpiredError as exc:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
@@ -488,7 +520,7 @@ async def update_ai_settings(
             key: {
                 **value,
                 "apiKey": "••••••••" if value.get("apiKey") else "",
-                "configured": bool(value.get("apiKey")) or key in ("ollama", "lm_studio"),
+                "configured": bool(value.get("apiKey")) or not PROVIDER_MAP[key].key_required,
             }
             for key, value in saved["providers"].items()
         },
@@ -519,6 +551,34 @@ async def ai_models(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The provider request failed.",
         ) from exc
+
+
+@router.post("/ai/test")
+async def ai_test(
+    req: AIProviderRequest,
+    store: AISettingsStore = Depends(get_ai_store),
+) -> dict[str, object]:
+    """Connection test: base URL check, model listing and one chat round trip.
+
+    A failed test is a normal 200 result with ok=false, because the outcome is the
+    answer the user asked for; only a malformed request is an error response.
+    """
+    try:
+        return await test_connection(
+            store,
+            req.provider,
+            {"apiKey": req.api_key, "baseUrl": req.base_url, "model": req.model},
+        )
+    except ValueError as exc:
+        return {
+            "provider": req.provider,
+            "ok": False,
+            "step": "url",
+            "models": [],
+            "reply": "",
+            "latencyMs": 0,
+            "message": str(exc),
+        }
 
 
 @router.post("/ai/smart-context")

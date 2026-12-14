@@ -15,6 +15,7 @@ import {
   Transformer,
 } from "react-konva";
 import type Konva from "konva";
+import { resolveAssetUrl } from "@/lib/assetStore";
 import { ensureWebFontLoaded } from "@/lib/fonts";
 import { createTintedCanvas } from "@/lib/tint";
 import { clearWarpCache, renderWarpedText, translateWarp, warpSize } from "@/lib/warp";
@@ -126,15 +127,22 @@ function useCorsImage(url: string | null | undefined): HTMLImageElement | null {
       return;
     }
     let cancelled = false;
-    const image = new window.Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
-      if (!cancelled) setImg(image);
-    };
-    image.onerror = () => {
-      if (!cancelled) setImg(null);
-    };
-    image.src = url;
+    resolveAssetUrl(url)
+      .then((resolved) => {
+        if (cancelled || !resolved) return;
+        const image = new window.Image();
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+          if (!cancelled) setImg(image);
+        };
+        image.onerror = () => {
+          if (!cancelled) setImg(null);
+        };
+        image.src = resolved;
+      })
+      .catch(() => {
+        if (!cancelled) setImg(null);
+      });
     return () => {
       cancelled = true;
     };
@@ -2102,7 +2110,7 @@ export function CanvasStage({
         <div
           ref={brushCursorRef}
           aria-hidden="true"
-          className="pointer-events-none absolute z-20 rounded-full border border-white opacity-0 shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+          className="pointer-events-none absolute z-20 rounded-full border border-white opacity-0 shadow-[var(--shadow-focus-ring)]"
           style={{
             width: Math.max(
               6,
@@ -2115,7 +2123,7 @@ export function CanvasStage({
             transform: "translate(-50%, -50%)",
           }}
         >
-          <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--bg-overlay)] px-1 py-0.5 font-mono text-[10px] leading-none text-[var(--text-primary)] shadow-[var(--shadow-e2)]">
+          <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--bg-overlay)] px-1 py-0.5 font-mono text-xs leading-none text-[var(--text-primary)] shadow-[var(--shadow-e2)]">
             {paintMode !== "off" ? brushSize : grabBrushSize} px
           </span>
         </div>
@@ -2123,7 +2131,7 @@ export function CanvasStage({
 
       {toolMode === "brush_grab" && !selectionMaskUrl ? (
         <div className="absolute bottom-10 left-3 z-30 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-overlay)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-e2)]">
-          <span className="font-semibold">Brush</span>
+          <span className="font-medium">Brush</span>
           <input
             type="range"
             min={6}
@@ -2134,7 +2142,7 @@ export function CanvasStage({
             className="w-28 accent-[var(--accent)]"
             aria-label="Brush Grab size in pixels"
           />
-          <span className="w-12 text-right font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+          <span className="w-12 text-right font-mono text-xs tabular-nums text-[var(--text-secondary)]">
             {grabBrushSize} px
           </span>
         </div>
@@ -2149,7 +2157,7 @@ export function CanvasStage({
           }`}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <DragHandle {...selectionBar.dragHandleProps} label="selection toolbar" />            <span className="font-semibold">{selectionLabel || "Object"}</span>
+            <DragHandle {...selectionBar.dragHandleProps} label="selection toolbar" />            <span className="font-medium">{selectionLabel || "Object"}</span>
             <span className="text-[var(--text-secondary)]">
               {Math.round(Math.max(0, Math.min(1, selectionConfidence)) * 100)}% match
             </span>
@@ -2181,7 +2189,7 @@ export function CanvasStage({
               type="button"
               aria-pressed={paintMode === "add"}
               onClick={() => setPaintMode(paintMode === "add" ? "off" : "add")}
-              className={`min-h-7 rounded-md border px-2 text-[11px] font-medium ${
+              className={`min-h-7 rounded-md border px-2 text-xs font-medium ${
                 paintMode === "add"
                   ? "border-[var(--accent-border)] bg-[var(--accent)] text-white"
                   : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -2193,7 +2201,7 @@ export function CanvasStage({
               type="button"
               aria-pressed={paintMode === "remove"}
               onClick={() => setPaintMode(paintMode === "remove" ? "off" : "remove")}
-              className={`min-h-7 rounded-md border px-2 text-[11px] font-medium ${
+              className={`min-h-7 rounded-md border px-2 text-xs font-medium ${
                 paintMode === "remove"
                   ? "border-[var(--accent-border)] bg-[var(--accent)] text-white"
                   : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -2201,9 +2209,9 @@ export function CanvasStage({
             >
               Remove
             </button>
-            <label className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
               Brush
-              <span className="font-mono text-[11px] tabular-nums text-[var(--text-primary)]">
+              <span className="font-mono text-xs tabular-nums text-[var(--text-primary)]">
                 {brushSize}px
               </span>
               <input
@@ -2217,7 +2225,7 @@ export function CanvasStage({
                 aria-label="Brush size in pixels"
               />
             </label>
-            <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--text-secondary)]">
+            <span className="min-w-0 flex-1 truncate text-xs text-[var(--text-secondary)]">
               {paintMode === "off"
                 ? "Paint over the image to refine the area"
                 : paintMode === "add"
@@ -2227,14 +2235,14 @@ export function CanvasStage({
             <button
               type="button"
               onClick={() => onCancelSelection?.()}
-              className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={() => onCommitSelection?.()}
-              className="min-h-7 rounded-md bg-[var(--accent)] px-3 text-[11px] font-semibold text-white hover:bg-[var(--accent-hover)]"
+              className="min-h-7 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
             >
               Grab object
             </button>

@@ -9,6 +9,18 @@ export interface AIProviderInfo {
   note: string;
 }
 
+export type AIConnectionTest = {
+  provider: string;
+  ok: boolean;
+  /** The step that failed: the base URL check, the model listing or the chat round trip. */
+  step: "url" | "models" | "model" | "chat";
+  models: string[];
+  model?: string;
+  reply: string;
+  latencyMs: number;
+  message: string;
+};
+
 export interface AIProviderSettings {
   activeProvider: string;
   providers: Record<string, {
@@ -17,6 +29,7 @@ export interface AIProviderSettings {
     model?: string;
     enabled?: boolean;
     configured?: boolean;
+    keyRequired?: boolean;
   }>;
 }
 
@@ -64,6 +77,19 @@ export function fetchAIModels(payload: {
   model?: string;
 }): Promise<{ provider: string; models: string[]; note: string }> {
   return json("/api/ai/models", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function testAIConnection(payload: {
+  provider: string;
+  apiKey?: string;
+  baseUrl?: string;
+  model?: string;
+}): Promise<AIConnectionTest> {
+  return json("/api/ai/test", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

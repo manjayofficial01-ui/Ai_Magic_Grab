@@ -31,7 +31,7 @@ export function MinimalStatusBanner({
   if (job.error) {
     return (
       <div role="alert" className="pointer-events-auto absolute left-1/2 top-3 z-30 flex w-max max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--bg-panel)] px-3 py-2 text-xs shadow-[var(--shadow-e2)]">
-        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--danger)]" />
+        <AlertCircle className="h-4 w-4 shrink-0 text-[var(--danger)]" />
         <span className="truncate text-[var(--text-primary)]">{job.error}</span>
         {onDismissError ? (
           <button
@@ -41,7 +41,7 @@ export function MinimalStatusBanner({
             title="Dismiss"
             className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
-            <X className="h-3 w-3" />
+            <X className="h-4 w-4" />
           </button>
         ) : null}
       </div>
@@ -50,15 +50,15 @@ export function MinimalStatusBanner({
 
   return (
     <div role="status" aria-live="polite" className="pointer-events-auto absolute left-1/2 top-3 z-30 flex w-max max-w-[90%] -translate-x-1/2 items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs shadow-[var(--shadow-e2)]">
-      <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--text-secondary)]" />
+      <Loader2 className="h-4 w-4 animate-spin text-[var(--text-secondary)]" />
       <span className="max-w-64 truncate text-[var(--text-primary)]">{job.message || "Working…"}</span>
-      <span className="font-mono text-[11px] text-[var(--text-muted)]">{job.progress}%</span>
+      <span className="font-mono text-xs text-[var(--text-muted)]">{job.progress}%</span>
       {onCancel ? (
         <button
           type="button"
           onClick={onCancel}
           disabled={cancelling}
-          className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+          className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
         >
           {cancelling ? "Stopping" : "Stop"}
         </button>

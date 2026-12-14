@@ -130,20 +130,20 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
                   disabled={item.disabled}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => execute(item)}
-                  className={`flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-xs transition-colors disabled:opacity-40 ${
+                  className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-xs transition-colors disabled:opacity-40 ${
                     active
                       ? "bg-[var(--accent)]/25 text-[var(--text-primary)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 rounded bg-[var(--bg-panel)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
+                    <span className="shrink-0 rounded bg-[var(--bg-panel)] px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
                       {item.category}
                     </span>
                     <span className="truncate font-medium">{item.label}</span>
                   </div>
                   {item.shortcut ? (
-                    <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                    <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
                       {item.shortcut}
                     </kbd>
                   ) : null}

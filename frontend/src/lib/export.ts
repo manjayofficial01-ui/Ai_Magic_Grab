@@ -4,6 +4,7 @@ import {
   type Layer as PsdLayer,
   type Psd,
 } from "ag-psd";
+import { resolveAssetUrl } from "@/lib/assetStore";
 import { ensureWebFontLoaded } from "@/lib/fonts";
 import { getLocalFontDataUrl } from "@/lib/localFonts";
 import { createTintedCanvas } from "@/lib/tint";
@@ -12,13 +13,16 @@ import type { BlendMode, ObjectLayer, ProjectDocument, TextLayer } from "@/types
 
 export type ExportFormat = "png" | "jpeg" | "webp" | "psd" | "svg" | "png2x";
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+async function loadImage(url: string): Promise<HTMLImageElement> {
+  // Browser-local projects hold `asset://<hash>` refs; resolve them to object
+  // URLs before the <img> loader sees them. Backend URLs pass through.
+  const resolved = await resolveAssetUrl(url);
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`Failed to load image for export: ${url}`));
-    img.src = url;
+    img.src = resolved;
   });
 }
 

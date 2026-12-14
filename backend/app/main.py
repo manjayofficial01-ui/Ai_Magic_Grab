@@ -22,6 +22,7 @@ async def lifespan(app: FastAPI):
     app.state.settings = settings
     app.state.storage = storage
     app.state.orchestrator = PipelineOrchestrator(settings, storage)
+    await app.state.orchestrator.load_persisted_jobs()
     app.state.ai_settings = AISettingsStore(settings)
     app.state.mcp = MCPManager(settings)
     if settings.inpaint_provider == "lama":

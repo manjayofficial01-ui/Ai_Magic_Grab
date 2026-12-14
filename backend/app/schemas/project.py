@@ -253,6 +253,34 @@ class SurfaceTextRequest(BaseModel):
     finish: PrintFinish = "screen_print_matte"
 
 
+class ExtractionStepRecord(BaseModel):
+    """A typed, replayable AI operation (audit U4).
+
+    The record stores parameters and affected IDs/assets, never a full document
+    snapshot. `before*` fields are the minimal state needed to roll the edit back.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    job_id: str = Field(alias="jobId")
+    tool: str
+    label: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    result_layer_ids: list[str] = Field(default_factory=list, alias="resultLayerIds")
+    result_asset_refs: list[str] = Field(default_factory=list, alias="resultAssetRefs")
+    removed_hotspot_ids: list[str] = Field(default_factory=list, alias="removedHotspotIds")
+    before_layer_order: list[str] = Field(default_factory=list, alias="beforeLayerOrder")
+    before_hotspot_ids: list[str] = Field(default_factory=list, alias="beforeHotspotIds")
+    before_removed_objects: list[dict[str, Any]] = Field(default_factory=list, alias="beforeRemovedObjects")
+    before_removed_texts: list[dict[str, Any]] = Field(default_factory=list, alias="beforeRemovedTexts")
+    before_removed_hotspots: list[dict[str, Any]] = Field(default_factory=list, alias="beforeRemovedHotspots")
+    before_background: dict[str, Any] = Field(default_factory=dict, alias="beforeBackground")
+    after_background: dict[str, Any] = Field(default_factory=dict, alias="afterBackground")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), alias="createdAt")
+    note: str = ""
+
+
 class ProjectDocument(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -273,6 +301,7 @@ class ProjectDocument(BaseModel):
     inpaint_mode: InpaintMode = Field(default=InpaintMode.LAMA, alias="inpaintMode")
     hotspots: list[Hotspot] = Field(default_factory=list)
     scoped_edits: list[ScopedEdit] = Field(default_factory=list, alias="scopedEdits")
+    steps: list[ExtractionStepRecord] = Field(default_factory=list, alias="steps")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), alias="createdAt")
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), alias="updatedAt")
 
@@ -467,6 +496,27 @@ class JobStatusResponse(BaseModel):
     message: str
     error: str | None = None
     project: ProjectDocument | None = None
+
+
+class BridgeManifestResponse(BaseModel):
+    """Machine-readable contract for a stateless hosted FastAPI bridge (U3)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    version: str = "1"
+    mode: str = "stateless-http"
+    base_url: str = Field(alias="baseUrl")
+    auth_header: str = Field(default="Authorization", alias="authHeader")
+    auth_modes: list[str] = Field(default_factory=lambda: ["none", "bearer"], alias="authModes")
+    key_custody: str = Field(
+        default="Provider keys stay in the backend; browsers never receive them.",
+        alias="keyCustody",
+    )
+    endpoints: list[str] = Field(default_factory=list)
+    cors_note: str = Field(
+        default="Bridge must allow this page origin and Authorization headers.",
+        alias="corsNote",
+    )
 
 
 class ObjectBackgroundRequest(BaseModel):

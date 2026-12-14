@@ -61,7 +61,7 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
             }`}
           />
           <div className="min-w-0 flex-1">
-            <h2 id="preflight-title" className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 id="preflight-title" className="text-base font-bold text-[var(--text-primary)]">
               Pre-flight Inspector
             </h2>
             <p id="preflight-summary" className="mt-1 text-xs text-[var(--text-secondary)]">
@@ -102,10 +102,10 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
                           {issue.check}
                         </span>
-                        <span className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                        <span className="font-mono text-xs uppercase text-[var(--text-muted)]">
                           {issue.severity}
                         </span>
                       </div>
@@ -115,7 +115,7 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
                       <button
                         type="button"
                         onClick={() => onApplyFix(issue)}
-                        className="mt-2 min-h-7 rounded-md border border-[var(--accent-border)] bg-[var(--accent)]/10 px-2.5 text-[11px] font-semibold text-[var(--accent-text)] hover:bg-[var(--accent)]/20"
+                        className="mt-2 min-h-7 rounded-md border border-[var(--accent-border)] bg-[var(--accent)]/10 px-2.5 text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--accent)]/20"
                       >
                         {issue.fixLabel}
                       </button>
@@ -127,7 +127,7 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
           )}
         </div>
 
-        <div className="border-t border-[var(--border-subtle)] px-5 py-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+        <div className="border-t border-[var(--border-subtle)] px-5 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
           Automated checks estimate effective DPI from layer scale (not source pixels), flag the 24
           px safe zone, and check WCAG 2.2 AA contrast (4.5:1, or 3:1 for 24 px+ text) against
           light/dark baselines rather than sampled photo pixels. They do not replace a commercial

@@ -1,3 +1,4 @@
+import { putAsset } from "@/lib/assetStore";
 import type { ProjectDocument } from "@/types/project";
 
 /**
@@ -19,7 +20,8 @@ const MAX_IMAGE_DIMENSION = 4096;
 interface DecodedImage {
   width: number;
   height: number;
-  pngDataUrl: string;
+  /** Compact content-addressed reference — never a base64 string in the document. */
+  assetRef: string;
 }
 
 async function decodeToBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
@@ -68,7 +70,16 @@ async function normaliseToPng(file: File): Promise<DecodedImage> {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is unavailable in this browser.");
     ctx.drawImage(image, 0, 0, width, height);
-    return { width, height, pngDataUrl: canvas.toDataURL("image/png") };
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => {
+        if (result) resolve(result);
+        else reject(new Error("Could not encode that image as PNG."));
+      }, "image/png");
+    });
+    // Stored once and deduplicated by content hash; both document fields below
+    // reference the same asset, so a 4096px image costs one copy, not two.
+    const assetRef = await putAsset(blob);
+    return { width, height, assetRef };
   } finally {
     if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) image.close();
   }
@@ -91,7 +102,7 @@ function randomId(prefix: string): string {
  * editor component needs a web-only branch.
  */
 export async function createLocalProjectFromFile(file: File): Promise<ProjectDocument> {
-  const { width, height, pngDataUrl } = await normaliseToPng(file);
+  const { width, height, assetRef } = await normaliseToPng(file);
   const now = new Date().toISOString();
   const name = (file.name.replace(/\.[^.]+$/, "") || "Untitled").slice(0, 80);
 
@@ -101,12 +112,12 @@ export async function createLocalProjectFromFile(file: File): Promise<ProjectDoc
     name,
     width,
     height,
-    originalImageUrl: pngDataUrl,
+    originalImageUrl: assetRef,
     background: {
       id: "background",
       type: "background",
       name: "Background",
-      imageUrl: pngDataUrl,
+      imageUrl: assetRef,
       cleanPlateUrl: null,
       combinedMaskUrl: null,
       plateRevision: 0,
@@ -124,6 +135,7 @@ export async function createLocalProjectFromFile(file: File): Promise<ProjectDoc
     inpaintMode: "lama",
     hotspots: [],
     scopedEdits: [],
+    steps: [],
     createdAt: now,
     updatedAt: now,
   };

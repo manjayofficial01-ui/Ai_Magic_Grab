@@ -95,7 +95,7 @@ const CAPTURE_HINTS: Record<string, string> = {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
         {label}
       </span>
       {children}
@@ -117,7 +117,7 @@ const smallButton =
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">{title}</h3>
+      <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">{title}</h3>
       {children}
     </section>
   );
@@ -181,7 +181,7 @@ function SliderField({
     <div>
       <div className="mb-1 flex items-center gap-1">
         <span
-          className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+          className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]"
           title={hint ?? label}
         >
           {label}
@@ -194,7 +194,7 @@ function SliderField({
             title="Reset to default"
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-4 w-4" />
           </button>
         ) : null}
         <span className="flex shrink-0 items-center gap-0.5">
@@ -217,9 +217,9 @@ function SliderField({
                 event.currentTarget.blur();
               }
             }}
-            className="h-6 w-[56px] shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-1 text-right text-[11px] text-[var(--text-primary)] focus:border-[var(--accent)]"
+            className="h-6 w-[56px] shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-1 text-right text-xs text-[var(--text-primary)] focus:border-[var(--accent)]"
           />
-          {unit ? <span className="text-[11px] leading-none text-[var(--text-muted)]">{unit}</span> : null}
+          {unit ? <span className="text-xs leading-none text-[var(--text-muted)]">{unit}</span> : null}
         </span>
       </div>
       <input
@@ -285,7 +285,7 @@ function ColorField({
 
   return (
     <div>
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
         {label}
       </span>
       <div className="flex items-center gap-1.5">
@@ -322,7 +322,7 @@ function ColorField({
                 : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
             }`}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5">
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4">
               <rect x="1.25" y="1.25" width="13.5" height="13.5" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
               <line x1="2" y1="14" x2="14" y2="2" stroke="currentColor" strokeWidth="1.4" />
             </svg>
@@ -401,23 +401,23 @@ function ArrangeRow({
     <div className="space-y-2">
       {onAlign ? (
         <div className="space-y-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
             Align to selection {selectionCount < 2 ? "· select 2+ layers" : ""}
           </div>
           <div className="flex justify-between gap-1">
             {SELECTION_ALIGN_ACTIONS.map(({ mode, label, icon: Icon }) => (
               <IconToggle key={mode} label={label} disabled={selectionCount < 2} onClick={() => onAlign(mode)}>
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-4 w-4" />
               </IconToggle>
             ))}
           </div>
-          <div className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <div className="pt-1 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
             Align to canvas
           </div>
           <div className="flex justify-between gap-1">
             {CANVAS_ALIGN_ACTIONS.map(({ mode, label, icon: Icon }) => (
               <IconToggle key={mode} label={label} onClick={() => onAlign(mode)}>
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-4 w-4" />
               </IconToggle>
             ))}
           </div>
@@ -425,13 +425,13 @@ function ArrangeRow({
       ) : null}
       {onOrder ? (
         <div className="flex items-center gap-1.5">
-          <span className="w-10 shrink-0 text-[11px] text-[var(--text-muted)]">Order</span>
+          <span className="w-10 shrink-0 text-xs text-[var(--text-muted)]">Order</span>
           <div className="flex gap-1">
             <IconToggle label="Bring to front" onClick={() => onOrder("front")}>
-              <ArrowUpToLine className="h-3.5 w-3.5" />
+              <ArrowUpToLine className="h-4 w-4" />
             </IconToggle>
             <IconToggle label="Send to back" onClick={() => onOrder("back")}>
-              <ArrowDownToLine className="h-3.5 w-3.5" />
+              <ArrowDownToLine className="h-4 w-4" />
             </IconToggle>
           </div>
         </div>
@@ -480,7 +480,7 @@ function LayerActionsRow({
     <div className="flex gap-1">
       {actions.map(({ label, icon: Icon, run }) => (
         <IconToggle key={label} label={label} onClick={run}>
-          <Icon className="h-3.5 w-3.5" />
+          <Icon className="h-4 w-4" />
         </IconToggle>
       ))}
     </div>
@@ -635,18 +635,20 @@ export function MinimalInspector(props: MinimalInspectorProps) {
 
   return (
     <aside
-      className={`flex w-72 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-panel)] ${className}`}
+      className={`flex w-full shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-panel)] sm:w-72 ${className}`}
     >
+      {/* Bottom-sheet grab handle (F07): visible only while the mobile drawer is open. */}
+      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--border-strong)] sm:hidden" />
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] px-3">
-        <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-        <span className="min-w-0 flex-1 truncate text-xs font-semibold">{title}</span>
+        <SlidersHorizontal className="h-4 w-4 text-[var(--text-muted)]" />
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
         <button
           type="button"
           onClick={() => setAdvanced(true)}
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           aria-label="More layer properties"
         >
-          More <ChevronDown className="h-3 w-3" />
+          More <ChevronDown className="h-4 w-4" />
         </button>
         {(onCloseDrawer || onCloseProperties) && (
           <button
@@ -655,7 +657,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             aria-label="Close properties"
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] lg:hidden"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
@@ -720,22 +722,22 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                   pressed={dimensionsLinked}
                   onClick={() => setDimensionsLinked((value) => !value)}
                 >
-                  <Link2 className="h-3.5 w-3.5" />
+                  <Link2 className="h-4 w-4" />
                 </IconToggle>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-10 shrink-0 text-[11px] text-[var(--text-muted)]">Flip</span>
+                <span className="w-10 shrink-0 text-xs text-[var(--text-muted)]">Flip</span>
                 <IconToggle
                   label="Flip horizontal"
                   onClick={() => onUpdateObject(object.id, { scaleX: -object.scaleX })}
                 >
-                  <FlipHorizontal className="h-3.5 w-3.5" />
+                  <FlipHorizontal className="h-4 w-4" />
                 </IconToggle>
                 <IconToggle
                   label="Flip vertical"
                   onClick={() => onUpdateObject(object.id, { scaleY: -object.scaleY })}
                 >
-                  <FlipVertical className="h-3.5 w-3.5" />
+                  <FlipVertical className="h-4 w-4" />
                 </IconToggle>
               </div>
               {rangeField("Rotation", object.rotation ?? 0, -180, 180, 1, (value) => onUpdateObject(object.id, { rotation: value }))}
@@ -827,7 +829,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                   <button
                     type="button"
                     onClick={() => onUpdateObject(object.id, { tint: null, tintStrength: 0 })}
-                    className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     Clear
                   </button>
@@ -860,7 +862,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             {/* Text content is edited inline on the canvas (double-click). A
                 second textarea here duplicated that editor and could drift from
                 the live draft, so only the typography controls live here. */}
-            <p className="text-[11px] leading-4 text-[var(--text-muted)]">
+            <p className="text-xs leading-4 text-[var(--text-muted)]">
               Double-click the text on the canvas to edit its wording.
             </p>
 
@@ -893,7 +895,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     disabled={text.fontSize <= 6}
                     onClick={() => onUpdateText(text.id, { fontSize: Math.max(6, text.fontSize - 1) })}
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <Minus className="h-4 w-4" />
                   </IconToggle>
                   <input
                     type="number"
@@ -909,10 +911,10 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     disabled={text.fontSize >= 300}
                     onClick={() => onUpdateText(text.id, { fontSize: Math.min(300, text.fontSize + 1) })}
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                   </IconToggle>
                 </div>
-                <p className="mt-1 text-[10px] leading-4 text-[var(--text-muted)]">
+                <p className="mt-1 text-xs leading-4 text-[var(--text-muted)]">
                   Hold Ctrl / Cmd while dragging a text-box handle to scale the type with the frame.
                 </p>
               </Field>
@@ -937,14 +939,14 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     pressed={text.fontWeight >= 600}
                     onClick={() => onUpdateText(text.id, { fontWeight: text.fontWeight >= 600 ? 400 : 700 })}
                   >
-                    <Bold className="h-3.5 w-3.5" />
+                    <Bold className="h-4 w-4" />
                   </IconToggle>
                   <IconToggle
                     label="Italic"
                     pressed={text.fontStyle === "italic"}
                     onClick={() => onUpdateText(text.id, { fontStyle: text.fontStyle === "italic" ? "normal" : "italic" })}
                   >
-                    <Italic className="h-3.5 w-3.5" />
+                    <Italic className="h-4 w-4" />
                   </IconToggle>
                 </div>
               </div>
@@ -967,7 +969,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                       pressed={text.align === align}
                       onClick={() => onUpdateText(text.id, { align })}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-4 w-4" />
                     </IconToggle>
                   );
                 })}
@@ -1046,10 +1048,10 @@ export function MinimalInspector(props: MinimalInspectorProps) {
         {/* Local fonts persist in this browser until the user removes one here. */}
         <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Local fonts
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">{localFonts.length}</span>
+            <span className="font-mono text-xs text-[var(--text-muted)]">{localFonts.length}</span>
           </div>
           {/*
             A native file input cannot be styled to match the panel and overflows
@@ -1062,7 +1064,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             onClick={() => fontInputRef.current?.click()}
             className={`${smallButton} w-full gap-1.5`}
           >
-            <Upload className="h-3.5 w-3.5" />
+            <Upload className="h-4 w-4" />
             {fontBusy ? "Reading font…" : "Import font file"}
           </button>
           <input
@@ -1078,14 +1080,14 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             }}
             className="sr-only"
           />
-          <p className="text-[11px] leading-4 text-[var(--text-muted)]">
+          <p className="text-xs leading-4 text-[var(--text-muted)]">
             TTF, OTF, WOFF or WOFF2 up to 8 MB. Stays in this browser until you remove it.
           </p>
           {fontNotice ? (
-            <p className="text-[11px] leading-4 text-[var(--success)]" role="status">{fontNotice}</p>
+            <p className="text-xs leading-4 text-[var(--success)]" role="status">{fontNotice}</p>
           ) : null}
           {fontError ? (
-            <p className="text-[11px] leading-4 text-[var(--danger)]" role="alert">{fontError}</p>
+            <p className="text-xs leading-4 text-[var(--danger)]" role="alert">{fontError}</p>
           ) : null}
           {localFonts.length > 0 ? (
             <ul className="space-y-1">
@@ -1095,7 +1097,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                   className="flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5"
                 >
                   <span
-                    className="min-w-0 flex-1 truncate text-[11px] text-[var(--text-primary)]"
+                    className="min-w-0 flex-1 truncate text-xs text-[var(--text-primary)]"
                     style={{ fontFamily: `"${font.family}", sans-serif` }}
                     title={font.fileName}
                   >
@@ -1105,7 +1107,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     type="button"
                     onClick={() => void applyLocalFont(font.family)}
                     disabled={!project.texts.some((item) => item.id === selectedLayerId)}
-                    className="shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] disabled:opacity-40"
+                    className="shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] disabled:opacity-40"
                   >
                     Apply
                   </button>
@@ -1114,15 +1116,15 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     onClick={() => void removeFont(font)}
                     aria-label={`Remove ${font.family}`}
                     title={`Remove ${font.family}`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--danger)]"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--danger)]"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] leading-4 text-[var(--text-muted)]">No local fonts yet.</p>
+            <p className="text-xs leading-4 text-[var(--text-muted)]">No local fonts yet.</p>
           )}
         </div>
       </div>

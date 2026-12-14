@@ -451,7 +451,7 @@ The web version is no longer a separate, rewritten application. GitHub Pages ser
 
 ### Importing and dropping images
 
-**Import image and drag & drop work out of the box on the live link, with no setup.** `frontend/src/lib/localProject.ts` builds the exact same `ProjectDocument` that `POST /api/projects/upload` returns, using the browser's own image decoder: the file is normalised to PNG, capped at the backend's 4096 px limit, and stored as a data URL. The canvas, drawing tools, layers, style editing, exports and IndexedDB autosave therefore all work with zero backend.
+**Import image and drag & drop work out of the box on the live link, with no setup.** `frontend/src/lib/localProject.ts` builds the exact same `ProjectDocument` that `POST /api/projects/upload` returns, using the browser's own image decoder: the file is normalised to PNG, capped at the backend's 4096 px limit, and stored once in a content-addressed IndexedDB asset store as `asset://<hash>`. Documents and undo entries hold only that compact reference. The canvas, drawing tools, layers, style editing, exports and IndexedDB autosave therefore all work with zero backend.
 
 When a backend *is* reachable, the editor uses it first, exactly as Electron does — nothing changes for the desktop app or for `npm run dev`:
 
@@ -467,6 +467,21 @@ To enable the AI tools (extract object, grab text, inpaint, OCR, font matching) 
 With no backend, the diagnostics panel explains **browser-local mode** instead of showing a raw `Failed to fetch`, and the AI Assistant says which setting is missing. `App: v<version> · build <build>` stays visible in both states for bug reports.
 
 **Browser security note:** Chromium blocks a public HTTPS page from fetching a plain-HTTP loopback backend (Private Network Access / `loopback` address space). The web build no longer depends on that path for opening images; it only matters if you want the AI actions to reach a local backend, in which case serve `frontend/out` from a local static server alongside the backend.
+
+### Web AI bridge contract
+
+The hosted web edition is **editor-first by default**; AI tools activate only when you point it at a compatible HTTPS backend. A bridge is any stateless deployment of the existing FastAPI app that:
+
+- serves the routes listed by `GET /api/bridge/manifest`;
+- allows the GitHub Pages origin and `Authorization` headers via CORS;
+- accepts `Authorization: Bearer <token>` at the gateway when metered access is enabled;
+- keeps provider API keys server-side — the browser never receives or stores them.
+
+Discovery is unchanged: `?api=https://your-bridge.example`, `localStorage["amg.apiBaseUrl"]`, or **Preferences → Connect**. The manifest is machine-readable, so a deployment can assert its own contract: `GET <backend>/api/bridge/manifest`. Local Electron continues to use the loopback backend and needs none of this.
+
+### Bringing existing cutouts (no account, no credits)
+
+**Batch → Import existing cutouts** converts a folder of prior exports into layered, editable projects in the browser. Name files like `product-bg.png` and `product-cutout.png` (also accepts `background`, `plate`, `foreground`, `product`, `object`, `subject`, `alpha`). Each pair becomes a `ProjectDocument` with its background and cutout stored as `asset://` references, saved to Recent projects and exported through the same PNG/PSD/SVG pipeline. No upload, login, credits or AI call is involved. Cutout-only images get a generated white background.
 
 [`webapp/`](webapp/) is retained only as a **legacy prototype** and is not the web version.
 
@@ -496,6 +511,15 @@ These are the shared viewport-only captures — the interface is identical in bo
 ### 1.8.4 — Ctrl-scaled text frames
 - Hold **Ctrl / Cmd** while dragging a text-box handle: font size (and pixel letter spacing) scale with the frame. Without the modifier, resizing still changes only the box.
 - Works in the desktop installer and the web version — both load the same `frontend/out` export. Discoverable from **Help & Shortcuts** and the font-size control hint.
+
+### 2026-12-14 — Reliability, history and migration
+- Binary assets now live once in a content-addressed IndexedDB store (`asset://` refs); undo history is byte-bounded (64 MB) instead of multiplying full-resolution data URLs, and export/canvas paths resolve the new refs.
+- Saved projects are **archived, never silently deleted**. Recent projects supports open, download, archive/restore and explicit two-click delete.
+- Extraction jobs have a persisted registry, one-hour TTL and `410 Gone` responses; the editor tells the user to re-run instead of polling a lost handle.
+- Saved AI provider keys are encrypted at rest with a machine-local salt (`.gitignore` excludes the salt); the at-rest regression test now asserts ciphertext plus decryptability.
+- **Extraction history** records typed AI steps (tool, params, masks as stored assets, result IDs and minimal removed-layer data). The Layers panel opens a timeline to restore a step baseline or replay with edited parameters.
+- Web AI bridge contract is published at `GET /api/bridge/manifest`, documented in Preferences and above. Batch dialog adds a no-account cutout migration path.
+- The Windows installer in [`electron/dist-v1.8.4/`](electron/dist-v1.8.4/) was rebuilt from the updated frontend and backend bundles.
 
 ### 2026-12-14 — Web import / drop fix and backend diagnostics
 - "Import image" and drag & drop now work on the hosted web version without a backend, by building the backend-equivalent project document in the browser.

@@ -224,6 +224,40 @@ export interface ScopedEdit {
   createdAt: string;
 }
 
+export type ExtractionStepTool =
+  | "grab_object"
+  | "erase_object"
+  | "grab_text"
+  | "text_select"
+  | "auto_detect_objects"
+  | "remove_background"
+  | "extract_all"
+  | "re_inpaint"
+  | "apply_hotspots"
+  | "scoped_edit"
+  | string;
+
+/** One typed AI operation. Results are IDs/asset refs, never a full snapshot. */
+export interface ExtractionStep {
+  id: string;
+  jobId: string;
+  tool: ExtractionStepTool;
+  label: string;
+  params: Record<string, unknown>;
+  resultLayerIds: string[];
+  resultAssetRefs: string[];
+  removedHotspotIds: string[];
+  beforeLayerOrder: string[];
+  beforeHotspotIds?: string[];
+  beforeRemovedObjects?: Record<string, unknown>[];
+  beforeRemovedTexts?: Record<string, unknown>[];
+  beforeRemovedHotspots?: Record<string, unknown>[];
+  beforeBackground: Record<string, unknown>;
+  afterBackground: Record<string, unknown>;
+  createdAt: string;
+  note: string;
+}
+
 export interface ProjectDocument {
   id: string;
   version: 1;
@@ -242,8 +276,21 @@ export interface ProjectDocument {
   inpaintMode: InpaintMode;
   hotspots: Hotspot[];
   scopedEdits: ScopedEdit[];
+  /** Older saved projects have no typed step history. */
+  steps?: ExtractionStep[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface BridgeManifestResponse {
+  version: string;
+  mode: string;
+  baseUrl: string;
+  authHeader: string;
+  authModes: string[];
+  keyCustody: string;
+  endpoints: string[];
+  corsNote: string;
 }
 
 export interface JobStatusResponse {

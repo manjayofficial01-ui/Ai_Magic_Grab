@@ -16,6 +16,11 @@ interface MinimalActionBarProps {
 const button =
   "inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40";
 
+/* F06: at narrow widths the labels hide, so the 1.24:1 subtle border would
+   leave icon-only controls with no visible boundary. Use the 3%+ border. */
+const iconOnlySafe =
+  "border-[var(--border-strong)] sm:border-[var(--border-subtle)]";
+
 export function MinimalActionBar({
   busy,
   disabled = false,
@@ -27,31 +32,32 @@ export function MinimalActionBar({
 }: MinimalActionBarProps) {
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3">
-      <span className="hidden min-w-0 flex-1 truncate text-[11px] text-[var(--text-muted)] md:block">
+      <span className="hidden min-w-0 flex-1 truncate text-xs text-[var(--text-muted)] md:block">
         {toolHint}
       </span>
-      <div className="flex items-center gap-1.5 md:ml-0 ml-auto">
-        <button type="button" disabled={busy || disabled} onClick={onAutoDetect} className={button} title="Auto-detect objects">
-          <Layers3 className="h-3.5 w-3.5" />
+      <div className="ml-auto flex items-center gap-1.5 md:ml-0">
+        <button type="button" disabled={busy || disabled} onClick={onAutoDetect} className={`${button} ${iconOnlySafe}`} title="Auto-detect objects" aria-label="Auto grab">
+          <Layers3 className="h-4 w-4" />
           <span className="hidden sm:inline">Auto grab</span>
         </button>
-        <button type="button" disabled={busy || disabled} onClick={onGrabText} className={button} title="Grab all text">
-          <Type className="h-3.5 w-3.5" />
+        <button type="button" disabled={busy || disabled} onClick={onGrabText} className={`${button} ${iconOnlySafe}`} title="Grab all text" aria-label="Grab all text">
+          <Type className="h-4 w-4" />
           <span className="hidden sm:inline">Grab text</span>
         </button>
+        {/*
+          F01: Export PNG is the only primary CTA. Extract all stays the
+          strongest secondary action via a 3:1 border, never a dark fill.
+        */}
         <button
           type="button"
           disabled={busy || disabled}
           onClick={onExtractAll}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 ${
-            hasLayers
-              ? "border border-[var(--border-strong)] bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
-              : "bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
-          }`}
+          className={`${button} ${hasLayers ? "border-[var(--border-strong)] text-[var(--text-primary)]" : ""}`}
           title="Extract all objects and text"
+          aria-label="Extract all objects and text"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          Extract all
+          <Sparkles className="h-4 w-4" />
+          <span className="hidden sm:inline">Extract all</span>
         </button>
       </div>
     </div>

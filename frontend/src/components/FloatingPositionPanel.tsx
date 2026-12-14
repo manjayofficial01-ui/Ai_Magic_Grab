@@ -45,15 +45,15 @@ export function FloatingPositionPanel({ hostRef, resetKey, onClose, children }: 
     >
       <div className="mb-3 flex items-center gap-2">
         <DragHandle {...bar.dragHandleProps} label="Move position panel" />
-        <Move3d className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-        <span className="text-xs font-semibold">Position</span>
+        <Move3d className="h-4 w-4 text-[var(--text-muted)]" />
+        <span className="text-xs font-medium">Position</span>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close Position panel"
-          className="ml-auto inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
       {children}

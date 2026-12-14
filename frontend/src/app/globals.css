@@ -1,53 +1,114 @@
 @import "tailwindcss";
 
-/* One calm, light studio palette. The rebuilt UI deliberately has no theme switch. */
+/*
+ * Tailwind v4 theme overrides. Every value here is part of one declared scale;
+ * components must not invent their own sizes. Radius moves 6 -> 8px (F11),
+ * and the type scale collapses 10/11/12/13px into 12/14/16/20/24px (F04).
+ */
+@theme {
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 14px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+}
+
+/*
+ * One calm, light studio palette — OKLCH anchor oklch(55% 0.15 250),
+ * harmony model: Shades. Every neutral carries 0.4-1.2% of the anchor hue;
+ * no pure black, no untyped gray. Derived from one hue, not sampled hexes.
+ */
 :root,
 [data-theme],
 [data-theme="light"],
 [data-theme="dark"],
 [data-theme="canva"] {
-  --bg-canvas: #f6f7f9;
-  --bg-panel: #ffffff;
-  --bg-elevated: #f1f3f5;
-  --bg-overlay: #ffffff;
+  /* 11-step tinted neutral ramp (hue 250) */
+  --neutral-50: oklch(99.2% 0.004 250);
+  --neutral-100: oklch(97% 0.006 250);
+  --neutral-200: oklch(91% 0.008 250);
+  --neutral-300: oklch(84% 0.01 250);
+  --neutral-400: oklch(72% 0.011 250);
+  --neutral-500: oklch(62% 0.012 250);
+  --neutral-700: oklch(45% 0.012 250);
+  --neutral-900: oklch(22% 0.01 250);
+  --neutral-950: oklch(15% 0.008 250);
 
-  --border-subtle: #e4e7eb;
-  /* Input and select borders are the only thing that identifies those controls,
-     so they must clear the 3:1 non-text contrast floor (WCAG 2.2, 1.4.11):
-     3.21:1 on --bg-canvas, 3.44:1 on --bg-panel. */
-  --border-strong: #848b94;
+  /* Primary ramp — Shades of the single anchor hue (F16/F22) */
+  --primary-400: oklch(70% 0.13 250);
+  --primary-600: oklch(55% 0.15 250);
+  --primary-700: oklch(48% 0.15 250);
 
-  --text-primary: #15181d;
-  --text-secondary: #555e69;
-  /* Secondary and micro-type must clear the 4.5:1 text floor: 5.03:1 on
-     --bg-canvas, 5.39:1 on --bg-panel. */
-  --text-muted: #636b76;
+  /* Logical surfaces: panel is lighter than canvas */
+  --bg-canvas: var(--neutral-100);
+  --bg-panel: var(--neutral-50);
+  --bg-elevated: var(--neutral-100);
+  --bg-overlay: var(--neutral-50);
 
-  --accent: #181b20;
-  --accent-hover: #2d323a;
-  --accent-text: #1d4ed8;
-  --accent-border: #a9c2f2;
-  --focus: #2563eb;
+  /* 3:1 minimum for control boundaries (WCAG 2.2 §1.4.11) */
+  --border-subtle: var(--neutral-200);
+  --border-strong: var(--neutral-500);
 
-  --success: #137a4a;
-  --warning: #a16207;
-  --danger: #b42318;
+  --text-primary: var(--neutral-950);
+  --text-secondary: var(--neutral-700);
+  --text-muted: var(--neutral-700);
 
-  --checker-a: #eceef1;
-  --checker-b: #f8f9fa;
+  --accent: var(--neutral-950);
+  --accent-hover: var(--neutral-900);
+  --accent-text: var(--primary-600);
+  --accent-border: var(--primary-400);
+  --focus: var(--primary-600);
 
-  --scrim: rgb(15 23 42 / 0.28);
-  --surface-chip: #15181d;
-  --chip-ink: #ffffff;
-  --text-selection: rgb(37 99 235 / 0.14);
+  /* Semantic hues matched to the anchor's L/C band */
+  --success: oklch(52% 0.12 150);
+  --warning: oklch(55% 0.11 75);
+  --danger: oklch(52% 0.17 25);
 
-  --shadow-e1: 0 1px 2px rgb(15 23 42 / 0.05);
-  --shadow-e2: 0 2px 8px rgb(15 23 42 / 0.06);
-  --shadow-e3: 0 12px 32px rgb(15 23 42 / 0.12);
+  --checker-a: var(--neutral-200);
+  --checker-b: var(--neutral-50);
+
+  --scrim: oklch(25% 0.03 250 / 0.28);
+  --surface-chip: var(--neutral-950);
+  --chip-ink: var(--neutral-50);
+  --text-selection: oklch(55% 0.15 250 / 0.14);
+
+  /* Elevation tinted with the anchor hue — never pure black (F12) */
+  --shadow-e1: 0 1px 2px oklch(25% 0.03 250 / 0.08);
+  --shadow-e2: 0 4px 8px oklch(25% 0.03 250 / 0.1);
+  --shadow-e3: 0 12px 32px oklch(25% 0.03 250 / 0.14);
+  --shadow-focus-ring: 0 0 0 1px oklch(25% 0.03 250 / 0.28);
+  --overlay-scrim-strong: oklch(25% 0.03 250 / 0.15);
+
+  /* Component scales */
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-lg: 40px;
+  --hit-area: 44px;
 
   --motion-fast: 120ms;
-  --motion-base: 180ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Three control heights, used everywhere instead of ad-hoc h-6/h-7/h-9 (F03). */
+@layer components {
+  .amg-h-sm { height: var(--control-sm); }
+  .amg-h-md { height: var(--control-md); }
+  .amg-h-lg { height: var(--control-lg); }
+
+  /* ALL-CAPS eyebrows need +4% tracking (F18). */
+  .amg-caps {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
 }
 
 * {
@@ -67,7 +128,8 @@ body {
 }
 
 body {
-  font-size: 13px;
+  /* F04: 13px was below a usable web body size. 14px is the compact-tool floor. */
+  font-size: 14px;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -82,6 +144,21 @@ textarea {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+/* F14: every control needs active feedback, not just hover. */
+button:not(:disabled):active,
+[role=button]:not([aria-disabled=true]):active {
+  filter: brightness(0.94);
+}
+
+/* F15: on touch screens the hit area grows to 44px without changing the
+   visible icon size, so dense desktop controls stay compact. */
+@media (pointer: coarse) {
+  button:not(:disabled),
+  [role=button] {
+    min-height: var(--hit-area);
+  }
 }
 
 ::selection {
@@ -139,7 +216,7 @@ input[type="range"] {
   border: 2px solid var(--accent);
   border-radius: 999px;
   background: var(--bg-panel);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.28);
+  box-shadow: var(--shadow-focus-ring);
 }
 
 .ui-range::-moz-range-track {
@@ -287,6 +364,25 @@ input[type="range"] {
   background: var(--text-muted);
   border: 2px solid var(--bg-elevated);
   border-radius: 6px;
+}
+
+/* CSS full screen, used when the browser refuses the Fullscreen API request
+   (iframe without allowfullscreen, embedded web view). Keeps the app above
+   everything else in the page. */
+.amg-fullscreen-fallback {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  background: var(--bg-canvas);
+}
+
+/* While the API full screen is active the root should fill the screen too. */
+:fullscreen {
+  background: var(--bg-canvas);
 }
 
 @media (prefers-reduced-motion: reduce) {

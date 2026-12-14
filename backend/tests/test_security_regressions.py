@@ -152,7 +152,12 @@ def test_ai_settings_persist_outside_the_served_root(client: TestClient, tmp_pat
     stored = tmp_path / "config" / "ai-settings.json"
     assert stored.is_file(), "the settings file was not written to the credential directory"
     assert not (tmp_path / "storage" / "ai-settings.json").exists()
-    assert json.loads(stored.read_text(encoding="utf-8"))["providers"]["openai"]["apiKey"] == SECRET
+    # S5: at-rest keys are encrypted with a machine-local salt, never plaintext.
+    stored_key = json.loads(stored.read_text(encoding="utf-8"))["providers"]["openai"]["apiKey"]
+    assert stored_key != SECRET
+    assert stored_key.startswith("enc:")
+    reloaded = AISettingsStore(get_settings()).load()
+    assert reloaded["providers"]["openai"]["apiKey"] == SECRET
 
     # Still readable through its own API - and still masked.
     again = client.get("/api/ai/settings")

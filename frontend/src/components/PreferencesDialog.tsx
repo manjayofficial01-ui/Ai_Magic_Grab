@@ -5,6 +5,7 @@ import { Download, RotateCcw, Server, Settings, Upload, X } from "lucide-react";
 import {
   configureBackend,
   fetchHealth,
+  getApiBaseUrl,
   getBackendConfig,
   probeBackendUrl,
   type HealthReport,
@@ -192,7 +193,7 @@ export function PreferencesDialog({
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="flex items-center gap-2">
             <Settings className="h-5 w-5 text-[var(--accent-text)]" />
-            <h2 id="prefs-title" className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 id="prefs-title" className="text-base font-bold text-[var(--text-primary)]">
               Preferences &amp; Provider Status
             </h2>
           </div>
@@ -208,7 +209,7 @@ export function PreferencesDialog({
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
           <section className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <h3 className="text-xs font-medium uppercase tracking-widerr text-[var(--text-secondary)]">
               Accessibility &amp; Shortcuts
             </h3>
             <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
@@ -216,7 +217,7 @@ export function PreferencesDialog({
                 <div className="font-medium text-[var(--text-primary)]">
                   Enable single-key tool shortcuts (V, G, B…)
                 </div>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                   Turn off for speech-input or screen-reader workflows (WCAG 2.1.4). Modifier shortcuts
                   (Ctrl+Z, Ctrl+K) stay active.
                 </p>
@@ -257,7 +258,7 @@ export function PreferencesDialog({
           </section>
 
           <section className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <h3 className="text-xs font-medium uppercase tracking-widerr text-[var(--text-secondary)]">
               Editor Defaults
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -338,19 +339,19 @@ export function PreferencesDialog({
 
           <section className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <h3 className="text-xs font-medium uppercase tracking-widerr text-[var(--text-secondary)]">
                 Workspace Panels
               </h3>
               <button
                 type="button"
                 onClick={onResetToolbarLayouts}
-                className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)]"
+                className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)]"
               >
-                <RotateCcw className="h-3 w-3" />
+                <RotateCcw className="h-4 w-4" />
                 Reset layout
               </button>
             </div>
-            <p className="text-[11px] leading-4 text-[var(--text-muted)]">
+            <p className="text-xs leading-4 text-[var(--text-muted)]">
               The minimal workspace keeps one panel configurable. The tool rail and the Properties panel
               are always docked to their edges, so orientation, position and docking controls were
               removed rather than left without an effect. Values are exported with Preferences.
@@ -378,12 +379,12 @@ export function PreferencesDialog({
           </section>
 
           <section className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              <Server className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widerr text-[var(--text-secondary)]">
+              <Server className="h-4 w-4 text-[var(--accent-text)]" />
               Backend AI Providers (configured in .env)
             </div>
             {health ? (
-              <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-mono text-[11px] sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-mono text-xs sm:grid-cols-3">
                 <div>Engine: {health.segmentationEngine || health.sam2Provider}</div>
                 <div>SAM 2: {health.sam2Provider}</div>
                 <div>OCR: {health.ocrProvider}</div>
@@ -396,8 +397,8 @@ export function PreferencesDialog({
                 <div>Backend: {health.version || "unknown"}</div>
               </div>
             ) : backendConfig.localMode ? (
-              <div className="rounded-lg border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3 text-[11px] leading-5 text-[var(--text-secondary)]">
-                <p className="font-semibold text-[var(--text-primary)]">Browser-local mode — no backend connected.</p>
+              <div className="rounded-lg border border-[var(--accent-border)]/50 bg-[var(--bg-canvas)] p-3 text-xs leading-5 text-[var(--text-secondary)]">
+                <p className="font-medium text-[var(--text-primary)]">Browser-local mode — no backend connected.</p>
                 <p className="mt-1">
                   Image import, drag &amp; drop, drawing tools, layers, style editing, exports and
                   autosave all work offline. AI tools (extract object, grab text, inpaint, OCR and
@@ -407,7 +408,7 @@ export function PreferencesDialog({
                 </p>
               </div>
             ) : healthError ? (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[11px] leading-5">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs leading-5">
                 <p className="text-[var(--danger)]">
                   Backend unreachable at {backendConfig.apiBaseUrl} — {healthError}
                 </p>
@@ -420,9 +421,27 @@ export function PreferencesDialog({
               <p className="text-[var(--text-muted)]">Checking backend health...</p>
             )}
 
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs leading-5 text-[var(--text-secondary)]">
+              <p className="font-medium text-[var(--text-primary)]">Web AI bridge contract</p>
+              <p className="mt-1">
+                A compatible HTTPS host can serve the same FastAPI routes with bearer-token
+                auth and CORS for this page origin. Provider keys stay server-side; the browser
+                only sends images and job parameters. The static web build discovers the host
+                through <span className="font-mono">?api=</span> or the saved backend URL.
+              </p>
+              <a
+                href={`${getApiBaseUrl()}/api/bridge/manifest`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1.5 inline-flex text-[var(--accent-text)] hover:underline"
+              >
+                Open machine-readable bridge manifest
+              </a>
+            </div>
+
             {!health ? (
               <div className="space-y-1.5">
-                <label htmlFor="backend-url" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <label htmlFor="backend-url" className="block text-xs font-medium text-[var(--text-secondary)]">
                   Backend API URL
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -432,33 +451,33 @@ export function PreferencesDialog({
                     onChange={(event) => setBackendUrl(event.target.value)}
                     placeholder="https://your-backend.example"
                     spellCheck={false}
-                    className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5 font-mono text-[11px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                    className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5 font-mono text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                   />
                   <button
                     type="button"
                     disabled={connectBusy}
                     onClick={() => void handleConnectBackend()}
-                    className="inline-flex min-h-7 items-center rounded-md border border-[var(--accent-border)] bg-[var(--bg-panel)] px-2.5 text-[11px] font-semibold text-[var(--accent-text)] hover:border-[var(--accent)] disabled:opacity-50"
+                    className="inline-flex min-h-7 items-center rounded-md border border-[var(--accent-border)] bg-[var(--bg-panel)] px-2.5 text-xs font-medium text-[var(--accent-text)] hover:border-[var(--accent)] disabled:opacity-50"
                   >
                     {connectBusy ? "Connecting…" : "Connect"}
                   </button>
                 </div>
-                <p className="text-[11px] leading-4 text-[var(--text-muted)]">
+                <p className="text-xs leading-4 text-[var(--text-muted)]">
                   Saved to <span className="font-mono">localStorage["amg.apiBaseUrl"]</span> and used on the next
                   load; <span className="font-mono">?api=</span> overrides it.
                 </p>
               </div>
             ) : null}
             {connectMessage ? (
-              <p role="status" className={`text-[11px] leading-4 ${connectOk ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>
+              <p role="status" className={`text-xs leading-4 ${connectOk ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>
                 {connectMessage}
               </p>
             ) : null}
 
-            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+            <p className="font-mono text-xs text-[var(--text-muted)]">
               Backend URL: {backendConfig.apiBaseUrl} · {backendConfig.isElectron ? "Electron" : "Web"}
             </p>
-            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+            <p className="font-mono text-xs text-[var(--text-muted)]">
               App: v{APP_VERSION} · build {APP_BUILD}
             </p>
           </section>
@@ -482,7 +501,7 @@ export function PreferencesDialog({
               onClick={exportConfig}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-border)]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
               Export JSON
             </button>
             <button
@@ -490,7 +509,7 @@ export function PreferencesDialog({
               onClick={() => importRef.current?.click()}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-border)]"
             >
-              <Upload className="h-3.5 w-3.5" />
+              <Upload className="h-4 w-4" />
               Import JSON
             </button>
             <input
@@ -511,7 +530,7 @@ export function PreferencesDialog({
               }}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-4 w-4" />
               Reset
             </button>
           </div>
@@ -522,7 +541,7 @@ export function PreferencesDialog({
                 onClose();
                 onOpenAI();
               }}
-              className="min-h-8 rounded-md border border-[var(--accent-border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--accent-text)]"
+              className="min-h-8 rounded-md border border-[var(--accent-border)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--accent-text)]"
             >
               AI Providers
             </button>
@@ -532,14 +551,14 @@ export function PreferencesDialog({
                 onClose();
                 onOpenMCP();
               }}
-              className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+              className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
             >
               MCP Servers
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="min-h-8 rounded-md bg-[var(--accent)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+              className="min-h-8 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
             >
               Done
             </button>

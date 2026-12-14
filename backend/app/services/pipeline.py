@@ -3,10 +3,12 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import json
 import math
 import time
 import uuid
 from datetime import datetime, timezone
+from typing import Any
 
 import cv2
 import numpy as np
@@ -19,6 +21,7 @@ from app.schemas.project import (
     BatchStatusResponse,
     BoundingBox,
     DepthPreviewResponse,
+    ExtractionStepRecord,
     DetectPreviewResponse,
     DetectedObjectPreview,
     FullExtractRequest,
@@ -100,6 +103,64 @@ def _versioned_url(url: str) -> str:
     return f"{url}{sep}v={int(time.time() * 1000)}"
 
 
+JOB_TTL_SECONDS = 60 * 60
+JOB_INDEX_KEY = "jobs/index.json"
+
+
+class JobExpiredError(Exception):
+    """A job handle outlived its TTL or belonged to a previous backend process."""
+
+    def __init__(self, job_id: str) -> None:
+        super().__init__(f"Job '{job_id}' has expired. Re-run the action on your saved project.")
+        self.job_id = job_id
+
+
+MAX_EXTRACTION_STEPS = 100
+
+
+def _background_state(project: ProjectDocument) -> dict[str, Any]:
+    """Minimal background state needed to undo or replay an AI step."""
+    return {
+        "imageUrl": project.background.image_url,
+        "cleanPlateUrl": project.background.clean_plate_url,
+        "combinedMaskUrl": project.background.combined_mask_url,
+        "plateRevision": project.background.plate_revision,
+        "erasedMaskUrls": list(project.background.erased_mask_urls),
+    }
+
+
+def _step_baseline(project: ProjectDocument) -> dict[str, Any]:
+    """Capture IDs plus full data for layers/pins a step may remove.
+
+    Only removed entries are copied into the persisted step, so this stays far
+    smaller than cloning the whole document on every edit (audit U4).
+    """
+    return {
+        "objectIds": [item.id for item in project.objects],
+        "textIds": [item.id for item in project.texts],
+        "hotspotIds": [item.id for item in project.hotspots],
+        "objects": [
+            _json_safe(item.model_dump(mode="json", by_alias=True)) for item in project.objects
+        ],
+        "texts": [
+            _json_safe(item.model_dump(mode="json", by_alias=True)) for item in project.texts
+        ],
+        "hotspots": [
+            _json_safe(item.model_dump(mode="json", by_alias=True)) for item in project.hotspots
+        ],
+        "layerOrder": list(project.layer_order),
+        "background": _background_state(project),
+    }
+
+
+def _json_safe(value: Any) -> Any:
+    """Pydantic models are dumped in JSON mode already; this catches stragglers."""
+    try:
+        return json.loads(json.dumps(value, default=str))
+    except (TypeError, ValueError):
+        return {"note": "Parameters could not be serialised for replay."}
+
+
 class PipelineOrchestrator:
     """Coordinates project persistence, non-blocking inference jobs, and clean-plate inpainting."""
 
@@ -118,6 +179,52 @@ class PipelineOrchestrator:
         self._tasks: set[asyncio.Task[None]] = set()
         self._job_tasks: dict[str, asyncio.Task[None]] = {}
         self._batch_tasks: dict[str, asyncio.Task[None]] = {}
+        # Bounded, persisted job registry (audit S3). A backend restart can no
+        # longer leave the UI polling a handle that simply returns 404.
+        self._job_timestamps: dict[str, float] = {}
+        self._known_jobs: dict[str, str] = {}
+
+    async def load_persisted_jobs(self) -> None:
+        """Restore knowledge of jobs from previous processes, marked expired."""
+        try:
+            raw = await self.storage.get_bytes(JOB_INDEX_KEY)
+            payload = json.loads(raw.decode("utf-8"))
+            if isinstance(payload, dict):
+                self._known_jobs = {
+                    str(key): str(value.get("projectId", ""))
+                    for key, value in payload.items()
+                    if isinstance(value, dict)
+                }
+        except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError):
+            self._known_jobs = {}
+
+    def _persist_job_index(self) -> None:
+        payload = {
+            job_id: {
+                "projectId": job.project_id,
+                "stage": job.stage.value if hasattr(job.stage, "value") else str(job.stage),
+                "updatedAt": self._job_timestamps.get(job_id, time.time()),
+            }
+            for job_id, job in self._jobs.items()
+        }
+        # Fire-and-forget: persistence must never block an inference job.
+        task = asyncio.create_task(self.storage.put_bytes(JOB_INDEX_KEY, json.dumps(payload).encode("utf-8")))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    def _prune_expired_jobs(self) -> None:
+        now = time.time()
+        stale = [
+            job_id
+            for job_id, updated in self._job_timestamps.items()
+            if now - updated > JOB_TTL_SECONDS
+        ]
+        for job_id in stale:
+            self._jobs.pop(job_id, None)
+            self._job_timestamps.pop(job_id, None)
+            self._known_jobs[job_id] = self._known_jobs.get(job_id, "")
+        if stale:
+            self._persist_job_index()
 
     def _lock_for(self, project_id: str) -> asyncio.Lock:
         lock = self._project_locks.get(project_id)
@@ -156,14 +263,19 @@ class PipelineOrchestrator:
             return updated
 
     def get_job(self, job_id: str) -> JobStatusResponse:
+        self._prune_expired_jobs()
         job = self._jobs.get(job_id)
         if job is None:
+            if job_id in self._known_jobs:
+                raise JobExpiredError(job_id)
             raise FileNotFoundError(f"Job '{job_id}' not found.")
         return job
 
     def cancel_job(self, job_id: str) -> JobStatusResponse:
         job = self._jobs.get(job_id)
         if job is None:
+            if job_id in self._known_jobs:
+                raise JobExpiredError(job_id)
             raise FileNotFoundError(f"Job '{job_id}' not found.")
 
         project = self._projects.get(job.project_id)
@@ -206,6 +318,8 @@ class PipelineOrchestrator:
         else:
             project.active_job_id = job_id
 
+        self._job_timestamps[job_id] = time.time()
+        self._known_jobs[job_id] = project.id
         self._jobs[job_id] = JobStatusResponse(
             jobId=job_id,
             projectId=project.id,
@@ -215,6 +329,8 @@ class PipelineOrchestrator:
             error=error,
             project=project if stage in (PipelineStage.READY, PipelineStage.ERROR) else None,
         )
+        if stage in (PipelineStage.READY, PipelineStage.ERROR):
+            self._persist_job_index()
 
     async def create_project_from_upload(self, filename: str, data: bytes) -> ProjectDocument:
         _, normalized_png, _, width, height = await asyncio.to_thread(
@@ -464,7 +580,120 @@ class PipelineOrchestrator:
         project.dilation_radius = dilation_radius
         project.inpaint_mode = inpaint_mode
 
-    def _spawn_job(self, project_id: str, initial_stage: PipelineStage, message: str, coro_factory) -> JobStatusResponse:
+    async def _persist_step_mask(
+        self, project_id: str, job_id: str, mask_png: Any
+    ) -> str | None:
+        """Move a replay mask out of the document and into the asset store."""
+        if not isinstance(mask_png, str) or "," not in mask_png:
+            return None
+        if not mask_png.startswith("data:image/"):
+            return None
+        try:
+            raw = base64.b64decode(mask_png.split(",", 1)[1], validate=False)
+        except (ValueError, TypeError):
+            return None
+        if not raw or len(raw) > 8_000_000:
+            return None
+        try:
+            return await self.storage.put_bytes(
+                f"projects/{project_id}/step_masks/{job_id}.png",
+                raw,
+                content_type="image/png",
+            )
+        except (OSError, ValueError):
+            return None
+
+    async def _record_extraction_step(
+        self,
+        project: ProjectDocument,
+        job_id: str,
+        tool: str,
+        label: str,
+        params: dict[str, Any] | None,
+        baseline: dict[str, Any],
+    ) -> None:
+        """Append one typed AI step after a job succeeds (audit U4)."""
+        step_params = _json_safe(params or {})
+        mask_png = step_params.pop("maskPng", None)
+        mask_ref = await self._persist_step_mask(project.id, job_id, mask_png)
+        if mask_ref:
+            step_params["maskRef"] = mask_ref
+        elif mask_png:
+            step_params["maskAttached"] = True
+
+        before_object_ids = list(baseline["objectIds"])
+        before_text_ids = list(baseline["textIds"])
+        before_hotspot_ids = list(baseline["hotspotIds"])
+        before_objects = set(before_object_ids)
+        before_texts = set(before_text_ids)
+        after_objects = {item.id for item in project.objects}
+        after_texts = {item.id for item in project.texts}
+        after_hotspots = {item.id for item in project.hotspots}
+
+        result_layer_ids = [item.id for item in project.objects if item.id not in before_objects]
+        result_layer_ids += [item.id for item in project.texts if item.id not in before_texts]
+        removed_object_ids = before_objects - after_objects
+        removed_text_ids = before_texts - after_texts
+
+        assets: list[str] = []
+        for layer in project.objects:
+            if layer.id in result_layer_ids:
+                assets.extend([layer.image_url, layer.mask_url])
+        for layer in project.texts:
+            if layer.id in result_layer_ids:
+                assets.append(layer.mask_url)
+        after_bg = _background_state(project)
+        before_bg = baseline["background"]
+        for key in ("imageUrl", "cleanPlateUrl", "combinedMaskUrl"):
+            if after_bg.get(key) and after_bg.get(key) != before_bg.get(key):
+                assets.append(after_bg[key])
+        if mask_ref:
+            assets.append(mask_ref)
+
+        # Persist only entries this step actually removed; unchanged layers stay
+        # in the live document and do not need a second copy.
+        before_removed_objects = [
+            data for data in baseline["objects"] if data.get("id") in removed_object_ids
+        ]
+        before_removed_texts = [
+            data for data in baseline["texts"] if data.get("id") in removed_text_ids
+        ]
+        removed_hotspot_ids = [item for item in before_hotspot_ids if item not in after_hotspots]
+        before_removed_hotspots = [
+            data for data in baseline["hotspots"] if data.get("id") in set(removed_hotspot_ids)
+        ]
+
+        step = ExtractionStepRecord(
+            id=f"step_{uuid.uuid4().hex[:10]}",
+            jobId=job_id,
+            tool=tool,
+            label=label,
+            params=step_params,
+            resultLayerIds=list(dict.fromkeys(result_layer_ids)),
+            resultAssetRefs=[item for item in dict.fromkeys(assets) if isinstance(item, str) and item],
+            removedHotspotIds=removed_hotspot_ids,
+            beforeLayerOrder=list(baseline["layerOrder"]),
+            beforeHotspotIds=before_hotspot_ids,
+            beforeRemovedObjects=_json_safe(before_removed_objects),
+            beforeRemovedTexts=_json_safe(before_removed_texts),
+            beforeRemovedHotspots=_json_safe(before_removed_hotspots),
+            beforeBackground=_json_safe(before_bg),
+            afterBackground=_json_safe(after_bg),
+            note="Replay restores this step's baseline before re-running it.",
+        )
+        project.steps = [*project.steps, step][-MAX_EXTRACTION_STEPS:]
+
+    def _spawn_job(
+        self,
+        project_id: str,
+        initial_stage: PipelineStage,
+        message: str,
+        coro_factory,
+        step_tool: str | None = None,
+        step_label: str | None = None,
+        step_params: dict[str, Any] | None = None,
+    ) -> JobStatusResponse:
+        self._prune_expired_jobs()
         job_id = f"job_{uuid.uuid4().hex[:10]}"
         project = self._projects.get(project_id)
         if project is None:
@@ -475,8 +704,18 @@ class PipelineOrchestrator:
         async def runner() -> None:
             async with self._lock_for(project_id):
                 proj = await self.get_project(project_id)
+                baseline = _step_baseline(proj) if step_tool else None
                 try:
                     await coro_factory(job_id, proj)
+                    if step_tool and baseline is not None:
+                        await self._record_extraction_step(
+                            proj,
+                            job_id,
+                            step_tool,
+                            step_label or step_tool.replace("_", " "),
+                            step_params,
+                            baseline,
+                        )
                     await self._save_project(proj)
                     self._update_job(job_id, proj, PipelineStage.READY, 100, "Complete")
                 except asyncio.CancelledError:
@@ -609,7 +848,15 @@ class PipelineOrchestrator:
                 proj, radius, mode, fill_only=not req.auto_inpaint
             )
 
-        return self._spawn_job(project_id, PipelineStage.SEGMENTING, "Queued object extraction...", work)
+        return self._spawn_job(
+            project_id,
+            PipelineStage.SEGMENTING,
+            "Queued object extraction...",
+            work,
+            step_tool="erase_object" if req.discard_layer else "grab_object",
+            step_label="Magic Eraser" if req.discard_layer else "Grab Object",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     async def _make_hotspot(
         self,
@@ -873,7 +1120,13 @@ class PipelineOrchestrator:
             )
 
         return self._spawn_job(
-            project_id, PipelineStage.SEGMENTING, "Queued scoped hotspot edit...", work
+            project_id,
+            PipelineStage.SEGMENTING,
+            "Queued scoped hotspot edit...",
+            work,
+            step_tool="scoped_edit",
+            step_label="Scoped Hotspot Edit",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
 
     async def preview_auto_detect(
@@ -1032,7 +1285,13 @@ class PipelineOrchestrator:
             proj.background.image_url = plate_url
 
         return self._spawn_job(
-            project_id, PipelineStage.SEGMENTING, "Queued background removal...", work
+            project_id,
+            PipelineStage.SEGMENTING,
+            "Queued background removal...",
+            work,
+            step_tool="remove_background",
+            step_label="Remove Background",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
 
     async def start_auto_detect_objects(
@@ -1064,7 +1323,15 @@ class PipelineOrchestrator:
                 mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
                 await self._rebuild_clean_plate(proj, radius, mode)
 
-        return self._spawn_job(project_id, PipelineStage.SEGMENTING, "Queued auto object detection...", work)
+        return self._spawn_job(
+            project_id,
+            PipelineStage.SEGMENTING,
+            "Queued auto object detection...",
+            work,
+            step_tool="auto_detect_objects",
+            step_label="Auto-Detect Objects",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     async def start_text_select(
         self, project_id: str, req: TextSelectRequest
@@ -1148,7 +1415,13 @@ class PipelineOrchestrator:
             )
 
         return self._spawn_job(
-            project_id, PipelineStage.SEGMENTING, "Queued AI text selection...", work
+            project_id,
+            PipelineStage.SEGMENTING,
+            "Queued AI text selection...",
+            work,
+            step_tool="text_select",
+            step_label="AI Text Selection",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
 
     async def _run_text_and_fonts(
@@ -1292,7 +1565,15 @@ class PipelineOrchestrator:
                 mode = req.inpaint_mode if req.inpaint_mode is not None else proj.inpaint_mode
                 await self._rebuild_clean_plate(proj, radius, mode)
 
-        return self._spawn_job(project_id, PipelineStage.OCR, "Queued OCR & font matching...", work)
+        return self._spawn_job(
+            project_id,
+            PipelineStage.OCR,
+            "Queued OCR & font matching...",
+            work,
+            step_tool="grab_text",
+            step_label="Grab Text",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     async def _run_full_extract(
         self, job_id: str, proj: ProjectDocument, req: FullExtractRequest
@@ -1332,7 +1613,15 @@ class PipelineOrchestrator:
         async def work(job_id: str, proj: ProjectDocument) -> None:
             await self._run_full_extract(job_id, proj, req)
 
-        return self._spawn_job(project_id, PipelineStage.SEGMENTING, "Queued full layer extraction...", work)
+        return self._spawn_job(
+            project_id,
+            PipelineStage.SEGMENTING,
+            "Queued full layer extraction...",
+            work,
+            step_tool="extract_all",
+            step_label="Extract All",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     async def preview_depth(self, project_id: str) -> DepthPreviewResponse:
         """Local depth + normal preview. Labelled as an estimate on every response."""
@@ -1451,7 +1740,15 @@ class PipelineOrchestrator:
                 excluded_layer_ids=set(req.excluded_layer_ids),
             )
 
-        return self._spawn_job(project_id, PipelineStage.INPAINTING, "Queued background reconstruction...", work)
+        return self._spawn_job(
+            project_id,
+            PipelineStage.INPAINTING,
+            "Queued background reconstruction...",
+            work,
+            step_tool="re_inpaint",
+            step_label="Rebuild Background",
+            step_params=req.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     async def merge_layers(self, project_id: str, layer_ids: list[str]) -> ProjectDocument:
         """Rasterize and merge selected editable layers into one object layer."""

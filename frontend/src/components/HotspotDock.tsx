@@ -40,8 +40,8 @@ export function HotspotDock({
   return (
     <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-          <CircleDot className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-widerr text-[var(--text-secondary)]">
+          <CircleDot className="h-4 w-4 text-[var(--accent-text)]" />
           Object hotspots
           <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-xs leading-[18px] text-[var(--text-muted)]">
             {hotspots.length}
@@ -55,7 +55,7 @@ export function HotspotDock({
           title="Scan the image and place a white circle on each object"
                               className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] disabled:opacity-45"
         >
-          <ScanLine className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+          <ScanLine className="h-4 w-4 text-[var(--accent-text)]" />
           {busy ? "Working..." : "Scan objects"}
         </button>
 
@@ -66,7 +66,7 @@ export function HotspotDock({
           aria-pressed={showHotspots}
           className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-transparent px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
-          {showHotspots ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          {showHotspots ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
           {showHotspots ? "Hide pins" : "Show pins"}
         </button>
 
@@ -93,10 +93,10 @@ export function HotspotDock({
                   onClick={() => onToggle(hotspot.id)}
                   aria-pressed={selected}
                   title={`${hotspot.label} · ${Math.round(hotspot.confidence * 100)}% confidence`}
-                  className="inline-flex min-h-6 items-center gap-1.5 rounded-full px-1"
+                  className="inline-flex min-h-7 items-center gap-1.5 rounded-full px-1"
                 >
                   <span
-                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
                       selected
                         ? "bg-[var(--accent)] text-white"
                         : "bg-[var(--surface-chip)] text-[var(--chip-ink)] ring-1 ring-[var(--chip-ink)]"
@@ -113,7 +113,7 @@ export function HotspotDock({
                   title="Dismiss this pin"
                   className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4" />
                 </button>
               </span>
             );
@@ -135,9 +135,9 @@ export function HotspotDock({
           disabled={busy || selectedIds.length !== 1}
           onClick={onAddText}
           title="Place text that bends with the selected object's surface"
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-45"
         >
-          <Type className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+          <Type className="h-4 w-4 text-[var(--accent-text)]" />
           Add text
         </button>
         <button
@@ -145,9 +145,9 @@ export function HotspotDock({
           disabled={busy || selectedIds.length === 0}
           onClick={onApply}
           title="Cut only the selected pins into layers and rebuild only those pixels"
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
         >
-          <Sparkles className="h-3.5 w-3.5" />
+          <Sparkles className="h-4 w-4" />
           Scoped edit{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
         </button>
       </div>

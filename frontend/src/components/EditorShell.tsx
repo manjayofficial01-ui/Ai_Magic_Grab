@@ -26,6 +26,8 @@ import {
 } from "@/components/MinimalTopBar";
 import { PreferencesDialog } from "@/components/PreferencesDialog";
 import { PreflightDialog } from "@/components/PreflightDialog";
+import { RecentProjectsDialog } from "@/components/RecentProjectsDialog";
+import { StepTimelineDialog } from "@/components/StepTimelineDialog";
 import { contextTitle, type ExtractionAction, type PropertiesContext } from "@/components/toolbarContext";
 import {
   addHotspot,
@@ -40,6 +42,8 @@ import {
   previewSelection,
   removeHotspot,
   removeObjectBackground,
+  rerunExtractionStep,
+  saveProject,
   scanHotspots,
   startAutoDetectObjects,
   startExtractAll,
@@ -53,6 +57,7 @@ import {
   validateImageFileClient,
   type DetectedPreviewBox,
   type SelectionPreviewResult,
+  type StepParamEdits,
 } from "@/lib/api";
 import { trapDialogFocus } from "@/lib/dialogFocus";
 import { loadLocalFonts } from "@/lib/localFonts";
@@ -65,8 +70,10 @@ import {
   type ToolbarId,
 } from "@/lib/preferences";
 import { runPreflightAudit, type PreflightIssue } from "@/lib/preflight";
+import { restoreProjectBeforeStep } from "@/lib/stepHistory";
 import { createBlankProject, isBlankProject } from "@/lib/blankProject";
 import { samplePaintColour } from "@/lib/styleCopy";
+import { useFullscreen } from "@/lib/useFullscreen";
 import {
   clearActiveProjectPointer,
   exportProjectArchive,
@@ -87,6 +94,7 @@ import { useEditorStore, type EditorTool, type ToolMode } from "@/store/editorSt
 import type {
   BoxPrompt,
   CopiedLayerStyle,
+  ExtractionStep,
   JobStatusResponse,
   ObjectLayer,
   PointPrompt,
@@ -182,7 +190,7 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
         <div className="flex items-start gap-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warning)]" />
           <div>
-            <h2 id="confirm-title" className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 id="confirm-title" className="text-base font-bold text-[var(--text-primary)]">
               {state.title}
             </h2>
             <p id="confirm-message" className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -195,7 +203,7 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
             <button
               type="button"
               onClick={state.extraAction.onClick}
-              className="min-h-9 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               {state.extraAction.label}
             </button>
@@ -204,14 +212,14 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="min-h-9 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
+            className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={state.onConfirm}
-            className="min-h-9 rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+            className="min-h-10 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
           >
             {state.confirmLabel}
           </button>
@@ -243,7 +251,7 @@ function Toast({ toast, onDismiss }: { toast: ToastState; onDismiss: () => void 
         aria-label="Dismiss notification"
         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
       >
-        <X className="h-3.5 w-3.5" />
+        <X className="h-4 w-4" />
       </button>
     </div>
   );
@@ -327,9 +335,12 @@ export function EditorShell() {
   const selectionPromptRef = useRef<SelectionPrompt | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
+  const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [preflightOpen, setPreflightOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [mobileDrawer, setMobileDrawer] = useState<"none" | "layers" | "inspector">("none");
   const [preferences, setPreferences] = useState<AppPreferences>(() => loadPreferences());
   const [recentProjects, setRecentProjects] = useState<StoredProjectSummary[]>([]);
@@ -668,6 +679,42 @@ export function EditorShell() {
     setToast({ kind: "success", message: `Restored "${doc.name}".` });
   };
 
+  const handleOpenMigratedProject = (doc: ProjectDocument) => {
+    setProject(doc, false);
+    setMaskLock(null);
+    setSelectedLayerId(null);
+    setSelectedLayerIds([]);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    refreshRecents();
+    setToast({ kind: "success", message: `Opened migrated project "${doc.name}".` });
+  };
+
+  const handleRestoreStep = (step: ExtractionStep) => {
+    if (!project) return;
+    const restored = restoreProjectBeforeStep(project, step);
+    setProject(restored, true);
+    setSelectedLayerId(null);
+    setSelectedLayerIds([]);
+    setToast({ kind: "success", message: `Restored the state before “${step.label}”.` });
+  };
+
+  const handleReplayStep = (step: ExtractionStep, edits: StepParamEdits) => {
+    if (!project) return;
+    const restored = restoreProjectBeforeStep(project, step);
+    setProject(restored, true);
+    setSelectedLayerId(null);
+    setSelectedLayerIds([]);
+    setPropertiesContext(null);
+    // The backend owns its own document, so replay must sync the restored
+    // checkpoint before starting the job (audit U4).
+    const start = async (): Promise<JobStatusResponse> => {
+      if (!isLocalBackendMode()) await saveProject(restored);
+      return rerunExtractionStep(restored.id, step, edits);
+    };
+    void runJob(start, true);
+  };
+
   const selectedLayerCopies = (): (ObjectLayer | TextLayer)[] => {
     if (!project) return [];
     return [
@@ -748,6 +795,20 @@ export function EditorShell() {
     return () => window.removeEventListener("keyup", onKeyUp);
   }, [setToolMode, spacePanning]);
 
+  // Full screen works in every state, including while a dialog is open. F11 is
+  // intercepted so the browser's own full-screen toggle does not fire on top of
+  // ours.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "F11") {
+        event.preventDefault();
+        toggleFullscreen();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleFullscreen]);
+
   useEffect(() => {
     if (
       !project ||
@@ -800,8 +861,9 @@ export function EditorShell() {
         }
         if (key === "s") {
           event.preventDefault();
-          exportProjectArchive(project);
-          setToast({ kind: "success", message: "Project archive saved." });
+          void exportProjectArchive(project)
+            .then(() => setToast({ kind: "success", message: "Project archive saved." }))
+            .catch(() => setToast({ kind: "error", message: "Could not save the project archive." }));
           return;
         }
         if (key === "k") {
@@ -1253,8 +1315,9 @@ export function EditorShell() {
       extraAction: {
         label: "Save .json archive",
         onClick: () => {
-          exportProjectArchive(project);
-          setToast({ kind: "success", message: "Project archive downloaded." });
+          void exportProjectArchive(project)
+            .then(() => setToast({ kind: "success", message: "Project archive downloaded." }))
+            .catch(() => setToast({ kind: "error", message: "Could not save the project archive." }));
         },
       },
       onConfirm: () => {
@@ -1949,7 +2012,7 @@ export function EditorShell() {
       onDelete={deleteLayer}
       className={
         mobileDrawer === "inspector"
-          ? "fixed inset-y-0 right-0 z-40 flex shadow-[var(--shadow-e3)] lg:static lg:shadow-none"
+          ? "fixed inset-x-0 bottom-0 z-40 flex h-[60vh] max-h-[60vh] rounded-t-xl border-t border-[var(--border-subtle)] shadow-[var(--shadow-e3)] sm:inset-y-0 sm:right-0 sm:left-auto sm:h-auto sm:max-h-none sm:rounded-none sm:border-l sm:border-t-0 lg:static lg:shadow-none"
           : "hidden lg:flex"
       }
     />
@@ -2065,13 +2128,16 @@ export function EditorShell() {
     { id: "view-reset-toolbars", label: "Reset Floating Toolbar Layout", category: "View", onRun: handleResetToolbarLayouts },
     { id: "view-original", label: "Toggle Original Image Overlay", category: "View", onRun: () => setShowOriginalOverlay(!showOriginalOverlay) },
     { id: "view-fit", label: "Reset Zoom to Fit", category: "View", onRun: () => { setZoom(1); setPan({ x: 0, y: 0 }); } },
+    { id: "view-fullscreen", label: isFullscreen ? "Exit Full Screen" : "Enter Full Screen", category: "View", shortcut: "F11", onRun: toggleFullscreen },
     { id: "view-rulers", label: preferences.showRulers ? "Hide Rulers" : "Show Rulers", category: "View", shortcut: "Ctrl+R", onRun: toggleRulers },
     { id: "view-clear-guides", label: "Clear Canvas Guides", category: "View", disabled: guides.length === 0, onRun: clearGuides },
     { id: "export-png", label: "Export Flattened PNG", category: "Export", disabled: !hasLayers, onRun: () => void handleExport("png") },
     { id: "export-psd", label: "Export Layered PSD", category: "Export", disabled: !hasLayers, onRun: () => void handleExport("psd") },
     { id: "export-svg", label: "Export Editable SVG", category: "Export", disabled: !hasLayers, onRun: () => void handleExport("svg") },
-    { id: "export-archive", label: "Save Project Archive (.layercraft.json)", category: "Project", onRun: () => { exportProjectArchive(project); setToast({ kind: "success", message: "Project archive downloaded." }); } },
+    { id: "export-archive", label: "Save Project Archive (.layercraft.json)", category: "Project", onRun: () => { void exportProjectArchive(project).then(() => setToast({ kind: "success", message: "Project archive downloaded." })); } },
     { id: "open-prefs", label: "Open Preferences & Provider Status", category: "Settings", onRun: () => setPrefsOpen(true) },
+    { id: "manage-projects", label: "Manage Saved Projects (restore, archive, download)", category: "Project", onRun: () => setRecentOpen(true) },
+    { id: "step-history", label: "Open Extraction History (restore or replay AI steps)", category: "Project", onRun: () => setHistoryOpen(true) },
     { id: "open-ai", label: "Open AI Assistant & Providers", category: "Settings", onRun: () => setAiOpen(true) },
     { id: "open-mcp", label: "Open MCP Servers & Tools", category: "Settings", onRun: () => setMcpOpen(true) },
     { id: "open-help", label: "Open Shortcuts & Help", category: "Help", shortcut: "?", onRun: () => setHelpOpen(true) },
@@ -2145,6 +2211,7 @@ export function EditorShell() {
     <>
       <div
         className="flex h-dvh w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+        data-app-root="true"
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -2171,10 +2238,13 @@ export function EditorShell() {
             setZoom(1);
             setPan({ x: 0, y: 0 });
           }}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
           onExport={(format) => void handleExport(format)}
           onSaveArchive={() => {
-            exportProjectArchive(project);
-            setToast({ kind: "success", message: "Project archive downloaded." });
+            void exportProjectArchive(project)
+              .then(() => setToast({ kind: "success", message: "Project archive downloaded." }))
+              .catch(() => setToast({ kind: "error", message: "Could not save the project archive." }));
           }}
           onNewProject={handleNewProject}
           onToggleOriginal={() => setShowOriginalOverlay(!showOriginalOverlay)}
@@ -2216,6 +2286,8 @@ export function EditorShell() {
               onMerge={() => void handleMergeSelected()}
               onClearSelection={clearLayerSelection}
               onAddLayer={handleAddNewLayer}
+              stepCount={project.steps?.length ?? 0}
+              onOpenHistory={() => setHistoryOpen(true)}
               onCloseDrawer={() => setMobileDrawer("none")}
               collapsed={preferences.toolbars.layers.collapsed}
               onToggleCollapsed={() =>
@@ -2224,9 +2296,9 @@ export function EditorShell() {
                 })
               }
               className={
-                mobileDrawer === "layers"
-                  ? "fixed inset-y-0 left-0 z-40 shadow-[var(--shadow-e3)] lg:static lg:shadow-none"
-                  : "hidden lg:flex"
+              mobileDrawer === "layers"
+                ? "fixed inset-x-0 bottom-0 z-40 h-[60vh] max-h-[60vh] rounded-t-xl border-t border-[var(--border-subtle)] shadow-[var(--shadow-e3)] sm:inset-y-0 sm:left-0 sm:right-auto sm:h-auto sm:max-h-none sm:rounded-none sm:border-t-0 lg:static lg:shadow-none"
+                : "hidden lg:flex"
               }
             />
           ) : null}
@@ -2251,7 +2323,7 @@ export function EditorShell() {
               {isBlankProject(project) && !dropActive ? (
                 <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6">
                   <div className="pointer-events-auto w-full max-w-sm rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/95 px-6 py-5 text-center shadow-[var(--shadow-e2)]">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">
                       {uploading ? "Opening image…" : "Drop an image to start"}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
@@ -2260,13 +2332,14 @@ export function EditorShell() {
                     <button
                       type="button"
                       disabled={uploading}
+                      aria-busy={uploading}
                       onClick={() => imageInputRef.current?.click()}
-                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-4 text-xs font-medium text-white shadow-[var(--shadow-e1)] hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <ImagePlus className="h-3.5 w-3.5" />
+                      <ImagePlus className="h-4 w-4" />
                       {uploading ? "Opening…" : "Import image"}
                     </button>
-                    <p className="mt-2 text-[11px] leading-4 text-[var(--text-muted)]">
+                    <p className="mt-2 text-xs leading-4 text-[var(--text-muted)]">
                       …or drag and drop anywhere. You can also draw with the tools on the left.
                     </p>
                   </div>
@@ -2327,7 +2400,7 @@ export function EditorShell() {
                 onMoveGuide={moveGuide}
                 onRemoveGuide={removeGuide}
                 interactionLocked={Boolean(
-                  confirmState || commandsOpen || prefsOpen || helpOpen || batchOpen || preflightOpen || aiOpen || mcpOpen
+                  confirmState || commandsOpen || prefsOpen || helpOpen || batchOpen || preflightOpen || aiOpen || mcpOpen || historyOpen
                 )}
               />
               {shapeDefaultsVisible ? (
@@ -2381,7 +2454,7 @@ export function EditorShell() {
       {dropActive ? (
         <div className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center bg-[var(--scrim)] p-8 backdrop-blur-[2px]">
           <div className="rounded-2xl border-2 border-dashed border-[var(--accent)] bg-[var(--bg-overlay)] px-10 py-8 text-center shadow-[var(--shadow-e3)]">
-            <p className="text-sm font-semibold text-[var(--text-primary)]">Drop to open</p>
+            <p className="text-sm font-medium text-[var(--text-primary)]">Drop to open</p>
             <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
               {isBlankProject(project)
                 ? "The image becomes your canvas."
@@ -2427,10 +2500,28 @@ export function EditorShell() {
         <BatchDialog
           onClose={() => setBatchOpen(false)}
           onOpenProject={(projectId) => void handleOpenBatchProject(projectId)}
+          onOpenLocalProject={handleOpenMigratedProject}
         />
       ) : null}
       {commandsOpen ? (
         <CommandPalette items={commandItems} onClose={() => setCommandsOpen(false)} />
+      ) : null}
+      {recentOpen ? (
+        <RecentProjectsDialog
+          onClose={() => setRecentOpen(false)}
+          onOpen={(id) => void handleOpenRecent(id)}
+          onChanged={refreshRecents}
+        />
+      ) : null}
+      {historyOpen ? (
+        <StepTimelineDialog
+          steps={project.steps ?? []}
+          busy={jobProgress.active}
+          disabled={isLocalBackendMode()}
+          onClose={() => setHistoryOpen(false)}
+          onRestore={handleRestoreStep}
+          onRerun={handleReplayStep}
+        />
       ) : null}
       {prefsOpen ? (
         <PreferencesDialog

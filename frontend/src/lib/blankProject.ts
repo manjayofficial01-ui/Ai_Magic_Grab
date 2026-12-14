@@ -46,6 +46,7 @@ export function createBlankProject(overrides?: {
     inpaintMode: "telea",
     hotspots: [],
     scopedEdits: [],
+    steps: [],
     createdAt: now,
     updatedAt: now,
   };

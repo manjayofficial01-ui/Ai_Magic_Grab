@@ -2,19 +2,28 @@
 
 All network calls use httpx and the OpenAI-compatible wire format wherever the
 provider offers it. Anthropic uses its native messages endpoint. Secrets are stored
-in a local JSON file next to the backend storage and are never returned in clear.
+encrypted at rest in a local JSON file and are never returned in clear.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
+import contextlib
+import getpass
+import hashlib
 import ipaddress
 import json
+import os
+import platform
 import socket
 from dataclasses import dataclass
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
 import httpx
+from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from app.config import Settings, migrate_legacy_credential_file
 
@@ -43,7 +52,17 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
     ProviderSpec("ollama", "Ollama (local)", "http://localhost:11434/v1", "/models", key_required=False, note="Local models"),
     ProviderSpec("lm_studio", "LM Studio (local)", "http://localhost:1234/v1", "/models", key_required=False, note="Local models"),
     ProviderSpec("azure_openai", "Azure OpenAI", "", "", "azure", note="Set the full resource URL in Base URL"),
-    ProviderSpec("custom", "OpenAI-compatible custom", "", "/models", note="Any base URL with /chat/completions"),
+    # Keyless by default: many compatible servers (llama.cpp, vLLM, text-generation-webui,
+    # a company gateway) accept any key or none at all. A key can still be saved.
+    ProviderSpec(
+        "custom",
+        "OpenAI-compatible (custom)",
+        "",
+        "/models",
+        key_required=False,
+        note="Any server exposing /chat/completions: OpenAI, DeepSeek, Groq, OpenRouter, "
+        "LM Studio, Ollama, vLLM, llama.cpp or a company gateway. Enter its base URL.",
+    ),
 )
 
 PROVIDER_MAP = {provider.id: provider for provider in PROVIDERS}
@@ -63,9 +82,12 @@ def provider_list() -> list[dict[str, Any]]:
     ]
 
 
+MASKED_KEY = "••••••••"
+
+
 def _mask(secret: str) -> str:
     """Never expose any part of a stored credential in the UI."""
-    return "••••••••" if secret else ""
+    return MASKED_KEY if secret else ""
 
 
 class ProviderError(ValueError):
@@ -223,7 +245,40 @@ class AISettingsStore:
         migrate_legacy_credential_file(settings, "ai-settings.json")
         path = settings.credential_config_dir / "ai-settings.json"
         self.path = path
+        self.key_path = path.with_name("ai-settings.key")
         self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def _fernet(self) -> Fernet:
+        """Derive a machine-local key from a random salt + host/user identity.
+
+        This is at-rest encryption, not a hardware keychain: it stops a casual
+        read of the JSON file (or a backup copied to another machine) from
+        revealing provider keys. A process running as the same user can still
+        derive it, which is the honest trust boundary for a local desktop app.
+        """
+        if not self.key_path.is_file():
+            salt = os.urandom(32)
+            self.key_path.write_bytes(salt)
+            with contextlib.suppress(OSError):
+                self.key_path.chmod(0o600)
+        salt = self.key_path.read_bytes()
+        identity = f"{platform.node()}|{getpass.getuser()}|{os.path.abspath('.')}".encode("utf-8")
+        kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=200_000)
+        key = base64.urlsafe_b64encode(kdf.derive(identity))
+        return Fernet(key)
+
+    def _encrypt_secret(self, value: str) -> str:
+        if not value:
+            return value
+        return "enc:" + self._fernet().encrypt(value.encode("utf-8")).decode("ascii")
+
+    def _decrypt_secret(self, value: str) -> str:
+        if not value.startswith("enc:"):
+            return value  # legacy plaintext, rewritten on the next save
+        try:
+            return self._fernet().decrypt(value[4:].encode("ascii")).decode("utf-8")
+        except (InvalidToken, ValueError):
+            return ""
 
     def load(self) -> dict[str, Any]:
         if not self.path.is_file():
@@ -240,6 +295,9 @@ class AISettingsStore:
         active = data.get("activeProvider")
         if active not in PROVIDER_MAP:
             active = "openai"
+        for entry in providers.values():
+            if isinstance(entry, dict) and isinstance(entry.get("apiKey"), str):
+                entry["apiKey"] = self._decrypt_secret(entry["apiKey"])
         return {"activeProvider": active, "providers": providers}
 
     def save(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -250,12 +308,19 @@ class AISettingsStore:
         if not isinstance(raw, dict):
             raise ValueError("providers must be an object.")
         clean: dict[str, dict[str, Any]] = {}
+        # The client only ever sees a masked key. A client that sends that mask
+        # back (or nothing) for a provider it did not edit means "keep the saved
+        # key"; taking it literally would replace a working key with dots.
+        stored = self.load()["providers"]
         for key, value in raw.items():
             if key not in PROVIDER_MAP or not isinstance(value, dict):
                 continue
             entry: dict[str, Any] = {}
             if "apiKey" in value:
-                entry["apiKey"] = str(value.get("apiKey") or "").strip()
+                incoming = str(value.get("apiKey") or "").strip()
+                if incoming in ("", MASKED_KEY):
+                    incoming = str((stored.get(key) or {}).get("apiKey") or "").strip()
+                entry["apiKey"] = incoming
             if "baseUrl" in value:
                 entry["baseUrl"] = str(value.get("baseUrl") or "").strip().rstrip("/")
             if "model" in value:
@@ -264,7 +329,13 @@ class AISettingsStore:
                 entry["enabled"] = bool(value.get("enabled"))
             clean[key] = entry
         payload = {"activeProvider": active, "providers": clean}
-        self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        persisted = json.loads(json.dumps(payload))
+        for entry in persisted["providers"].values():
+            if entry.get("apiKey"):
+                entry["apiKey"] = self._encrypt_secret(entry["apiKey"])
+        self.path.write_text(json.dumps(persisted, indent=2), encoding="utf-8")
+        with contextlib.suppress(OSError):
+            self.path.chmod(0o600)
         return payload
 
     def public(self) -> dict[str, Any]:
@@ -275,6 +346,9 @@ class AISettingsStore:
                 **value,
                 "apiKey": _mask(str(value.get("apiKey") or "")),
                 "configured": bool(value.get("apiKey")) or not PROVIDER_MAP[key].key_required,
+                # The client decides which fields to show from the registry, but a
+                # stored copy keeps an old settings file readable on its own.
+                "keyRequired": PROVIDER_MAP[key].key_required,
             }
         return {"activeProvider": data["activeProvider"], "providers": providers}
 
@@ -348,6 +422,80 @@ async def fetch_models(store: AISettingsStore, provider_id: str, override: dict[
         )
     models = _extract_models(resp.json())
     return {"provider": provider_id, "models": models, "note": ""}
+
+
+async def test_connection(
+    store: AISettingsStore,
+    provider_id: str,
+    override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Prove a provider configuration end to end before the user relies on it.
+
+    Three steps, reported separately so a failure names the real cause: the base
+    URL passes the safety check, the server answers ``/models``, and a one-line
+    chat round trip returns text. Every failure is a sanitised message.
+    """
+    credentials = store.credentials(provider_id, override)
+    base_url: str = credentials["baseUrl"]
+    started = asyncio.get_running_loop().time()
+
+    def elapsed() -> int:
+        return round((asyncio.get_running_loop().time() - started) * 1000)
+
+    def failed(step: str, message: str, models: list[str] | None = None) -> dict[str, Any]:
+        return {
+            "provider": provider_id,
+            "ok": False,
+            "step": step,
+            "models": models or [],
+            "reply": "",
+            "latencyMs": elapsed(),
+            "message": message,
+        }
+
+    try:
+        base_url = await asyncio.to_thread(validate_provider_base_url, base_url, provider_id)
+    except ProviderError as exc:
+        return failed("url", exc.message)
+    override = {**(override or {}), "baseUrl": base_url}
+
+    try:
+        models: list[str] = (await fetch_models(store, provider_id, override))["models"]
+    except ProviderError as exc:
+        return failed("models", exc.message)
+
+    model = str(credentials["model"] or (models[0] if models else ""))
+    if not model:
+        return failed("model", "The server listed no models. Enter a model name, then test again.")
+
+    try:
+        result = await chat(
+            store,
+            [
+                {
+                    "role": "system",
+                    "content": "You are a connection test. Reply with exactly the word OK and nothing else.",
+                },
+                {"role": "user", "content": "Ping"},
+            ],
+            provider_id,
+            {**override, "model": model},
+            temperature=0.0,
+        )
+    except ProviderError as exc:
+        return failed("chat", exc.message, models)
+    except ValueError as exc:
+        return failed("chat", str(exc), models)
+    return {
+        "provider": provider_id,
+        "ok": True,
+        "step": "chat",
+        "models": models,
+        "model": model,
+        "reply": str(result["reply"]),
+        "latencyMs": elapsed(),
+        "message": f"Connected: {len(models)} model(s) listed, {model} answered.",
+    }
 
 
 def build_smart_context(project: dict[str, Any], options: dict[str, Any] | None = None) -> dict[str, Any]:
