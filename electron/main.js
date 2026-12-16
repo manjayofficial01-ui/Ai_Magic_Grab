@@ -6,7 +6,7 @@ const net = require("net");
 const path = require("path");
 
 const APP_VERSION = require("./package.json").version;
-const APP_BUILD = "2026.12.11";
+const APP_BUILD = "2026.12.16";
 const WINDOW_TITLE = `Ai Magic Grab v${APP_VERSION} · build ${APP_BUILD} — AI Object & Text Layer Studio`;
 
 const MIME_TYPES = {
@@ -24,6 +24,9 @@ const MIME_TYPES = {
   ".woff": "font/woff",
   ".ttf": "font/ttf",
   ".txt": "text/plain; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".traineddata": "application/octet-stream",
+  ".gz": "application/gzip",
 };
 
 let mainWindow = null;
@@ -132,7 +135,10 @@ function startStaticFrontendServer(rootDir, port) {
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' data: blob: https://fonts.gstatic.com",
             "connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:*",
-            "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+            // Grab Text runs Tesseract in a Web Worker; without worker-src the
+            // fallback to script-src blocks blob: workers and local OCR dies.
+            "worker-src 'self' blob:",
+            "script-src 'self' 'unsafe-eval' 'unsafe-inline' 'wasm-unsafe-eval'",
             "frame-ancestors 'none'",
             "object-src 'none'",
           ].join("; "),

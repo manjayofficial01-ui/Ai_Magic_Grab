@@ -13,6 +13,7 @@ from app.services.inpainting import preload_lama_runtime
 from app.services.mcp import MCPManager
 from app.services.pipeline import PipelineOrchestrator
 from app.services.storage import build_storage_service
+from app.services.unflatten import UnflattenService
 
 
 @asynccontextmanager
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
     app.state.storage = storage
     app.state.orchestrator = PipelineOrchestrator(settings, storage)
     await app.state.orchestrator.load_persisted_jobs()
+    app.state.unflatten = UnflattenService(app.state.orchestrator)
     app.state.ai_settings = AISettingsStore(settings)
     app.state.mcp = MCPManager(settings)
     if settings.inpaint_provider == "lama":

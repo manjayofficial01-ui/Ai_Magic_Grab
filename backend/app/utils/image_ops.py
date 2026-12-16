@@ -379,9 +379,22 @@ def build_object_matte(
     if int(np.count_nonzero(core)) < 25:
         core = work_mask
 
-    # Local background: the region itself filled in from the colours that surround it.
+    # Local background: the region filled in from the colours that surround it. The
+    # fill runs on a small copy so a large hole (hundreds of pixels) is bridged by the
+    # real backdrop instead of smearing the object colour inward.
     hole = cv2.dilate(work_mask, _ellipse(5), iterations=1)
-    plate = cv2.inpaint(work, hole, 7, cv2.INPAINT_TELEA)
+    plate_scale = min(1.0, 192.0 / max(work.shape[:2]))
+    if plate_scale < 1.0:
+        small_size = (
+            max(1, int(round(work.shape[1] * plate_scale))),
+            max(1, int(round(work.shape[0] * plate_scale))),
+        )
+        small_work = cv2.resize(work, small_size, interpolation=cv2.INTER_AREA)
+        small_hole = cv2.resize(hole, small_size, interpolation=cv2.INTER_NEAREST)
+        small_plate = cv2.inpaint(small_work, small_hole, 5, cv2.INPAINT_TELEA)
+        plate = cv2.resize(small_plate, (work.shape[1], work.shape[0]), interpolation=cv2.INTER_LINEAR)
+    else:
+        plate = cv2.inpaint(work, hole, 7, cv2.INPAINT_TELEA)
     foreground = _nearest_core_colour(work, core)
 
     lab_image = cv2.cvtColor(work, cv2.COLOR_BGR2LAB).astype(np.float32)
@@ -413,20 +426,22 @@ def build_object_matte(
     matte[limit == 0] = 0
     matte = _despeckle_matte(matte)
 
-    if note == MATTE_NOTE_COLOUR:
-        # Unmix the background out of edge colours so the cutout has no cream fringe.
-        a = soft[:, :, None]
-        plate_f = plate.astype(np.float32)
-        work_f = work.astype(np.float32)
-        unmixed = (work_f - (1.0 - a) * plate_f) / np.clip(a, 0.12, 1.0)
-        edge = np.clip(unmixed, 0, 255).astype(np.uint8)
-        colour_work = np.where(soft[:, :, None] >= 0.12, edge, work)
-    else:
-        colour_work = work
-
     roi_size = (roi.shape[1], roi.shape[0])
     alpha_roi = cv2.resize(matte, roi_size, interpolation=cv2.INTER_LINEAR)
-    colour_roi = cv2.resize(colour_work, roi_size, interpolation=cv2.INTER_LINEAR)
+    plate_full = cv2.resize(plate, roi_size, interpolation=cv2.INTER_LINEAR).astype(np.float32)
+    if note == MATTE_NOTE_COLOUR:
+        # Unmix the background out of edge colours at full resolution so the cutout
+        # has no fringe. Solid interior pixels keep the original sharp pixels: they
+        # must not come from the reduced work copy.
+        a_full = alpha_roi.astype(np.float32) / 255.0
+        roi_f = roi.astype(np.float32)
+        unmixed = (roi_f - (1.0 - a_full[:, :, None]) * plate_full) / np.clip(a_full[:, :, None], 0.12, 1.0)
+        edge_full = np.clip(unmixed, 0, 255).astype(np.uint8)
+        colour_roi = np.where(
+            ((alpha_roi > 0) & (alpha_roi < 250))[:, :, None], edge_full, roi
+        )
+    else:
+        colour_roi = roi
     alpha[y0:y1, x0:x1] = alpha_roi
     colour[y0:y1, x0:x1] = colour_roi
 

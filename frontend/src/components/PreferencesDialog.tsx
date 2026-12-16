@@ -44,7 +44,7 @@ const TOOL_LABELS: { id: ToolMode; label: string }[] = [
   { id: "polygon_lasso", label: "Polygon Lasso" },
   { id: "ai_select", label: "AI Select" },
   { id: "hotspot_edit", label: "Hotspots" },
-  { id: "text_grab", label: "Grab Text Here" },
+  { id: "text_grab", label: "Grab Text in Box" },
   { id: "eraser_click", label: "Erase Object" },
   { id: "style_copy", label: "Style Copy" },
   { id: "pan", label: "Pan" },

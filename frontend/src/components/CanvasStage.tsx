@@ -77,7 +77,7 @@ interface CanvasStageProps {
   onGrabBox: (box: BoxPrompt) => void;
   onGrabPolygon: (polygon: PolygonPrompt) => void;
   onGrabStroke: (stroke: { points: PolygonPoint[]; width: number }) => void;
-  onGrabTextPoint: (point: PointPrompt) => void;
+  onGrabTextBox: (box: BoxPrompt) => void;
   onGrabErase: (point: PointPrompt) => void;
   /**
    * Style copy: the layer under the pointer, or `null` when the click landed
@@ -532,7 +532,7 @@ export function CanvasStage({
   onGrabBox,
   onGrabPolygon,
   onGrabStroke,
-  onGrabTextPoint,
+  onGrabTextBox,
   onGrabErase,
   onStyleCopyPick,
   theme = "dark",
@@ -755,7 +755,7 @@ export function CanvasStage({
   useEffect(() => {
     if (toolMode !== "polygon_lasso") setPolygonDraft([]);
     if (toolMode !== "free_lasso") setFreePath(null);
-    if (toolMode !== "box_grab") setBoxDraft(null);
+    if (toolMode !== "box_grab" && toolMode !== "text_grab") setBoxDraft(null);
     if (toolMode !== "brush_grab") setBrushPath(null);
     if (toolMode !== "click_grab") {
       setPromptPointDraft([]);
@@ -1115,17 +1115,6 @@ export function CanvasStage({
       return;
     }
 
-    if (toolMode === "text_grab") {
-      if (insideCanvas) {
-        onGrabTextPoint({
-          x: Math.round(Math.max(0, Math.min(project.width, imgPt.x))),
-          y: Math.round(Math.max(0, Math.min(project.height, imgPt.y))),
-          label: 1,
-        });
-      }
-      return;
-    }
-
     if (toolMode === "eraser_click") {
       if (insideCanvas) {
         onGrabErase({
@@ -1142,7 +1131,7 @@ export function CanvasStage({
       return;
     }
 
-    if (toolMode === "box_grab") {
+    if (toolMode === "box_grab" || toolMode === "text_grab") {
       const cx = Math.max(0, Math.min(project.width, imgPt.x));
       const cy = Math.max(0, Math.min(project.height, imgPt.y));
       setBoxDraft({ x1: cx, y1: cy, x2: cx, y2: cy });
@@ -1262,7 +1251,7 @@ export function CanvasStage({
       if (hit !== hoveredPreview) setHoveredPreview(hit);
     }
 
-    if (toolMode === "box_grab" && boxDraft) {
+    if ((toolMode === "box_grab" || toolMode === "text_grab") && boxDraft) {
       const point = clampPoint(pointer.x, pointer.y);
       setBoxDraft({ ...boxDraft, x2: point.x, y2: point.y });
       return;
@@ -1297,19 +1286,22 @@ export function CanvasStage({
       setPanDragStart(null);
       return;
     }
-    if (toolMode === "box_grab" && boxDraft) {
+    if ((toolMode === "box_grab" || toolMode === "text_grab") && boxDraft) {
       const x = Math.min(boxDraft.x1, boxDraft.x2);
       const y = Math.min(boxDraft.y1, boxDraft.y2);
       const width = Math.abs(boxDraft.x2 - boxDraft.x1);
       const height = Math.abs(boxDraft.y2 - boxDraft.y1);
+      const wasTextGrab = toolMode === "text_grab";
       setBoxDraft(null);
       if (width >= 8 && height >= 8) {
-        onGrabBox({
+        const box = {
           x: Math.round(x),
           y: Math.round(y),
           width: Math.round(width),
           height: Math.round(height),
-        });
+        };
+        if (wasTextGrab) onGrabTextBox(box);
+        else onGrabBox(box);
       }
       return;
     }

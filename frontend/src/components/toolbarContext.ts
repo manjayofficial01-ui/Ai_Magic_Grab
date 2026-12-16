@@ -27,7 +27,7 @@ export const CAPTURE_TOOL_LABELS: Record<ToolMode, string> = {
   polygon_lasso: "Polygon Lasso",
   ai_select: "AI Select",
   hotspot_edit: "Object Hotspots",
-  text_grab: "Grab Text Here",
+  text_grab: "Grab Text in Box",
   eraser_click: "Erase Object",
   style_copy: "Style Copy",
   pan: "Pan",

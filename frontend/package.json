@@ -1,6 +1,6 @@
 {
   "name": "ai-magic-grab-frontend",
-  "version": "1.8.4",
+  "version": "1.10.1",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",

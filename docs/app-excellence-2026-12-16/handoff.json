@@ -1,0 +1,59 @@
+{
+  "mode": "FULL",
+  "run_date": "2026-12-16",
+  "scope": "Ai Magic Grab v1.8.4 (rev 8e89c7d): next major capability — Unflatten, turning a flat image into an editable layered project",
+  "status": "READY_FOR_SLICE",
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS for slice 1; TRIAL required for whole-design decomposition engine",
+    "G4": "PASS for slice 1; slices 3-4 gated on slice 2 research"
+  },
+  "recommendation": "Ship local text-first Unflatten now (slice 1). Run a capped bake-off (slice 2) between hosted Seedream V5.5 Layer Decomposition, hosted Qwen-Image-Layered, and local LayerD before building whole-design decomposition.",
+  "target": {
+    "slice_1": "One local action turns text in a flat image into live editable text layers with rebuilt plate, proof sheet, hidden raster backup and atomic Apply; no cloud calls; M-02 exact string >=95% on regular horizontal lines, M-03 MAE <=3/255, M-05 local p95 <=60 s at 1024 px, M-07 zero outbound calls.",
+    "whole_design_trial": "Best engine achieves M-01 layer recall >=75% mean and >=9/12 fixtures >=60%, M-03 pass on >=10/12, M-04 mean >=3.5/5 with zero holes, M-05 hosted p95 <=60 s, M-06 <=USD 0.15 per default run. Else stop at slice 1."
+  },
+  "contracts": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07", "AC-08"],
+  "metrics": ["M-01", "M-02", "M-03", "M-04", "M-05", "M-06", "M-07", "M-08", "M-09"],
+  "decisions": {
+    "ADR-01": "ADOPT local PaddleOCR for Unflatten text; never emit placeholder region labels as unflattened text",
+    "ADR-02": "TRIAL hosted Seedream 5.5 via WaveSpeed and Qwen-Image-Layered via fal vs local LayerD behind one provider interface; HOLD local Qwen/Stable Layers (hardware) and Canva REST preview (account-bound, preview)",
+    "ADR-03": "ADOPT OCR-to-live-text conversion with hidden raster backup and confidence flags",
+    "ADR-04": "ADOPT local-first default with per-image opt-in consent and cost display for hosted engines",
+    "ADR-05": "ADOPT text-first local slice 1 as first proof; full Unflatten gated on bake-off",
+    "ADR-06": "ADOPT one proof sheet + reuse existing inspector, layer panel, asset store and history"
+  },
+  "stack": {
+    "existing": "Next.js 15 / React 19 / Konva / Zustand frontend; FastAPI + OpenCV + ONNX Runtime + PaddleOCR + LaMa backend; Electron 35 shell",
+    "trial_candidates": ["Seedream V5.5 Layer Decomposition (WaveSpeed API)", "Qwen-Image-Layered (fal API)", "LayerD (Apache-2.0, CPU-capable, optional local extra)"]
+  },
+  "fixtures": {
+    "slice_1": ["F-01 poster 3 horizontal lines", "F-02 social graphic with rotated line", "F-03 photo with no text (negative control)", "F-04 low-contrast text", "F-05 existing-layer overwrite/interruption guard"],
+    "bake_off": "F-06..F-17 (12 held-out designs: posters, social graphics, slides, AI illustrations, photo-realistic scene, 4096 px memory fixture)"
+  },
+  "budget": {
+    "hosted_runs_per_provider": 20,
+    "max_images_seedream": 7,
+    "max_total_usd": 10
+  },
+  "assumptions": [
+    "Measured machine (RTX 3050 6 GB, Windows) represents the lower end of target hardware",
+    "Desktop and web share one frontend; web stays editor-only until a hosted bridge exists",
+    "User wants a product decision for the existing app, not a new product"
+  ],
+  "blockers_for_whole_design": [
+    "No provider API credentials or USD 10 budget approval yet",
+    "No decomposition engine quality/latency/cost measurement on held-out fixtures yet",
+    "LayerD CPU speed and quality on target machine unmeasured"
+  ],
+  "next_step": "Run slice 1 (prompt in decision-brief.md §7.4) using existing local PaddleOCR, font matching, LaMa and text-layer paths. In parallel, authorize slice 2 bake-off with disposable fixtures and the USD 10 cap.",
+  "fallback": "If the bake-off fails, ship slice 1 only and keep current Extract all / Auto grab / Grab text. If hosted provider fails or terms change, disable the engine flag; slice 1 and all existing flows remain.",
+  "tests_run": [],
+  "dossier": [
+    "docs/app-excellence-2026-12-16/decision-brief.md",
+    "docs/app-excellence-2026-12-16/evidence.csv",
+    "docs/app-excellence-2026-12-16/matrix.csv"
+  ]
+}

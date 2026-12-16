@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from app.config import Settings
 from app.main import create_app
@@ -26,16 +26,17 @@ def _make_test_image_bytes() -> bytes:
     # Prominent teal rounded box object on right
     draw.rounded_rectangle((390, 145, 570, 325), radius=24, fill=(20, 160, 152))
 
-    # Simulated dark headline bar & text strokes at top
-    draw.rectangle((140, 42, 500, 92), fill=(242, 244, 248))
-    for i in range(12):
-        x0 = 155 + i * 28
-        draw.rectangle((x0, 50, x0 + 18, 86), fill=(25, 32, 48))
+    # Real headline text at top (readable by the bundled OCR engine).
+    try:
+        headline_font = ImageFont.truetype("arialbd.ttf", 44)
+        footer_font = ImageFont.truetype("arialbd.ttf", 28)
+    except OSError:
+        headline_font = ImageFont.load_default(size=44)
+        footer_font = ImageFont.load_default(size=28)
+    draw.text((156, 44), "LAYERCRAFT", font=headline_font, fill=(25, 32, 48))
 
-    # Simulated footer text strokes at bottom
-    for i in range(10):
-        x0 = 190 + i * 26
-        draw.rectangle((x0, 392, x0 + 15, 420), fill=(48, 56, 75))
+    # Real footer text at bottom.
+    draw.text((176, 386), "Grab Text Test 2026", font=footer_font, fill=(48, 56, 75))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -849,7 +850,7 @@ def test_health_reports_configured_providers(monkeypatch: pytest.MonkeyPatch, tm
         data = resp.json()
         assert data["segmentationEngine"] == "opencv"  # offline gate wins
         assert data["sam2Provider"] == "replicate"  # configured provider still reported
-        assert data["ocrProvider"] == "opencv"
+        assert data["ocrProvider"] == "onnx"  # bundled offline OCR, never gated by OFFLINE_ENGINE
         assert data["fontMatchProvider"] == "google_fallback"
         assert data["inpaintProvider"] == "lama"
         assert data["inpaintEngines"]["lama"]["available"] is True
@@ -858,3 +859,49 @@ def test_health_reports_configured_providers(monkeypatch: pytest.MonkeyPatch, tm
         assert data["objectDetector"] in ("none", "yolo11n", "yolo11n.onnx")  # model presence dependent
         assert data["version"] == app.state.settings.app_version
     get_settings.cache_clear()
+
+
+def test_grab_text_uses_client_ocr_detections(client: TestClient) -> None:
+    """Grab Text with client OCR: only boxed lines become layers, with exact text."""
+    project_id = _upload_poster(client)
+    resp = client.post(
+        f"/api/projects/{project_id}/grab-text",
+        json={
+            "box": {"x": 140, "y": 360, "width": 360, "height": 80},
+            "detections": [
+                {
+                    "text": "Read inside box",
+                    "bbox": {"x": 160, "y": 380, "width": 220, "height": 32},
+                    "confidence": 0.93,
+                },
+                {
+                    "text": "Outside the box",
+                    "bbox": {"x": 20, "y": 20, "width": 160, "height": 24},
+                    "confidence": 0.91,
+                },
+            ],
+        },
+    )
+    assert resp.status_code == 202
+    job = _poll_job(client, resp.json()["jobId"])
+    assert job["stage"] == "ready"
+    texts = job["project"]["texts"]
+    assert len(texts) == 1
+    assert texts[0]["text"] == "Read inside box"
+    assert abs(texts[0]["confidence"] - 0.93) < 0.01
+    assert texts[0]["x"] >= 150 and texts[0]["y"] >= 370
+
+
+def test_grab_text_client_empty_detections_reports_not_found(client: TestClient) -> None:
+    project_id = _upload_poster(client)
+    resp = client.post(
+        f"/api/projects/{project_id}/grab-text",
+        json={
+            "box": {"x": 140, "y": 360, "width": 360, "height": 80},
+            "detections": [],
+        },
+    )
+    assert resp.status_code == 202
+    job = _poll_job(client, resp.json()["jobId"])
+    assert job["stage"] == "error"
+    assert "No text found in the selected area" in (job.get("error") or "")

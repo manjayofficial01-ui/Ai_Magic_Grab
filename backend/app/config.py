@@ -21,7 +21,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_version: str = "1.6.0"
+    app_version: str = "1.10.1"
     environment: str = "development"
     offline_engine: bool = False
     """Deterministic local OpenCV engine with no fabricated results."""
@@ -81,7 +81,11 @@ class Settings(BaseSettings):
     local_sam2_checkpoint: str = ""
     local_sam2_config: str = "sam2_hiera_l.yaml"
 
-    ocr_provider: Literal["opencv", "paddle"] = "opencv"
+    # "onnx" runs the bundled PP-OCRv4 models on ONNX Runtime (offline, reads real
+    # words). "paddle" uses PaddleOCR when installed and falls back to the bundled
+    # ONNX engine. "opencv" only finds typography bands and labels them
+    # "Text region N" — it never reads words.
+    ocr_provider: Literal["onnx", "opencv", "paddle"] = "onnx"
     paddle_ocr_lang: str = "en"
     paddle_ocr_use_gpu: bool = False
 
@@ -105,6 +109,10 @@ class Settings(BaseSettings):
     flux_erase_timeout: float = Field(default=240.0, gt=0.0, le=1800.0)
     flux_fill_provider: Literal["replicate", "fal"] = "replicate"
     fal_key: str = ""
+    # Unflatten whole-design layer decomposition. Hosted engines are opt-in: an
+    # unset key disables the engine, and OFFLINE_ENGINE=true always blocks them.
+    wavespeed_api_key: str = ""
+    unflatten_stage_ttl_seconds: int = 1800
     fal_flux_fill_model: str = "fal-ai/flux-pro/v1/fill"
     replicate_flux_fill_model: str = "black-forest-labs/flux-fill-pro"
 

@@ -164,6 +164,8 @@ class TextLayer(BaseModel):
     mask_url: str = Field(alias="maskUrl")
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     matched_fonts: list[FontCandidate] = Field(default_factory=list, alias="matchedFonts")
+    # Original pixels kept when Unflatten converts raster text to a live layer.
+    backup_image_url: str | None = Field(default=None, alias="backupImageUrl")
     # Set when the text sits on a surface and must be warped, not placed flat.
     warp: TextWarp | None = None
 
@@ -358,11 +360,22 @@ class AutoDetectObjectsRequest(BaseModel):
     inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
 
 
+class ClientTextDetection(BaseModel):
+    """One text line already read on the client (local Tesseract OCR)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    text: str = Field(min_length=1, max_length=600)
+    bbox: BoxPrompt
+    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+
+
 class GrabTextRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     point: PointPrompt | None = None
     box: BoxPrompt | None = None
+    detections: list[ClientTextDetection] | None = None
     auto_inpaint: bool = Field(default=True, alias="autoInpaint")
     dilation_radius: int | None = Field(default=None, ge=0, le=64, alias="dilationRadius")
     inpaint_mode: InpaintMode | None = Field(default=None, alias="inpaintMode")
@@ -496,6 +509,97 @@ class JobStatusResponse(BaseModel):
     message: str
     error: str | None = None
     project: ProjectDocument | None = None
+
+
+class UnflattenRequest(BaseModel):
+    """Stage an Unflatten preview. Nothing is written to the project until Apply."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    mode: Literal["text", "design"] = "text"
+    engine: str | None = None
+    prompt: str | None = Field(default=None, max_length=300)
+    consent: bool = False
+    include_live_text: bool = Field(default=False, alias="includeLiveText")
+    max_layers: int = Field(default=6, ge=1, le=10, alias="maxLayers")
+    dilation_radius: int = Field(default=10, ge=0, le=64, alias="dilationRadius")
+    inpaint_mode: InpaintMode = Field(default=InpaintMode.LAMA, alias="inpaintMode")
+
+
+class UnflattenApplyRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    stage_id: str = Field(alias="stageId", min_length=3, max_length=80)
+
+
+class UnflattenProvenanceItem(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    layer_id: str = Field(alias="layerId")
+    name: str
+    kind: Literal["raster", "live_text", "filled"]
+    badge: str = ""
+    note: str = ""
+
+
+class UnflattenMetrics(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    width: int
+    height: int
+    layer_count: int = Field(alias="layerCount")
+    text_count: int = Field(alias="textCount")
+    recomposite_mae: float | None = Field(default=None, alias="recompositeMae")
+    recomposite_p99: float | None = Field(default=None, alias="recompositeP99")
+    duration_seconds: float = Field(alias="durationSeconds")
+
+
+class UnflattenStageResponse(BaseModel):
+    """A staged, non-destructive preview of an Unflatten run."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    stage_id: str = Field(alias="stageId")
+    project_id: str = Field(alias="projectId")
+    mode: Literal["text", "design"]
+    engine: str
+    engine_label: str = Field(alias="engineLabel")
+    provider: str
+    created_at: datetime = Field(alias="createdAt")
+    expires_at: datetime = Field(alias="expiresAt")
+    preview: ProjectDocument
+    provenance: list[UnflattenProvenanceItem] = Field(default_factory=list)
+    metrics: UnflattenMetrics
+    warnings: list[str] = Field(default_factory=list)
+    cost_estimate_usd: float | None = Field(default=None, alias="costEstimateUsd")
+    cost_note: str = Field(default="", alias="costNote")
+    image_left_device: bool = Field(default=False, alias="imageLeftDevice")
+    note: str = ""
+
+
+class UnflattenEngineInfo(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    label: str
+    provider: str
+    available: bool
+    detail: str
+    needs_key: str = Field(alias="needsKey")
+    price_note: str = Field(alias="priceNote")
+    estimated_usd: float = Field(alias="estimatedUsd")
+    max_layers: int = Field(alias="maxLayers")
+    level: Literal["raster"] = "raster"
+
+
+class UnflattenCapabilitiesResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    text_available: bool = Field(alias="textAvailable")
+    text_detail: str = Field(alias="textDetail")
+    offline_engine: bool = Field(alias="offlineEngine")
+    engines: list[UnflattenEngineInfo] = Field(default_factory=list)
+    note: str = ""
 
 
 class BridgeManifestResponse(BaseModel):

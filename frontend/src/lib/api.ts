@@ -7,9 +7,12 @@ import type {
   Hotspot,
   InpaintMode,
   JobStatusResponse,
+  OcrGrabDetection,
   PointPrompt,
   PolygonPrompt,
   ProjectDocument,
+  UnflattenCapabilities,
+  UnflattenStageResponse,
 } from "@/types/project";
 import type { InpaintEngineMap } from "@/lib/inpaintEngines";
 import { createLocalProjectFromFile } from "@/lib/localProject";
@@ -537,6 +540,7 @@ export async function startGrabText(
   params: {
     point?: PointPrompt;
     box?: BoxPrompt;
+    detections?: OcrGrabDetection[];
     autoInpaint?: boolean;
     dilationRadius?: number;
     inpaintMode?: InpaintMode;
@@ -566,6 +570,57 @@ export async function startExtractAll(
     body: JSON.stringify(params),
   });
   return handleResponse<JobStatusResponse>(resp);
+}
+
+export async function getUnflattenCapabilities(): Promise<UnflattenCapabilities> {
+  if (!backendEnabled()) throw new BackendUnavailableError();
+  const resp = await fetch(`${getApiBaseUrl()}/api/unflatten/capabilities`, { cache: "no-store" });
+  return handleResponse<UnflattenCapabilities>(resp);
+}
+
+export async function stageUnflatten(
+  projectId: string,
+  params: {
+    mode: "text" | "design";
+    engine?: string;
+    prompt?: string;
+    consent?: boolean;
+    includeLiveText?: boolean;
+    maxLayers?: number;
+    dilationRadius?: number;
+    inpaintMode?: InpaintMode;
+  }
+): Promise<UnflattenStageResponse> {
+  const resp = await fetch(`${getApiBaseUrl()}/api/projects/${projectId}/unflatten/stage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return handleResponse<UnflattenStageResponse>(resp);
+}
+
+export async function applyUnflatten(
+  projectId: string,
+  stageId: string
+): Promise<ProjectDocument> {
+  const resp = await fetch(`${getApiBaseUrl()}/api/projects/${projectId}/unflatten/apply`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ stageId }),
+  });
+  return handleResponse<ProjectDocument>(resp);
+}
+
+export async function discardUnflatten(projectId: string, stageId: string): Promise<void> {
+  try {
+    const resp = await fetch(
+      `${getApiBaseUrl()}/api/projects/${projectId}/unflatten/${encodeURIComponent(stageId)}`,
+      { method: "DELETE" }
+    );
+    if (!resp.ok && resp.status !== 404) await handleResponse<unknown>(resp);
+  } catch {
+    // Discarding a preview is best-effort cleanup; a missed delete expires on its own.
+  }
 }
 
 export async function startReInpaint(

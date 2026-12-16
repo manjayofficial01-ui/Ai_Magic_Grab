@@ -13,6 +13,7 @@ a = Analysis(
     datas=[
         ('app/models/yolo11n.onnx', 'app/models'),
         ('app/models/big_lama_fp32.onnx', 'app/models'),
+        ('app/models/ocr', 'app/models/ocr'),
     ],
     hiddenimports=hiddenimports,
     hookspath=[],

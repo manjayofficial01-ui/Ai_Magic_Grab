@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers3, Sparkles, Type } from "lucide-react";
+import { Layers3, Scan, Sparkles, Type } from "lucide-react";
 
 interface MinimalActionBarProps {
   busy: boolean;
@@ -11,6 +11,7 @@ interface MinimalActionBarProps {
   onAutoDetect: () => void;
   onGrabText: () => void;
   onExtractAll: () => void;
+  onUnflatten: () => void;
 }
 
 const button =
@@ -29,6 +30,7 @@ export function MinimalActionBar({
   onAutoDetect,
   onGrabText,
   onExtractAll,
+  onUnflatten,
 }: MinimalActionBarProps) {
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3">
@@ -40,9 +42,13 @@ export function MinimalActionBar({
           <Layers3 className="h-4 w-4" />
           <span className="hidden sm:inline">Auto grab</span>
         </button>
-        <button type="button" disabled={busy || disabled} onClick={onGrabText} className={`${button} ${iconOnlySafe}`} title="Grab all text" aria-label="Grab all text">
+        <button type="button" disabled={busy || disabled} onClick={onGrabText} className={`${button} ${iconOnlySafe}`} title="Drag a box around text to grab it" aria-label="Grab text in a box">
           <Type className="h-4 w-4" />
           <span className="hidden sm:inline">Grab text</span>
+        </button>
+        <button type="button" disabled={busy || disabled} onClick={onUnflatten} className={`${button} ${iconOnlySafe}`} title="Unflatten image into editable layers" aria-label="Unflatten image into editable layers">
+          <Scan className="h-4 w-4" />
+          <span className="hidden sm:inline">Unflatten</span>
         </button>
         {/*
           F01: Export PNG is the only primary CTA. Extract all stays the

@@ -100,7 +100,7 @@ const CAPTURE_HINTS: Record<ToolMode, string> = {
   polygon_lasso: "Click points around the object, then close the polygon to seed the silhouette.",
   ai_select: "Describe the object below. AI Select separates the dominant match into a new layer.",
   hotspot_edit: "Click the image to place white pins. Select pins to scope an edit to those objects.",
-  text_grab: "Click the words you want. Existing text layers stay untouched.",
+  text_grab: "Drag a box around the words you want. Only text inside the box is grabbed. Existing text layers stay untouched.",
   eraser_click: "Click an object to erase it from the image without creating a layer.",
   style_copy: "Click a layer to sample its fill, stroke and opacity, then click another layer to apply that style.",
   pan: "Drag the canvas to pan. Use the zoom controls in the header for scale.",
@@ -108,7 +108,7 @@ const CAPTURE_HINTS: Record<ToolMode, string> = {
 
 const ACTION_HINTS: Record<ExtractionAction, string> = {
   autoDetect: "Finds up to six object silhouettes and turns each into an editable layer.",
-  grabText: "Reads typography regions and rebuilds them as editable text layers.",
+  grabText: "Activates the Grab text tool. Drag a box around the words to rebuild them as editable text layers.",
   extractAll: "Combines object extraction, text extraction, and clean-plate reconstruction in one pass.",
   batch: "Runs the full extraction pipeline across up to twenty images with per-file status.",
 };
@@ -156,6 +156,8 @@ const fieldClass =
   "w-full min-h-8 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]";
 const labelClass = "mb-1 block text-sm leading-[18px] text-[var(--text-secondary)]";
 const mutedClass = "text-sm leading-[18px] text-[var(--text-muted)]";
+/* Sentinel option in the font menu that opens the local font file picker. */
+const IMPORT_FONT_VALUE = "__import_font__";
 
 export function InspectorPanel({
   project,
@@ -221,6 +223,10 @@ export function InspectorPanel({
   const [fontBusy, setFontBusy] = useState(false);
   const [fontError, setFontError] = useState<string | null>(null);
   const [fontNotice, setFontNotice] = useState<string | null>(null);
+  const fontInputRef = useRef<HTMLInputElement | null>(null);
+  const activeLocalFont = selectedText
+    ? localFonts.find((font) => font.family === selectedText.fontFamily)
+    : undefined;
   const contextImageRef = useRef<HTMLInputElement | null>(null);
   const [dimensionUnit, setDimensionUnit] = useState<DimensionUnit>("px");
   const [dimensionsLinked, setDimensionsLinked] = useState(false);
@@ -278,16 +284,6 @@ export function InspectorPanel({
     } finally {
       setFontBusy(false);
     }
-  };
-
-  const handleApplyLocalFont = async (family: string) => {
-    if (!selectedText) {
-      setFontError("Select a text layer first, then apply the font.");
-      return;
-    }
-    setFontError(null);
-    await applyFont(selectedText, family);
-    setFontNotice(`Applied "${family}".`);
   };
 
   const handleRemoveLocalFont = async (font: LocalFont) => {
@@ -566,25 +562,90 @@ export function InspectorPanel({
               <label className={labelClass} htmlFor="font-family">
                 Font Family
               </label>
-              <select
-                id="font-family"
-                value={selectedText.fontFamily}
-                onChange={(event) => void applyFont(selectedText, event.target.value)}
-                className={fieldClass}
-              >
-                {Array.from(
-                  new Set([
-                    selectedText.fontFamily,
-                    ...selectedText.matchedFonts.map((match) => match.family),
-                    ...localFonts.map((font) => font.family),
-                    ...CURATED_GOOGLE_FONTS,
-                  ])
-                ).map((family) => (
-                  <option key={family} value={family}>
-                    {family}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-1.5">
+                <select
+                  id="font-family"
+                  value={selectedText.fontFamily}
+                  onChange={(event) => {
+                    const family = event.target.value;
+                    if (family === IMPORT_FONT_VALUE) {
+                      fontInputRef.current?.click();
+                      return;
+                    }
+                    void applyFont(selectedText, family);
+                  }}
+                  className={`${fieldClass} min-w-0 flex-1`}
+                >
+                  {localFonts.length > 0 ? (
+                    <optgroup label="Local fonts">
+                      {localFonts.map((font) => (
+                        <option key={font.id} value={font.family}>
+                          {font.family}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  <optgroup label="Google fonts">
+                    {Array.from(
+                      new Set([
+                        selectedText.fontFamily,
+                        ...selectedText.matchedFonts.map((match) => match.family),
+                        ...CURATED_GOOGLE_FONTS,
+                      ])
+                    )
+                      .filter((family) => !localFonts.some((font) => font.family === family))
+                      .map((family) => (
+                        <option key={family} value={family}>
+                          {family}
+                        </option>
+                      ))}
+                  </optgroup>
+                  <option value={IMPORT_FONT_VALUE}>＋ Import font file…</option>
+                </select>
+                {activeLocalFont ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveLocalFont(activeLocalFont)}
+                    aria-label={`Remove ${activeLocalFont.family}`}
+                    title={`Remove ${activeLocalFont.family}`}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--danger)]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+              <input
+                ref={fontInputRef}
+                id="local-font-upload"
+                type="file"
+                accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+                disabled={fontBusy}
+                aria-label="Import font file"
+                onChange={(event) => {
+                  void handleUploadFont(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+                className="sr-only"
+              />
+              <p className="mt-1 text-xs leading-4 text-[var(--text-muted)]">
+                Local files stay in this browser. TTF, OTF, WOFF or WOFF2 up to 8 MB.
+              </p>
+              {fontBusy ? (
+                <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-[var(--accent-text)]">
+                  <Upload className="h-4 w-4" />
+                  Reading font...
+                </p>
+              ) : null}
+              {fontNotice ? (
+                <p className="mt-1.5 text-xs text-[var(--success)]" role="status">
+                  {fontNotice}
+                </p>
+              ) : null}
+              {fontError ? (
+                <p className="mt-1.5 text-xs text-[var(--danger)]" role="alert">
+                  {fontError}
+                </p>
+              ) : null}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -1499,87 +1560,6 @@ export function InspectorPanel({
           ) : null}
         </div>
 
-        <div className="border-t border-[var(--border-subtle)] pt-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-              <Type className="h-4 w-4 text-[var(--success)]" />
-              <span>Local Fonts</span>
-            </div>
-            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
-              {localFonts.length}
-            </span>
-          </div>
-          <label className={labelClass} htmlFor="local-font-upload">
-            Upload font file
-          </label>
-          <input
-            id="local-font-upload"
-            type="file"
-            accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
-            disabled={fontBusy}
-            onChange={(event) => {
-              void handleUploadFont(event.target.files?.[0] ?? null);
-              event.target.value = "";
-            }}
-            className="block w-full cursor-pointer text-xs text-[var(--text-secondary)] file:mr-2 file:min-h-7 file:rounded-md file:border-0 file:bg-[var(--bg-elevated)] file:px-2 file:text-xs file:font-medium file:text-[var(--text-primary)] disabled:opacity-50"
-          />
-          <p className={mutedClass}>
-            TTF, OTF, WOFF or WOFF2 up to 8 MB. The font stays in this browser and is used
-            in PNG, PSD and SVG exports.
-          </p>
-          {fontBusy ? (
-            <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-[var(--accent-text)]">
-              <Upload className="h-4 w-4" />
-              Reading font...
-            </p>
-          ) : null}
-          {fontNotice ? (
-            <p className="mt-1.5 text-xs text-[var(--success)]" role="status">
-              {fontNotice}
-            </p>
-          ) : null}
-          {fontError ? (
-            <p className="mt-1.5 text-xs text-[var(--danger)]" role="alert">
-              {fontError}
-            </p>
-          ) : null}
-          {localFonts.length > 0 ? (
-            <ul className="mt-2 space-y-1">
-              {localFonts.map((font) => (
-                <li
-                  key={font.id}
-                  className="flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5"
-                >
-                  <span
-                    className="min-w-0 flex-1 truncate text-xs text-[var(--text-primary)]"
-                    style={{ fontFamily: `"${font.family}", sans-serif` }}
-                    title={font.fileName}
-                  >
-                    {font.family}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleApplyLocalFont(font.family)}
-                    disabled={!selectedText}
-                    className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-40"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveLocalFont(font)}
-                    aria-label={`Remove ${font.family}`}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--danger)]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 text-xs text-[var(--text-muted)]">No local fonts yet.</p>
-          )}
-        </div>
       </div>
     </aside>
   );

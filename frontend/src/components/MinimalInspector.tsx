@@ -29,7 +29,6 @@ import {
   SlidersHorizontal,
   Trash2,
   Unlock,
-  Upload,
   X,
 } from "lucide-react";
 import { InspectorPanel, type InspectorPanelProps } from "@/components/InspectorPanel";
@@ -64,6 +63,9 @@ interface MinimalInspectorProps extends InspectorPanelProps {
   onDelete?: (id: string) => void;
 }
 
+/* Sentinel option in the font menu that opens the local font file picker. */
+const IMPORT_FONT_VALUE = "__import_font__";
+
 const BLANK_CANVAS_HINT =
   "Drop an image on the canvas to begin, or draw with the tools in the rail.";
 
@@ -86,7 +88,7 @@ const CAPTURE_HINTS: Record<string, string> = {
   polygon_lasso: "Click points around the object, then close the shape.",
   ai_select: "Describe the object below, then run AI Select.",
   hotspot_edit: "Place pins on objects, then apply a scoped edit.",
-  text_grab: "Click the words you want to edit.",
+  text_grab: "Drag a box around the words you want to edit.",
   eraser_click: "Click an object to remove it.",
   style_copy: "Click a layer to copy its style, then click another to apply it.",
   pan: "Drag the canvas to move around.",
@@ -559,17 +561,6 @@ export function MinimalInspector(props: MinimalInspectorProps) {
     onUpdateText(layer.id, { fontFamily: family });
   };
 
-  const applyLocalFont = async (family: string) => {
-    const selected = project.texts.find((item) => item.id === selectedLayerId);
-    if (!selected) {
-      setFontError("Select a text layer first, then apply the font.");
-      return;
-    }
-    setFontError(null);
-    await applyFontToText(family, selected);
-    setFontNotice(`Applied "${family}".`);
-  };
-
   const removeFont = async (font: LocalFont) => {
     setFontError(null);
     try {
@@ -592,6 +583,9 @@ export function MinimalInspector(props: MinimalInspectorProps) {
   const object = project.objects.find((item) => item.id === selectedLayerId) as ObjectLayer | undefined;
   const text = project.texts.find((item) => item.id === selectedLayerId) as TextLayer | undefined;
   const title = object ? object.name : text ? "Text" : context ? contextTitle(context) : "Properties";
+  const activeLocalFont = text
+    ? localFonts.find((font) => font.family === text.fontFamily)
+    : undefined;
 
   const numberField = (
     label: string,
@@ -867,27 +861,76 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             </p>
 
             <Section title="Character">
-              <Field label="Font">
-                <select
-                  value={text.fontFamily}
+              <div>
+                <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Font
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={text.fontFamily}
+                    aria-label="Font"
+                    onChange={(event) => {
+                      const family = event.target.value;
+                      if (family === IMPORT_FONT_VALUE) {
+                        fontInputRef.current?.click();
+                        return;
+                      }
+                      void ensureWebFontLoaded(family, text.fontWeight, text.fontStyle);
+                      onUpdateText(text.id, { fontFamily: family });
+                    }}
+                    className={`${inputClass} min-w-0 flex-1`}
+                  >
+                    {localFonts.length > 0 ? (
+                      <optgroup label="Local fonts">
+                        {localFonts.map((font) => (
+                          <option key={font.id} value={font.family}>{font.family}</option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                    <optgroup label="Google fonts">
+                      {Array.from(new Set([text.fontFamily, ...CURATED_GOOGLE_FONTS]))
+                        .filter((family) => !localFonts.some((font) => font.family === family))
+                        .map((family) => (
+                          <option key={family} value={family}>{family}</option>
+                        ))}
+                    </optgroup>
+                    <option value={IMPORT_FONT_VALUE}>＋ Import font file…</option>
+                  </select>
+                  {activeLocalFont ? (
+                    <button
+                      type="button"
+                      onClick={() => void removeFont(activeLocalFont)}
+                      aria-label={`Remove ${activeLocalFont.family}`}
+                      title={`Remove ${activeLocalFont.family}`}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--danger)]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
+                <input
+                  ref={fontInputRef}
+                  id="minimal-local-font-upload"
+                  type="file"
+                  accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+                  disabled={fontBusy}
+                  aria-label="Import font file"
                   onChange={(event) => {
-                    const family = event.target.value;
-                    void ensureWebFontLoaded(family, text.fontWeight, text.fontStyle);
-                    onUpdateText(text.id, { fontFamily: family });
+                    void importFont(event.target.files?.[0] ?? null);
+                    event.target.value = "";
                   }}
-                  className={inputClass}
-                >
-                  {Array.from(
-                    new Set([
-                      text.fontFamily,
-                      ...localFonts.map((font) => font.family),
-                      ...CURATED_GOOGLE_FONTS,
-                    ])
-                  ).map((family) => (
-                    <option key={family} value={family}>{family}</option>
-                  ))}
-                </select>
-              </Field>
+                  className="sr-only"
+                />
+                {fontBusy ? (
+                  <p className="mt-1 text-xs leading-4 text-[var(--text-muted)]">Reading font…</p>
+                ) : null}
+                {fontNotice ? (
+                  <p className="mt-1 text-xs leading-4 text-[var(--success)]" role="status">{fontNotice}</p>
+                ) : null}
+                {fontError ? (
+                  <p className="mt-1 text-xs leading-4 text-[var(--danger)]" role="alert">{fontError}</p>
+                ) : null}
+              </div>
               <Field label="Size">
                 <div className="flex items-center gap-1.5">
                   <IconToggle
@@ -1045,88 +1088,6 @@ export function MinimalInspector(props: MinimalInspectorProps) {
           </p>
         )}
 
-        {/* Local fonts persist in this browser until the user removes one here. */}
-        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Local fonts
-            </span>
-            <span className="font-mono text-xs text-[var(--text-muted)]">{localFonts.length}</span>
-          </div>
-          {/*
-            A native file input cannot be styled to match the panel and overflows
-            its border at this width, so the visible control is a button and the
-            input itself stays out of the layout.
-          */}
-          <button
-            type="button"
-            disabled={fontBusy}
-            onClick={() => fontInputRef.current?.click()}
-            className={`${smallButton} w-full gap-1.5`}
-          >
-            <Upload className="h-4 w-4" />
-            {fontBusy ? "Reading font…" : "Import font file"}
-          </button>
-          <input
-            ref={fontInputRef}
-            id="minimal-local-font-upload"
-            type="file"
-            accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
-            disabled={fontBusy}
-            aria-label="Import font file"
-            onChange={(event) => {
-              void importFont(event.target.files?.[0] ?? null);
-              event.target.value = "";
-            }}
-            className="sr-only"
-          />
-          <p className="text-xs leading-4 text-[var(--text-muted)]">
-            TTF, OTF, WOFF or WOFF2 up to 8 MB. Stays in this browser until you remove it.
-          </p>
-          {fontNotice ? (
-            <p className="text-xs leading-4 text-[var(--success)]" role="status">{fontNotice}</p>
-          ) : null}
-          {fontError ? (
-            <p className="text-xs leading-4 text-[var(--danger)]" role="alert">{fontError}</p>
-          ) : null}
-          {localFonts.length > 0 ? (
-            <ul className="space-y-1">
-              {localFonts.map((font) => (
-                <li
-                  key={font.id}
-                  className="flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5"
-                >
-                  <span
-                    className="min-w-0 flex-1 truncate text-xs text-[var(--text-primary)]"
-                    style={{ fontFamily: `"${font.family}", sans-serif` }}
-                    title={font.fileName}
-                  >
-                    {font.family}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void applyLocalFont(font.family)}
-                    disabled={!project.texts.some((item) => item.id === selectedLayerId)}
-                    className="shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] disabled:opacity-40"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void removeFont(font)}
-                    aria-label={`Remove ${font.family}`}
-                    title={`Remove ${font.family}`}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--danger)]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs leading-4 text-[var(--text-muted)]">No local fonts yet.</p>
-          )}
-        </div>
       </div>
     </aside>
   );

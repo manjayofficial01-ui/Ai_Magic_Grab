@@ -64,8 +64,8 @@ from app.services.hotspots import (
     min_pin_spacing,
     pole_of_inaccessibility,
 )
-from app.services.ocr import OCRDetection
-from app.services.inpainting import build_inpainting_service
+from app.services.ocr import OCRDetection, build_text_mask, estimate_text_attributes
+from app.services.inpainting import OpenCVMaskDilator, build_inpainting_service
 from app.services.object_refine import remove_background_from_png
 from app.services.ocr import OCRService, build_ocr_service
 from app.services.segmentation import SegmentationResult, SegmentationService, build_segmentation_service
@@ -101,6 +101,90 @@ def _now() -> datetime:
 def _versioned_url(url: str) -> str:
     sep = "&" if "?" in url else "?"
     return f"{url}{sep}v={int(time.time() * 1000)}"
+
+
+TEXT_MASK_HALO_PAD = 2
+"""How far (px) a text hole may grow past the detected line's own box.
+
+Text lines on tight leading sit only a few pixels apart. Letting the inpainting
+radius expand a text mask by its full 10 px reaches into the unselected
+neighbouring line, so inpainting erases and smears those glyphs.
+"""
+
+
+def _dilate_text_mask(
+    mask: np.ndarray,
+    polygon: list[PolygonPoint] | None,
+    image_bgr: np.ndarray,
+    radius: int,
+) -> np.ndarray:
+    """Dilate a text layer's mask for inpainting without reaching neighbouring text.
+
+    The hole may grow up to `radius` px inside the line's own detection box and
+    at most `TEXT_MASK_HALO_PAD` px beyond it. Pixels in that narrow halo that
+    already carry strong ink in the original image belong to another line and
+    are kept out of the hole.
+    """
+    binary = np.where(mask > 127, 255, 0).astype(np.uint8)
+    if radius <= 0 or not binary.any():
+        return binary
+    h, w = binary.shape
+    ys, xs = np.nonzero(binary)
+    x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    if polygon:
+        px = [float(p.x) for p in polygon]
+        py = [float(p.y) for p in polygon]
+        x0 = min(x0, int(math.floor(min(px))))
+        y0 = min(y0, int(math.floor(min(py))))
+        x1 = max(x1, int(math.ceil(max(px))))
+        y1 = max(y1, int(math.ceil(max(py))))
+    grown = OpenCVMaskDilator.dilate(binary, radius)
+    ax0 = max(0, x0 - TEXT_MASK_HALO_PAD)
+    ay0 = max(0, y0 - TEXT_MASK_HALO_PAD)
+    ax1 = min(w, x1 + TEXT_MASK_HALO_PAD)
+    ay1 = min(h, y1 + TEXT_MASK_HALO_PAD)
+    if ax1 <= ax0 or ay1 <= ay0:
+        return binary
+    allowed = np.zeros((h, w), dtype=np.uint8)
+    allowed[ay0:ay1, ax0:ax1] = 255
+    clipped = cv2.bitwise_and(grown, allowed)
+
+    # Keep the halo off neighbouring glyphs: a pixel outside this layer's own
+    # mask that is strong ink in the original belongs to something else.
+    margin = 3
+    px0 = max(0, ax0 - margin)
+    py0 = max(0, ay0 - margin)
+    px1 = min(w, ax1 + margin)
+    py1 = min(h, ay1 + margin)
+    roi = image_bgr[py0:py1, px0:px1]
+    rh, rw = roi.shape[:2]
+    if rh < 3 or rw < 3:
+        return clipped
+    band = max(1, min(2, rh // 4, rw // 4))
+    ring = np.concatenate(
+        [
+            roi[:band].reshape(-1, 3),
+            roi[-band:].reshape(-1, 3),
+            roi[:, :band].reshape(-1, 3),
+            roi[:, -band:].reshape(-1, 3),
+        ],
+        axis=0,
+    ).astype(np.float32)
+    bg = np.median(ring, axis=0)
+    diff = np.linalg.norm(roi.astype(np.float32) - bg[None, None, :], axis=2)
+    inner = diff[ay0 - py0 : ay1 - py0, ax0 - px0 : ax1 - px0]
+    base = binary[ay0:ay1, ax0:ax1] > 0
+    if not base.any():
+        return clipped
+    peak = float(inner[base].max())
+    if peak < 22.0:
+        return clipped
+    strong_cut = max(24.0, peak * 0.55)
+    foreign = (inner >= strong_cut) & ~base
+    out = clipped[ay0:ay1, ax0:ax1].copy()
+    out[foreign] = 0
+    clipped[ay0:ay1, ax0:ax1] = out
+    return clipped
 
 
 JOB_TTL_SECONDS = 60 * 60
@@ -506,6 +590,7 @@ class PipelineOrchestrator:
         inpaint_mode: InpaintMode,
         excluded_layer_ids: set[str] | None = None,
         fill_only: bool = False,
+        plate_suffix: str = "",
     ) -> None:
         """Rebuild the plate from the immutable original and every current removal.
 
@@ -516,21 +601,36 @@ class PipelineOrchestrator:
         excluded = excluded_layer_ids or set()
         image_bgr = await self._load_original_bgr(project.id)
         h, w = image_bgr.shape[:2]
+        # Even when AI reconstruction is disabled, the source image must no longer
+        # contain the separated object. A fast local fill guarantees that invariant.
+        effective_mode = InpaintMode.TELEA if fill_only else inpaint_mode
+        effective_radius = min(dilation_radius, 6) if fill_only else dilation_radius
         masks: list[np.ndarray] = []
 
         # Surface text sits on top of the object; it must not erase that object's pixels.
-        active_ids = [
-            layer.id
+        active_layers = [
+            layer
             for layer in [*project.objects, *project.texts]
             if layer.id not in excluded
             and not (layer.type == "text" and layer.warp is not None)
         ]
-        for layer_id in active_ids:
-            mask_key = f"projects/{project.id}/masks/{layer_id}.png"
-            if await self.storage.exists(mask_key):
-                mask_bytes = await self.storage.get_bytes(mask_key)
-                mask = await asyncio.to_thread(decode_mask_bytes, mask_bytes, (h, w))
-                masks.append(mask)
+        for layer in active_layers:
+            mask_key = f"projects/{project.id}/masks/{layer.id}.png"
+            if not await self.storage.exists(mask_key):
+                continue
+            mask_bytes = await self.storage.get_bytes(mask_key)
+            mask = await asyncio.to_thread(decode_mask_bytes, mask_bytes, (h, w))
+            if layer.type == "text":
+                # Text holes are dilated here, clamped to the line's own box and
+                # kept off neighbouring ink, so the inpainting radius can never
+                # smear unselected text on tight leading.
+                polygon = layer.polygon or None
+                mask = await asyncio.to_thread(
+                    _dilate_text_mask, mask, polygon, image_bgr, effective_radius
+                )
+            else:
+                mask = await asyncio.to_thread(OpenCVMaskDilator.dilate, mask, effective_radius)
+            masks.append(mask)
 
         # An object erased without a layer leaves no layer mask. Its stored mask keeps
         # the region removed on every later rebuild, so it cannot reappear.
@@ -539,8 +639,9 @@ class PipelineOrchestrator:
                 erased_bytes = await self.storage.get_bytes(self._asset_key(erased_url))
             except FileNotFoundError:
                 continue
+            erased_mask = await asyncio.to_thread(decode_mask_bytes, erased_bytes, (h, w))
             masks.append(
-                await asyncio.to_thread(decode_mask_bytes, erased_bytes, (h, w))
+                await asyncio.to_thread(OpenCVMaskDilator.dilate, erased_mask, effective_radius)
             )
 
         if not masks:
@@ -551,23 +652,21 @@ class PipelineOrchestrator:
             return
 
         combined = await asyncio.to_thread(combine_masks, masks, (h, w))
-        # Even when AI reconstruction is disabled, the source image must no longer
-        # contain the separated object. A fast local fill guarantees that invariant.
-        effective_mode = InpaintMode.TELEA if fill_only else inpaint_mode
-        effective_radius = min(dilation_radius, 6) if fill_only else dilation_radius
         inpainter = build_inpainting_service(self.settings, effective_mode)
-        clean_bgr, dilated_mask = await inpainter.inpaint(image_bgr, combined, effective_radius)
+        # Masks were already dilated per layer above (text holes clamped to their
+        # own line), so the engine must not expand them a second time.
+        clean_bgr, dilated_mask = await inpainter.inpaint(image_bgr, combined, 0)
 
         clean_png = await asyncio.to_thread(encode_png, clean_bgr)
         dilated_png = await asyncio.to_thread(encode_mask_png, dilated_mask)
 
         clean_url = await self.storage.put_bytes(
-            f"projects/{project.id}/clean_plate.png",
+            f"projects/{project.id}/clean_plate{plate_suffix}.png",
             clean_png,
             content_type="image/png",
         )
         combined_mask_url = await self.storage.put_bytes(
-            f"projects/{project.id}/combined_mask.png",
+            f"projects/{project.id}/combined_mask{plate_suffix}.png",
             dilated_png,
             content_type="image/png",
         )
@@ -1430,7 +1529,10 @@ class PipelineOrchestrator:
         proj: ProjectDocument,
         image_bgr: np.ndarray,
     ) -> list[TextLayer]:
-        self._update_job(job_id, proj, PipelineStage.OCR, 45, "Running PaddleOCR text recognition...")
+        self._update_job(job_id, proj, PipelineStage.OCR, 45, "Reading text with the local OCR engine...")
+        # An explicit OCR_PROVIDER=opencv keeps the legacy typography-region labels
+        # for Grab All Text / Extract All. A missing real engine raises a clear
+        # error from UnavailableOCRService instead of inventing placeholder words.
         detections = await self.ocr.detect_text(image_bgr)
         if not detections:
             return []
@@ -1453,7 +1555,12 @@ class PipelineOrchestrator:
         point: PointPrompt | None,
         box: BoxPrompt | None,
     ) -> bool:
-        """Return True when an OCR detection overlaps the clicked point or drag box."""
+        """Return True when an OCR detection lies inside the clicked point or drag box.
+
+        For a box, a detection counts only when its center is inside the box or
+        at least half of its area is inside the box. A small overlap does not
+        count, so text outside the selection is never grabbed.
+        """
         x1, y1 = det.bbox.x, det.bbox.y
         x2, y2 = det.bbox.x + det.bbox.width, det.bbox.y + det.bbox.height
         if point is not None:
@@ -1461,11 +1568,55 @@ class PipelineOrchestrator:
         if box is not None:
             bx1, by1 = box.x, box.y
             bx2, by2 = box.x + box.width, box.y + box.height
+            cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+            if bx1 <= cx <= bx2 and by1 <= cy <= by2:
+                return True
             inter_w = max(0.0, min(x2, bx2) - max(x1, bx1))
             inter_h = max(0.0, min(y2, by2) - max(y1, by1))
             inter = inter_w * inter_h
-            return inter >= 0.2 * max(1.0, det.bbox.width * det.bbox.height)
+            return inter >= 0.5 * max(1.0, det.bbox.width * det.bbox.height)
         return True
+
+    @staticmethod
+    def _client_detections(
+        image_bgr: np.ndarray, req: GrabTextRequest
+    ) -> list[OCRDetection]:
+        """Turn client OCR text boxes into server OCRDetections."""
+        h, w = image_bgr.shape[:2]
+        detections: list[OCRDetection] = []
+        for item in req.detections or []:
+            text = item.text.strip()
+            if not text:
+                continue
+            x1 = max(0.0, min(float(w), item.bbox.x))
+            y1 = max(0.0, min(float(h), item.bbox.y))
+            x2 = max(x1, min(float(w), item.bbox.x + item.bbox.width))
+            y2 = max(y1, min(float(h), item.bbox.y + item.bbox.height))
+            if x2 - x1 < 1 or y2 - y1 < 1:
+                continue
+            polygon = [
+                PolygonPoint(x=x1, y=y1),
+                PolygonPoint(x=x2, y=y1),
+                PolygonPoint(x=x2, y=y2),
+                PolygonPoint(x=x1, y=y2),
+            ]
+            bbox, rotation, font_size, fill_hex = estimate_text_attributes(
+                image_bgr, polygon, text=text
+            )
+            mask = build_text_mask(image_bgr, polygon)
+            detections.append(
+                OCRDetection(
+                    text=text,
+                    polygon=polygon,
+                    bbox=bbox,
+                    rotation=rotation,
+                    font_size=font_size,
+                    fill_hex=fill_hex,
+                    confidence=float(item.confidence),
+                    mask=mask,
+                )
+            )
+        return detections
 
     async def _build_text_layer(
         self,
@@ -1492,23 +1643,35 @@ class PipelineOrchestrator:
             mask_png,
             content_type="image/png",
         )
+        # Konva, the canvas exporter and SVG all draw a text line with a middle
+        # baseline centred in a line box of lineHeight * fontSize. OCR reports the
+        # ink box, so centre the line box on the ink box to keep the editable text
+        # sitting exactly where the original words were.
+        line_height = 1.15
+        font_size = round(max(4.0, det.font_size), 2)
+        line_px = line_height * font_size
+        layer_y = round(det.bbox.y + det.bbox.height / 2.0 - line_px / 2.0, 2)
+        layer_height = round(max(det.bbox.height, line_px), 2)
+        # A little width slack keeps a matched font that is slightly wider than the
+        # original from wrapping the grabbed line onto a second line.
+        layer_width = round(det.bbox.width + max(8.0, det.bbox.width * 0.05), 2)
         return TextLayer(
             id=layer_id,
             name=f"Text: {det.text[:22]}",
             text=det.text,
             x=det.bbox.x,
-            y=det.bbox.y,
-            width=det.bbox.width,
-            height=det.bbox.height,
+            y=layer_y,
+            width=layer_width,
+            height=layer_height,
             polygon=det.polygon,
             rotation=det.rotation,
-            fontSize=det.font_size,
+            fontSize=font_size,
             fontFamily=top_font.family if top_font else "Inter",
             fontWeight=top_font.weight if top_font else 600,
             fontStyle=top_font.style if top_font else "normal",
             fill=det.fill_hex,
             align="left",
-            lineHeight=1.15,
+            lineHeight=line_height,
             letterSpacing=0.0,
             opacity=1.0,
             visible=True,
@@ -1540,14 +1703,25 @@ class PipelineOrchestrator:
             # Region-scoped Grab Text: run the full detector, then keep only the words under
             # the click/box. Existing text layers are preserved (additive semantics).
             self._update_job(job_id, proj, PipelineStage.OCR, 45, "Reading text in the selected area...")
-            detections = await self.ocr.detect_text(image_bgr)
+            if req.detections is not None:
+                # The client already read the area with local Tesseract OCR and
+                # sent text lines in image pixels. Trust its word filter, then
+                # apply the same box/point scope check as the server OCR path.
+                detections = self._client_detections(image_bgr, req)
+            else:
+                if not self.ocr.produces_text:
+                    raise ValueError(
+                        "Text recognition is unavailable in this backend build. Local OCR in the "
+                        "app could not read the selection and no backend OCR engine is ready."
+                    )
+                detections = await self.ocr.detect_text(image_bgr)
             scoped = [
                 det
                 for det in detections
                 if self._detection_in_scope(det, req.point, req.box)
             ]
             if not scoped:
-                raise ValueError("No text found in that area. Try clicking directly on a word.")
+                raise ValueError("No text found in the selected area. Draw the box around the words.")
 
             self._update_job(job_id, proj, PipelineStage.MATCHING_FONTS, 62, "Matching the grabbed text...")
             created: list[TextLayer] = []

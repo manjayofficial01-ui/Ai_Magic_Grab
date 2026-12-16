@@ -5,7 +5,7 @@
 **AI Object & Text Layer Studio — turn any flat image into editable layers.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.8.4-blue.svg)](frontend/package.json)
+[![Version](https://img.shields.io/badge/version-1.10.1-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
 [![WebApp live](https://img.shields.io/badge/WebApp-live%20demo-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
@@ -151,7 +151,7 @@ All captures are of the application viewport only — no browser title bar, addr
 ### Text & fonts
 
 - **Semantic text selection (`DETECTION_PROVIDER`)** — optional open-vocabulary detection resolves free-form descriptions like "the red hat" into boxes — `groundingdino` (HuggingFace Inference, cloud) or `groundingdino_local` (local ONNX, zero cloud calls); heuristic colour/noun matching is the zero-config fallback.
-- **Text recognition & editable text layers (`OCRService`)** — PaddleOCR adapter plus OpenCV glyph colour sampler, rotation estimator and font-size estimator converts detected text into live editable canvas layers. **Grab Text Here** grabs only the words under a click/box (additive — existing text layers are preserved); Grab All Text replaces all text layers.
+- **Text recognition & editable text layers (`OCRService`)** — bundled PP-OCRv4 ONNX models (DBNet detection + CRNN recognition, English and Chinese) read real words on-device with no cloud call; `paddle` and `opencv` remain selectable providers, and `opencv` only labels typography regions ("Text region N"). An ink-analysis colour sampler, rotation estimator and glyph-class font-size estimator turn detected text into live editable canvas layers. **Grab Text Here** grabs only the words under a click/box (additive — existing text layers are preserved); Grab All Text replaces all text layers.
 - **Font matching (`FontMatchService`)** — pluggable WhatFontIs API 2.2 & Mixfont adapters with an OpenCV stroke/aspect Google Fonts resolver that dynamically loads matched webfonts via stylesheet + FontFace API.
 - **Local font upload** — add TTF, OTF, WOFF or WOFF2 files (up to 8 MB) in the Inspector. Bytes stay in the browser (IndexedDB), the font appears in the font list and renders in canvas, PNG/JPG, PSD and SVG exports; SVG exports embed the font data. No server upload or account needed.
 - **Surface text** — select one hotspot and press **Add text**. The app fits a text layer to the object's outline (minimum-area box), classifies the shape (flat, cylinder, ball, fabric) and bends the text with a Coons patch. Drag four corner and four edge handles, or use Shape, Ink finish and curve sliders. The preview is live and PNG/JPG/PSD/SVG use the same warped pixels.
@@ -223,11 +223,11 @@ Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schem
 - ~4 GB free disk space for models and build outputs
 
 > ### Working from a fresh clone
-> Dependencies, build outputs, runtime storage, logs and scratch state are intentionally excluded by `.gitignore`. After cloning, follow the steps below to install frontend and backend dependencies; run `npm run build` in `frontend` to regenerate `frontend/out` before packaging the desktop app. The 11 MB `yolo11n.onnx` detector is tracked; the 209 MB `big_lama_fp32.onnx` model is downloaded automatically on first use from the SHA-256-pinned HuggingFace URL in `backend/app/services/lama_runtime.py`, keeping the repository below GitHub's 100 MB per-file limit.
+> Dependencies, build outputs, runtime storage, logs and scratch state are intentionally excluded by `.gitignore`. After cloning, follow the steps below to install frontend and backend dependencies; run `npm run build` in `frontend` to regenerate `frontend/out` before packaging the desktop app. The 11 MB `yolo11n.onnx` detector and the PP-OCRv4 OCR models under `backend/app/models/ocr/` (~23 MB total) are tracked; the 209 MB `big_lama_fp32.onnx` model is downloaded automatically on first use from the SHA-256-pinned HuggingFace URL in `backend/app/services/lama_runtime.py`, keeping the repository below GitHub's 100 MB per-file limit.
 
 ### Option A — Windows desktop installer (easiest)
 
-1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.8.4/` if building locally).
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.10.1/` if building locally).
 2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
 3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
 4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
@@ -315,7 +315,7 @@ All settings are read from `.env` (see `.env.example` for the full, documented l
 | `DETECTION_PROVIDER` | `yolo` | `yolo`, `none`, `groundingdino`, `groundingdino_local` |
 | `YOLO_CONFIDENCE` / `YOLO_IOU` | `0.4` / `0.45` | Detector thresholds |
 | `SAM2_PROVIDER` | `opencv` | `opencv`, `replicate`, `huggingface`, `local` |
-| `OCR_PROVIDER` | `opencv` | `opencv` (region labels) or `paddle` (real text) |
+| `OCR_PROVIDER` | `onnx` | `onnx` (bundled PP-OCRv4, reads real text), `paddle` (PaddleOCR when installed) or `opencv` (region labels only) |
 | `FONT_MATCH_PROVIDER` | `google_fallback` | `google_fallback`, `whatfontis`, `mixfont` |
 | `INPAINT_PROVIDER` | `lama` | `lama`, `flux_erase`, `flux_fill`, `telea` |
 | `LAMA_MODEL_PATH` | _(auto)_ | Custom path to the LaMa ONNX model |
@@ -507,6 +507,39 @@ These are the shared viewport-only captures — the interface is identical in bo
 ---
 
 ## Release history
+
+### 1.10.1 — Grab Text keeps moved layers and untouched neighbours
+- **Moved text layers stay where you put them.** Every Grab Text (and any other AI job) now pushes the editor's current document to the backend before the job starts, so the returned project carries the positions, edits and deletions you already made instead of snapping earlier grabbed layers back to where they were first read. Edits made while a job is still running are merged over the job result, so a layer moved mid-job keeps its new place too.
+- **No more smudges on unselected text.** Grab Text layer masks are now built from the line's actual glyph ink instead of its full detection rectangle, and the inpainting radius is clamped to the line's own box plus a 2 px halo that is kept off neighbouring ink. On tightly spaced lines (about 9 px between glyph ink) grabbing one line leaves the adjacent line and attribution pixel-identical in the clean plate; the grabbed line itself is still fully erased. Backend PP-OCR boxes that spanned two lines are trimmed to the dominant ink band, so the layer lands on the right line with the right font size.
+- Regression coverage: `backend/tests/test_grab_text_isolation.py` (both client-OCR and backend-OCR paths, additive grabs, saved-move survival) plus a browser end-to-end grab → drag layer → grab next line check.
+- The Windows installer in [`electron/dist-v1.10.1/`](electron/dist-v1.10.1/) was rebuilt from the updated frontend and backend bundles.
+
+### 1.10.0 — Verified Grab Text OCR and hardened engine
+- **Grab Text OCR is verified end to end.** Dragging a text-grab box reads the words with the local Tesseract engine (no upload) and creates editable text layers with the recognised text, fill colour and font match. A box over one line grabs only that line — text outside the box never leaks in.
+- **Fixed Grab Text doing "Text region 2" placeholders:** the desktop Content-Security-Policy blocked Tesseract's `blob:` worker, so local OCR silently failed and the request fell back to a backend whose default `OCR_PROVIDER=opencv` only produced placeholder labels. The worker now loads same-origin (`workerBlobURL: false`), the CSP allows `worker-src 'self' blob:` and `'wasm-unsafe-eval'`, and the backend defaults to a new bundled **PP-OCRv4 ONNX engine** (`OCR_PROVIDER=onnx`) that reads real words, colours and font sizes offline. The `opencv` placeholder provider is now refused for scoped Grab Text instead of emitting fake layers.
+- **Local OCR robustness:** the Tesseract pass now runs at native scale on a grayscale, sharpened, contrast-stretched crop (upscaling blurred screenshots only magnified the blur), inverts light-on-dark cards, filters low-confidence noise words, scores several scale/PSM passes and keeps the best read, with a 30 s watchdog and a serialized worker queue. When the local English pass is unsure (for example on Chinese text) or cannot start, the box is handed to the backend, whose PP-OCRv4 engine runs both the English and Chinese recognizers on every line and keeps the better reading (`你好，世界！` reads with 0.998 confidence).
+- **Text layers land on the words:** layer `y` accounts for Konva's vertically centred line box, and font size is estimated per glyph class (ascender/descender, x-height, CJK) from the ink box, so grabbed layers sit on the original line at the right size and colour.
+- **Engine hardening ported from the AiPDF Editor Area Direct tool:** OCR asset URLs now resolve against the document base, so the web build under the GitHub Pages subpath finds the bundled engine; the WASM worker creation retries once on a transient load failure; and a missing language pack is reported with a clear message instead of an opaque worker network error.
+- **Fixed a 500 on every page load:** `public/icon.png` conflicted with the Next.js metadata icon (`app/icon.png`); the duplicate file is removed and the app icon still serves as before.
+- The Windows installer in [`electron/dist-v1.10.0/`](electron/dist-v1.10.0/) was rebuilt from the updated frontend and backend bundles.
+
+### 1.9.1 — Grab text box and Grab Object quality
+- **Grab text** no longer reads the whole image. It now starts a box tool: drag a box around the words, and only text inside the box is grabbed. Click the **Grab text** button in the top bar or the tool in the left rail.
+- **Local Tesseract OCR for Grab Text:** the app bundles the Tesseract engine from AiPDF Editor (worker, WASM core and English language pack under `frontend/public/ocr/`). The boxed words are read on your machine, with no upload, and become editable text layers. The text shows in the text box of the inspector.
+- **Local font import** now lives inside the font menu in the inspector. Pick **＋ Import font file…** from the list. A trash button removes the active local font.
+- **Grab Object quality fixes:**
+  - Click grab now works on gradient backgrounds. The object finder fits a smooth background plane to the image border.
+  - The grow step now runs GrabCut inside a padded box around the seed, so a small click can grow to the whole object.
+  - The cutout matte estimates the background on a small copy, so large objects stay solid instead of turning semi-transparent.
+  - Edge colour unmixing runs at full resolution. Solid interior pixels keep the original sharp pixels.
+- The Windows installer in [`electron/dist-v1.9.1/`](electron/dist-v1.9.1/) was rebuilt from the updated frontend and backend bundles.
+
+### 1.9.0 — Unflatten release
+- New **Unflatten** action in the canvas header. It turns a flat image into editable layers through a proof sheet: preview first, then Apply as one undo step.
+- **Text to layers (local):** PaddleOCR reads the words, makes editable text layers, keeps an original-pixel backup for each line, and rebuilds the background. No upload and no cost.
+- **Whole design split (hosted, opt-in):** Seedream 5.5 layer decomposition (WaveSpeedAI, `WAVESPEED_API_KEY`) and Qwen-Image-Layered (fal.ai, `FAL_KEY`). Each image needs a consent tick, shows its estimated cost first, and is blocked while `OFFLINE_ENGINE=true`.
+- Staged previews expire after 30 minutes (`UNFLATTEN_STAGE_TTL_SECONDS`) and never change the project until Apply. A recomposite check warns on drift and rejects a result that does not match the source.
+- The Windows installer in [`electron/dist-v1.9.0/`](electron/dist-v1.9.0/) was rebuilt from the updated frontend and backend bundles.
 
 ### 1.8.4 — Ctrl-scaled text frames
 - Hold **Ctrl / Cmd** while dragging a text-box handle: font size (and pixel letter spacing) scale with the frame. Without the modifier, resizing still changes only the box.

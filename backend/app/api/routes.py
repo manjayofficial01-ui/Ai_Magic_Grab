@@ -35,6 +35,10 @@ from app.schemas.project import (
     SmartContextRequest,
     SurfaceTextRequest,
     TextSelectRequest,
+    UnflattenApplyRequest,
+    UnflattenCapabilitiesResponse,
+    UnflattenRequest,
+    UnflattenStageResponse,
 )
 from app.services.ai_provider import (
     AISettingsStore,
@@ -49,6 +53,7 @@ from app.services.ai_provider import (
 from app.services.inpainting import inpainting_status
 from app.services.mcp import MCPManager
 from app.services.pipeline import JobExpiredError, PipelineOrchestrator
+from app.services.unflatten import StageExpiredError, UnflattenError, UnflattenService
 from app.utils.image_ops import ImageValidationError
 
 router = APIRouter(prefix="/api", tags=["layercraft"])
@@ -64,6 +69,10 @@ def get_ai_store(request: Request) -> AISettingsStore:
 
 def get_mcp_manager(request: Request) -> MCPManager:
     return request.app.state.mcp
+
+
+def get_unflatten(request: Request) -> UnflattenService:
+    return request.app.state.unflatten
 
 
 @router.get("/health")
@@ -101,6 +110,10 @@ async def bridge_manifest(request: Request) -> BridgeManifestResponse:
             "POST /api/projects/{project_id}/grab-text",
             "POST /api/projects/{project_id}/select-by-text",
             "POST /api/projects/{project_id}/extract-all",
+            "GET /api/unflatten/capabilities",
+            "POST /api/projects/{project_id}/unflatten/stage",
+            "POST /api/projects/{project_id}/unflatten/apply",
+            "DELETE /api/projects/{project_id}/unflatten/{stage_id}",
             "POST /api/projects/{project_id}/auto-detect-objects",
             "POST /api/projects/{project_id}/remove-background",
             "POST /api/projects/{project_id}/inpaint",
@@ -387,6 +400,59 @@ async def extract_all(
         return await orchestrator.start_full_extract(project_id, req)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/unflatten/capabilities", response_model=UnflattenCapabilitiesResponse)
+async def unflatten_capabilities(
+    unflatten: UnflattenService = Depends(get_unflatten),
+) -> UnflattenCapabilitiesResponse:
+    return await unflatten.capabilities()
+
+
+@router.post(
+    "/projects/{project_id}/unflatten/stage",
+    response_model=UnflattenStageResponse,
+)
+async def stage_unflatten(
+    project_id: str,
+    req: UnflattenRequest,
+    unflatten: UnflattenService = Depends(get_unflatten),
+) -> UnflattenStageResponse:
+    try:
+        return await unflatten.stage(project_id, req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except UnflattenError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/projects/{project_id}/unflatten/apply", response_model=ProjectDocument)
+async def apply_unflatten(
+    project_id: str,
+    req: UnflattenApplyRequest,
+    unflatten: UnflattenService = Depends(get_unflatten),
+) -> ProjectDocument:
+    try:
+        return await unflatten.apply(project_id, req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except StageExpiredError as exc:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=str(exc)) from exc
+    except UnflattenError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.delete(
+    "/projects/{project_id}/unflatten/{stage_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def discard_unflatten(
+    project_id: str,
+    stage_id: str,
+    unflatten: UnflattenService = Depends(get_unflatten),
+) -> Response:
+    await unflatten.discard(project_id, stage_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

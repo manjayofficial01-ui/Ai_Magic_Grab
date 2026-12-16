@@ -190,6 +190,8 @@ export interface TextLayer {
   maskUrl: string;
   confidence: number;
   matchedFonts: FontCandidate[];
+  /** Original pixels kept when Unflatten converts raster text to a live layer. */
+  backupImageUrl?: string | null;
   /** Set when the text is warped onto an object surface. */
   warp: TextWarp | null;
 }
@@ -258,6 +260,12 @@ export interface ExtractionStep {
   note: string;
 }
 
+export interface OcrGrabDetection {
+  text: string;
+  bbox: { x: number; y: number; width: number; height: number };
+  confidence: number;
+}
+
 export interface ProjectDocument {
   id: string;
   version: 1;
@@ -280,6 +288,64 @@ export interface ProjectDocument {
   steps?: ExtractionStep[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UnflattenProvenanceItem {
+  layerId: string;
+  name: string;
+  kind: "raster" | "live_text" | "filled";
+  badge: string;
+  note: string;
+}
+
+export interface UnflattenMetrics {
+  width: number;
+  height: number;
+  layerCount: number;
+  textCount: number;
+  recompositeMae: number | null;
+  recompositeP99: number | null;
+  durationSeconds: number;
+}
+
+export interface UnflattenStageResponse {
+  stageId: string;
+  projectId: string;
+  mode: "text" | "design";
+  engine: string;
+  engineLabel: string;
+  provider: string;
+  createdAt: string;
+  expiresAt: string;
+  preview: ProjectDocument;
+  provenance: UnflattenProvenanceItem[];
+  metrics: UnflattenMetrics;
+  warnings: string[];
+  costEstimateUsd: number | null;
+  costNote: string;
+  imageLeftDevice: boolean;
+  note: string;
+}
+
+export interface UnflattenEngineInfo {
+  id: string;
+  label: string;
+  provider: string;
+  available: boolean;
+  detail: string;
+  needsKey: string;
+  priceNote: string;
+  estimatedUsd: number;
+  maxLayers: number;
+  level: "raster";
+}
+
+export interface UnflattenCapabilities {
+  textAvailable: boolean;
+  textDetail: string;
+  offlineEngine: boolean;
+  engines: UnflattenEngineInfo[];
+  note: string;
 }
 
 export interface BridgeManifestResponse {

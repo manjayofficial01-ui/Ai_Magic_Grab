@@ -28,6 +28,7 @@ import { PreferencesDialog } from "@/components/PreferencesDialog";
 import { PreflightDialog } from "@/components/PreflightDialog";
 import { RecentProjectsDialog } from "@/components/RecentProjectsDialog";
 import { StepTimelineDialog } from "@/components/StepTimelineDialog";
+import { UnflattenDialog } from "@/components/UnflattenDialog";
 import { contextTitle, type ExtractionAction, type PropertiesContext } from "@/components/toolbarContext";
 import {
   addHotspot,
@@ -61,6 +62,7 @@ import {
 } from "@/lib/api";
 import { trapDialogFocus } from "@/lib/dialogFocus";
 import { loadLocalFonts } from "@/lib/localFonts";
+import { recognizeTextInBox } from "@/lib/ocrEngine";
 import { rasterizeShapeLayers } from "@/lib/mergeShapes";
 import {
   DEFAULT_TOOLBAR_LAYOUTS,
@@ -71,6 +73,7 @@ import {
 } from "@/lib/preferences";
 import { runPreflightAudit, type PreflightIssue } from "@/lib/preflight";
 import { restoreProjectBeforeStep } from "@/lib/stepHistory";
+import { mergeJobProject } from "@/lib/jobProjectMerge";
 import { createBlankProject, isBlankProject } from "@/lib/blankProject";
 import { samplePaintColour } from "@/lib/styleCopy";
 import { useFullscreen } from "@/lib/useFullscreen";
@@ -97,11 +100,13 @@ import type {
   ExtractionStep,
   JobStatusResponse,
   ObjectLayer,
+  OcrGrabDetection,
   PointPrompt,
   PolygonPrompt,
   ProjectDocument,
   ShapeKind,
   TextLayer,
+  UnflattenStageResponse,
 } from "@/types/project";
 
 /** One selection prompt the user drew and wants to check before the grab runs. */
@@ -341,6 +346,7 @@ export function EditorShell() {
   const [preflightOpen, setPreflightOpen] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [unflattenOpen, setUnflattenOpen] = useState(false);
   const [mobileDrawer, setMobileDrawer] = useState<"none" | "layers" | "inspector">("none");
   const [preferences, setPreferences] = useState<AppPreferences>(() => loadPreferences());
   const [recentProjects, setRecentProjects] = useState<StoredProjectSummary[]>([]);
@@ -373,6 +379,10 @@ export function EditorShell() {
   // Monotonic token identifying the most recent job run. A superseded run must not
   // write its result over the document produced by a newer job.
   const jobRunRef = useRef(0);
+  // Last document known to match the backend's copy. It is the merge baseline
+  // when a job returns, so any editor edit made after this point (including one
+  // made while a job is in flight) wins over the backend's older snapshot.
+  const syncedProjectRef = useRef<ProjectDocument | null>(null);
   const detectPreviewProjectRef = useRef<string | null>(null);
   const preflightReport = useMemo(
     () => (project ? runPreflightAudit(project) : null),
@@ -538,6 +548,9 @@ export function EditorShell() {
       const runToken = ++jobRunRef.current;
       cancelledJobRef.current = false;
       activeJobIdRef.current = null;
+      // Read before this run marks the job active: a job that is already running
+      // still holds the backend's project lock.
+      const otherJobRunning = useEditorStore.getState().jobProgress.active;
       setCancelling(false);
       try {
         setJobProgress({
@@ -547,6 +560,15 @@ export function EditorShell() {
           message: "Starting pipeline...",
           error: null,
         });
+        // The backend pipeline works on its own copy of the project. Push the
+        // editor's current document first, so layers the user already moved,
+        // edited or deleted are not replaced by the backend's stale copy when
+        // this job's result comes back.
+        const clientProject = useEditorStore.getState().project;
+        if (clientProject && !otherJobRunning) {
+          await saveProject(clientProject);
+          syncedProjectRef.current = clientProject;
+        }
         const initialJob = await starter();
         activeJobIdRef.current = initialJob.jobId;
         const updatedProject: ProjectDocument = await pollJobUntilDone(
@@ -567,9 +589,18 @@ export function EditorShell() {
         // A newer job took over while this one was running. Its result is stale:
         // applying it would replace the newer document and discard the user's edits.
         if (runToken !== jobRunRef.current) return;
-        setProject(updatedProject, true);
-        if (selectNewestLayer && updatedProject.layerOrder.length > 0) {
-          setSelectedLayerId(updatedProject.layerOrder[updatedProject.layerOrder.length - 1]);
+        // Keep any layer the user moved or edited while the job was in flight.
+        const mergedProject = mergeJobProject(
+          updatedProject,
+          syncedProjectRef.current,
+          useEditorStore.getState().project
+        );
+        // The backend now holds the job's document; edits kept only on the
+        // editor side differ from it and are pushed again with the next job.
+        syncedProjectRef.current = updatedProject;
+        setProject(mergedProject, true);
+        if (selectNewestLayer && mergedProject.layerOrder.length > 0) {
+          setSelectedLayerId(mergedProject.layerOrder[mergedProject.layerOrder.length - 1]);
         }
         setToolMode("select");
         setPropertiesContext(null);
@@ -604,6 +635,26 @@ export function EditorShell() {
       }
     },
     [setJobProgress, setProject, setSelectedLayerId, setToolMode]
+  );
+
+  const handleUnflattenApplied = useCallback(
+    (updated: ProjectDocument, stage: UnflattenStageResponse) => {
+      // One history entry for the whole Unflatten apply, so Undo reverts it in one click.
+      setProject(updated, true);
+      setUnflattenOpen(false);
+      setToolMode("select");
+      setPropertiesContext(null);
+      const newest = updated.layerOrder[updated.layerOrder.length - 1];
+      if (newest) setSelectedLayerId(newest);
+      setToast({
+        kind: "success",
+        message:
+          stage.mode === "text"
+            ? `Unflatten added ${stage.metrics.textCount} live text layers. Undo reverts it in one step.`
+            : `Unflatten added ${stage.metrics.layerCount} raster layers. Undo reverts it in one step.`,
+      });
+    },
+    [setProject, setSelectedLayerId, setToolMode]
   );
 
   const handleCancelJob = useCallback(async () => {
@@ -706,13 +757,8 @@ export function EditorShell() {
     setSelectedLayerId(null);
     setSelectedLayerIds([]);
     setPropertiesContext(null);
-    // The backend owns its own document, so replay must sync the restored
-    // checkpoint before starting the job (audit U4).
-    const start = async (): Promise<JobStatusResponse> => {
-      if (!isLocalBackendMode()) await saveProject(restored);
-      return rerunExtractionStep(restored.id, step, edits);
-    };
-    void runJob(start, true);
+    // The editor's restored document is pushed to the backend before the job runs.
+    void runJob(() => rerunExtractionStep(restored.id, step, edits), true);
   };
 
   const selectedLayerCopies = (): (ObjectLayer | TextLayer)[] => {
@@ -1444,8 +1490,43 @@ export function EditorShell() {
     );
   };
 
-  const handleGrabTextAt = (point: PointPrompt) => {
-    void runJob(() => startGrabText(project.id, { point, autoInpaint: true }), true);
+  const handleGrabTextBox = (box: BoxPrompt) => {
+    const originalImageUrl = project.originalImageUrl;
+    void runJob(async () => {
+      // Read the boxed words with the local Tesseract engine first. The text
+      // and its line boxes go to the backend, which builds editable text
+      // layers. If the browser OCR cannot start or reads nothing, fall back to
+      // the backend OCR.
+      let detections: OcrGrabDetection[] | undefined;
+      try {
+        setJobProgress({
+          active: true,
+          stage: "ocr",
+          progress: 15,
+          message: "Reading text in the box (local OCR)...",
+          error: null,
+        });
+        detections = await recognizeTextInBox(originalImageUrl, box);
+        if (detections.length === 0) {
+          // Nothing legible to the local English pass (for example Chinese
+          // text or a very stylised font). Let the backend's PP-OCRv4 models
+          // try the same box; the job reports a clear error if they find
+          // nothing either.
+          console.warn("Local OCR found no words in the box; trying backend OCR.");
+          detections = undefined;
+        }
+      } catch (error) {
+        console.warn("Local OCR failed; using backend OCR instead.", error);
+        detections = undefined;
+      }
+      return startGrabText(project.id, {
+        box,
+        detections,
+        autoInpaint: true,
+        dilationRadius: project.dilationRadius,
+        inpaintMode: project.inpaintMode,
+      });
+    }, true);
   };
 
   const handleRemoveBackground = (replacement: "white" | "transparent") => {
@@ -1925,18 +2006,9 @@ export function EditorShell() {
     );
   };
 
-  const handleGrabAllText = () => {
-    setPropertiesContext({ kind: "action", action: "grabText" });
-    runWithOverwriteCheck({
-      existingCount: project.texts.length,
-      noun: project.texts.length === 1 ? "text layer" : "text layers",
-      starter: () =>
-        startGrabText(project.id, {
-          autoInpaint: true,
-          dilationRadius: project.dilationRadius,
-          inpaintMode: project.inpaintMode,
-        }),
-    });
+  /** Grab Text is a drag-box tool: the user selects the words to read. */
+  const handleGrabTextTool = () => {
+    handleCaptureToolSelect("text_grab");
   };
 
   const handleExtractAll = () => {
@@ -1960,9 +2032,21 @@ export function EditorShell() {
     setBatchOpen(true);
   };
 
+  const handleOpenUnflatten = () => {
+    if (isLocalBackendMode()) {
+      setToast({
+        kind: "error",
+        message: "Unflatten needs the local backend. Open the desktop app or connect the backend.",
+      });
+      return;
+    }
+    setUnflattenOpen(true);
+  };
+
+
   const runExtractionAction = (action: ExtractionAction) => {
     if (action === "autoDetect") handleAutoDetect();
-    else if (action === "grabText") handleGrabAllText();
+    else if (action === "grabText") handleGrabTextTool();
     else if (action === "extractAll") handleExtractAll();
     else handleOpenBatch();
   };
@@ -2310,8 +2394,9 @@ export function EditorShell() {
               hasLayers={hasLayers}
               toolHint={propertiesContext ? contextTitle(propertiesContext) : "Select a tool, then click the image."}
               onAutoDetect={handleAutoDetect}
-              onGrabText={handleGrabAllText}
+              onGrabText={handleGrabTextTool}
               onExtractAll={handleExtractAll}
+              onUnflatten={handleOpenUnflatten}
             />
 
             <div ref={canvasHostRef} className="relative min-h-0 flex-1">
@@ -2373,7 +2458,7 @@ export function EditorShell() {
                 onGrabBox={handleGrabBox}
                 onGrabPolygon={handleGrabPolygon}
                 onGrabStroke={handleGrabStroke}
-                onGrabTextPoint={handleGrabTextAt}
+                onGrabTextBox={handleGrabTextBox}
                 onGrabErase={handleEraseObject}
                 onStyleCopyPick={handleStyleCopyPick}
                 theme="light"
@@ -2400,7 +2485,7 @@ export function EditorShell() {
                 onMoveGuide={moveGuide}
                 onRemoveGuide={removeGuide}
                 interactionLocked={Boolean(
-                  confirmState || commandsOpen || prefsOpen || helpOpen || batchOpen || preflightOpen || aiOpen || mcpOpen || historyOpen
+                  confirmState || commandsOpen || prefsOpen || helpOpen || batchOpen || preflightOpen || aiOpen || mcpOpen || historyOpen || unflattenOpen
                 )}
               />
               {shapeDefaultsVisible ? (
@@ -2521,6 +2606,13 @@ export function EditorShell() {
           onClose={() => setHistoryOpen(false)}
           onRestore={handleRestoreStep}
           onRerun={handleReplayStep}
+        />
+      ) : null}
+      {unflattenOpen && !isLocalBackendMode() ? (
+        <UnflattenDialog
+          project={project}
+          onClose={() => setUnflattenOpen(false)}
+          onApplied={handleUnflattenApplied}
         />
       ) : null}
       {prefsOpen ? (
