@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.10.1-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
-[![WebApp live](https://img.shields.io/badge/WebApp-live%20demo-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
+[![WebApp v1.10.1](https://img.shields.io/badge/WebApp-v1.10.1%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
@@ -21,7 +21,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 > **Author / VibeCoder:** Manjay Dongol
 > **Country:** Nepal
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
-> **WebApp:** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
+> **WebApp (v1.10.1, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
 > **License:** MIT
 
 ---
@@ -91,49 +91,34 @@ It runs **fully offline** with a bundled YOLO11n detector and deterministic Open
 
 ## Screenshots
 
-All captures are of the application viewport only — no browser title bar, address bar, tabs, menu or bookmarks.
+All captures are from v1.10.1 and show the application viewport only — no browser title bar, tabs, toolbar, address bar or bookmarks. The same interface runs in the desktop app and the web app.
 
 | | |
 |---|---|
-| **Start / empty workspace** | **Sample image loaded on the canvas** |
-| ![Start screen](docs/screenshots/01-start.png) | ![Editor with image](docs/screenshots/02-editor.png) |
+| **Blank workspace** | **Sample image loaded on the canvas** |
+| ![Workspace](docs/screenshots/01-workspace.png) | ![Editor with image](docs/screenshots/02-editor.png) |
 
 | | |
 |---|---|
-| **Extract all → editable layers** | **Text layer inspector** |
-| ![Extracted layers](docs/screenshots/03-extracted.png) | ![Text layer](docs/screenshots/04-text-layer.png) |
+| **Grab Text — real recognised words** | **Text layer inspector** |
+| ![Grab Text](docs/screenshots/03-grab-text.png) | ![Text layer](docs/screenshots/04-text-inspector.png) |
 
 | | |
 |---|---|
-| **Click-grab selection bar** | **Shape tool flyout** |
-| ![Grab object](docs/screenshots/05-grab-object.png) | ![Shape tools](docs/screenshots/06-shape-tools.png) |
+| **Extract all → editable layers** | **Grab Object preview** |
+| ![Extracted layers](docs/screenshots/05-extract-all.png) | ![Grab object](docs/screenshots/06-grab-object.png) |
 
 | | |
 |---|---|
-| **Color Wheel plugin** | **Command palette (Ctrl+K)** |
-| ![Color Wheel](docs/screenshots/07-color-wheel.png) | ![Command palette](docs/screenshots/08-command-palette.png) |
+| **Command palette (Ctrl+K)** | **Pre-flight print inspector** |
+| ![Command palette](docs/screenshots/07-command-palette.png) | ![Pre-flight](docs/screenshots/08-preflight.png) |
 
 | | |
 |---|---|
-| **Pre-flight print inspector** | **Export format menu** |
-| ![Pre-flight](docs/screenshots/09-preflight.png) | ![Export menu](docs/screenshots/10-export-menu.png) |
+| **Export format menu** | **Shortcuts & help** |
+| ![Export menu](docs/screenshots/09-export.png) | ![Shortcuts](docs/screenshots/10-shortcuts.png) |
 
-| | |
-|---|---|
-| **Rulers & guides menu** | **Preferences** |
-| ![Guides and rulers](docs/screenshots/11-guides-rulers.png) | ![Preferences](docs/screenshots/12-preferences.png) |
-
-| | |
-|---|---|
-| **AI assistant** | **Batch extraction** |
-| ![AI assistant](docs/screenshots/13-ai-assistant.png) | ![Batch extraction](docs/screenshots/14-batch-extraction.png) |
-
-| |
-|---|
-| **Shortcuts & help** |
-| ![Shortcuts](docs/screenshots/15-shortcuts.png) |
-
-> Screenshots can be regenerated with `node scripts/capture-readme-shots.cjs` while the backend (`:8000`) and frontend (`:3000`) are running.
+> Screenshots can be regenerated with `node scripts/capture-current-shots.mjs` while the backend (`:8000`) and the static frontend export (`:3005`) are running.
 
 ---
 
@@ -439,7 +424,7 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 
 ## Web version (identical to Electron)
 
-> **Live:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+> **Live v1.10.1:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
 >
 > **Source:** [`frontend/`](frontend/) — the **exact same static export** bundled into the Electron installer.
 >
@@ -485,24 +470,24 @@ Discovery is unchanged: `?api=https://your-bridge.example`, `localStorage["amg.a
 
 [`webapp/`](webapp/) is retained only as a **legacy prototype** and is not the web version.
 
-### Web version screenshots (same UI as Electron)
+### Web version screenshots (v1.10.1, same UI as Electron)
 
 These are the shared viewport-only captures — the interface is identical in both editions.
 
 | | |
 |---|---|
-| **Start / empty workspace** | **Image loaded on canvas** |
-| ![Start](docs/screenshots/01-start.png) | ![Editor](docs/screenshots/02-editor.png) |
+| **Blank workspace** | **Image loaded on canvas** |
+| ![Workspace](docs/screenshots/01-workspace.png) | ![Editor](docs/screenshots/02-editor.png) |
 
 | | |
 |---|---|
 | **Extract all → editable layers** | **Text layer inspector** |
-| ![Extracted layers](docs/screenshots/03-extracted.png) | ![Text inspector](docs/screenshots/04-text-layer.png) |
+| ![Extracted layers](docs/screenshots/05-extract-all.png) | ![Text inspector](docs/screenshots/04-text-inspector.png) |
 
 | | |
 |---|---|
-| **Color Wheel plugin** | **Export format menu** |
-| ![Color Wheel](docs/screenshots/07-color-wheel.png) | ![Export menu](docs/screenshots/10-export-menu.png) |
+| **Grab Text reads real words** | **Export format menu** |
+| ![Grab Text](docs/screenshots/03-grab-text.png) | ![Export menu](docs/screenshots/09-export.png) |
 
 ---
 
@@ -513,6 +498,7 @@ These are the shared viewport-only captures — the interface is identical in bo
 - **No more smudges on unselected text.** Grab Text layer masks are now built from the line's actual glyph ink instead of its full detection rectangle, and the inpainting radius is clamped to the line's own box plus a 2 px halo that is kept off neighbouring ink. On tightly spaced lines (about 9 px between glyph ink) grabbing one line leaves the adjacent line and attribution pixel-identical in the clean plate; the grabbed line itself is still fully erased. Backend PP-OCR boxes that spanned two lines are trimmed to the dominant ink band, so the layer lands on the right line with the right font size.
 - Regression coverage: `backend/tests/test_grab_text_isolation.py` (both client-OCR and backend-OCR paths, additive grabs, saved-move survival) plus a browser end-to-end grab → drag layer → grab next line check.
 - The Windows installer in [`electron/dist-v1.10.1/`](electron/dist-v1.10.1/) was rebuilt from the updated frontend and backend bundles.
+- The web version was redeployed at <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>. Outdated screenshots were replaced with fresh viewport-only captures of v1.10.1 (no browser chrome and no old local-font panel); regenerate them with `scripts/capture-current-shots.mjs`.
 
 ### 1.10.0 — Verified Grab Text OCR and hardened engine
 - **Grab Text OCR is verified end to end.** Dragging a text-grab box reads the words with the local Tesseract engine (no upload) and creates editable text layers with the recognised text, fill colour and font match. A box over one line grabs only that line — text outside the box never leaks in.
