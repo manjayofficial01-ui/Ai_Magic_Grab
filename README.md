@@ -19,9 +19,13 @@
 Ai Magic Grab turns any image into editable layers: click, brush, box or auto-grab objects, OCR text into live layers, and rebuild clean backgrounds with on-device LaMa inpainting. Edit in a Konva canvas with shapes, recolor, surface text and batch extraction. Export PNG, JPG, WebP, layered PSD or SVG. Works offline or with 13+ AI providers.
 
 > **Author / VibeCoder:** Manjay Dongol
+> 
 > **Country:** Nepal
+> 
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
+> 
 > **WebApp (v1.10.1, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
+> 
 > **License:** MIT
 
 ---
