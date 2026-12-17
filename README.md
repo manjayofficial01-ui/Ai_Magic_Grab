@@ -5,9 +5,9 @@
 **AI Object & Text Layer Studio — turn any flat image into editable layers.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.10.1-blue.svg)](frontend/package.json)
+[![Version](https://img.shields.io/badge/version-1.10.2-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
-[![WebApp v1.10.1](https://img.shields.io/badge/WebApp-v1.10.1%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
+[![WebApp v1.10.2](https://img.shields.io/badge/WebApp-v1.10.2%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
@@ -24,7 +24,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 > 
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
 > 
-> **WebApp (v1.10.1, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
+> **WebApp (v1.10.2, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
 > 
 > **License:** MIT
 
@@ -223,7 +223,7 @@ Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schem
 
 ### Option A — Windows desktop installer (easiest)
 
-1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.10.1/` if building locally).
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.10.2/` if building locally).
 2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
 3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
 4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
@@ -435,7 +435,7 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 
 ## Web version (identical to Electron)
 
-> **Live v1.10.1:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+> **Live v1.10.2:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
 >
 > **Source:** [`frontend/`](frontend/) — the **exact same static export** bundled into the Electron installer.
 >
@@ -503,6 +503,13 @@ These are the shared viewport-only captures — the interface is identical in bo
 ---
 
 ## Release history
+
+### 1.10.2 — Unflatten never discards post-stage edits; hosted split marked unverified
+- **Unflatten Apply no longer silently loses work done while a preview is open.** Apply used to replace every text layer with the layers computed when the preview was staged, so a text layer created or edited after staging was discarded with no warning and no undo path. Apply now compares a fingerprint of the fields it would overwrite (texts, objects, layer order, plate URLs and plate revision) against the staged snapshot and **refuses with HTTP 409** — "Your project changed since this preview was created… Nothing was changed. Create a new preview." — instead of overwriting newer edits. The guard runs inside the project lock, covers both text and design modes, and falls back to the stage timestamp for previews written before this change.
+- **Hosted whole-design split is marked as quality-unverified.** Its output has never been measured on held-out designs. The dialog, the API capabilities note and this README now say so explicitly; the safety steps around it (consent, cost estimate, preview before Apply, malformed-output rejection) are unchanged and remain tested.
+- **Correct engine provenance.** Local text Unflatten now reports the engine that actually ran — `local_onnx_text` ("Local text (PP-OCRv4 ONNX + LaMa)") by default — and reports `local_paddle_text` only when PaddleOCR was used.
+- Regression coverage: 3 new tests in `backend/tests/test_unflatten.py` (11 total). Negative control: removing the guard makes 2 of the 3 fail.
+- The Windows installer in [`electron/dist-v1.10.2/`](electron/dist-v1.10.2/) was rebuilt from the updated frontend and backend bundles.
 
 ### 1.10.1 — Grab Text keeps moved layers and untouched neighbours
 - **Moved text layers stay where you put them.** Every Grab Text (and any other AI job) now pushes the editor's current document to the backend before the job starts, so the returned project carries the positions, edits and deletions you already made instead of snapping earlier grabbed layers back to where they were first read. Edits made while a job is still running are merged over the job result, so a layer moved mid-job keeps its new place too.
