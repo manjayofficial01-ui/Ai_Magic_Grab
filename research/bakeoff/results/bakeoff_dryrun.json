@@ -1,0 +1,100 @@
+{
+  "runDate": "2026-12-17",
+  "mode": "dry-run",
+  "fixtures": [
+    "F-06",
+    "F-07",
+    "F-08",
+    "F-09",
+    "F-10",
+    "F-11",
+    "F-12",
+    "F-13",
+    "F-14",
+    "F-15",
+    "F-16",
+    "F-17"
+  ],
+  "selfTest": {
+    "F-06": {
+      "oneLayer_m01_recall": 0.2,
+      "oneLayer_expectation": "LOW - one layer cannot recover several elements",
+      "perElement_m01_recall": 1.0,
+      "perElement_m01_unmatched": [],
+      "perElement_expectation": "HIGH - each element has its own layer",
+      "m03_oracle_exact_base": {
+        "mae": 0.0,
+        "p99": 0.0,
+        "max": 0,
+        "pass": true
+      },
+      "m03_oracle_expectation": "MAE 0 - validates recomposite() only, not engine quality",
+      "m03_flat_rebuilt_base": {
+        "mae": 2.5795,
+        "p99": 4.0,
+        "max": 206,
+        "pass": true
+      },
+      "m03_flat_expectation": "non-zero on non-flat backgrounds; metric responds to base quality",
+      "perElement_m04_rubric": 5,
+      "dimension_mismatch_detected": true
+    },
+    "F-07": {
+      "oneLayer_m01_recall": 0.2,
+      "oneLayer_expectation": "LOW - one layer cannot recover several elements",
+      "perElement_m01_recall": 1.0,
+      "perElement_m01_unmatched": [],
+      "perElement_expectation": "HIGH - each element has its own layer",
+      "m03_oracle_exact_base": {
+        "mae": 0.0,
+        "p99": 0.0,
+        "max": 0,
+        "pass": true
+      },
+      "m03_oracle_expectation": "MAE 0 - validates recomposite() only, not engine quality",
+      "m03_flat_rebuilt_base": {
+        "mae": 144.5014,
+        "p99": 224.0,
+        "max": 224,
+        "pass": false
+      },
+      "m03_flat_expectation": "non-zero on non-flat backgrounds; metric responds to base quality",
+      "perElement_m04_rubric": 5,
+      "dimension_mismatch_detected": true
+    },
+    "F-08": {
+      "oneLayer_m01_recall": 0.1667,
+      "oneLayer_expectation": "LOW - one layer cannot recover several elements",
+      "perElement_m01_recall": 1.0,
+      "perElement_m01_unmatched": [],
+      "perElement_expectation": "HIGH - each element has its own layer",
+      "m03_oracle_exact_base": {
+        "mae": 0.0,
+        "p99": 0.0,
+        "max": 0,
+        "pass": true
+      },
+      "m03_oracle_expectation": "MAE 0 - validates recomposite() only, not engine quality",
+      "m03_flat_rebuilt_base": {
+        "mae": 7.266,
+        "p99": 8.0,
+        "max": 214,
+        "pass": false
+      },
+      "m03_flat_expectation": "non-zero on non-flat backgrounds; metric responds to base quality",
+      "perElement_m04_rubric": 5,
+      "dimension_mismatch_detected": true
+    }
+  },
+  "passRule": {
+    "M-01_mean_recall_min": 0.75,
+    "M-01_fixtures_at_60pct_min": 9,
+    "M-03_pass_fixtures_min": 10,
+    "M-04_mean_rubric_min": 3.5,
+    "M-04_zero_holes_required": true,
+    "M-05_p95_seconds_max": 60.0,
+    "M-06_usd_per_default_run_max": 0.15,
+    "fixture_count": 12
+  },
+  "note": "Dry run only. No decomposition engine was called: no WAVESPEED_API_KEY / FAL_KEY and no spend was authorized for the 2026-12-17 run. This validates the scoring code, not any engine."
+}

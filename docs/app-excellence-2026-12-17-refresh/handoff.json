@@ -1,0 +1,96 @@
+{
+  "mode": "REFRESH",
+  "run_date": "2026-12-17",
+  "prior_dossier": "docs/app-excellence-2026-12-16",
+  "scope": "Ai Magic Grab Unflatten: re-verify the 2026-12-16 brief against v1.10.1 (d259402), which swapped the OCR engine and shipped slices 1 and 3",
+  "prior_revision": "8e89c7d (v1.8.4)",
+  "current_revision": "d259402 (v1.10.1)",
+  "status": "RESEARCH_ONLY",
+  "status_scope": "AC-01 fixed; hosted design mode relabelled as unverified. Remaining item is the bake-off, which is blocked on provider keys and a spend cap.",
+  "gates": {
+    "G0": "PASS (unchanged)",
+    "G1": "PASS (M-02 measured locally; M-05 partial; M-01/M-03/M-04/M-06/M-07 UNKNOWN)",
+    "G2": "PASS after fix - AC-01 FIXED (apply returns 409 on post-stage drift)",
+    "G3": "TRIAL unresolved; design mode relabelled as unverified (option 2)",
+    "G4": "DONE - AC-01 fixed, relabel shipped, bake-off deferred"
+  },
+  "recommendation": "AC-01 fixed. Hosted design mode is shipped but relabelled as unverified (UI, API note, README). Next: run the bake-off only if keys and a USD 10 cap are authorized; otherwise the relabel stands.",
+  "strongest_counterargument": "196 tests pass and the feature works, so leave it. The suite never edits the project between stage and apply, so it cannot cover this invariant.",
+  "contracts": {
+    "AC-01": "FIXED 2026-12-17 - apply() refuses with 409 when the project changed after staging",
+    "AC-02": "PARTIAL",
+    "AC-03": "PASS (code)",
+    "AC-04": "PASS",
+    "AC-05": "PASS (tested)",
+    "AC-06": "PASS (code)",
+    "AC-07": "UNKNOWN",
+    "AC-08": "UNKNOWN"
+  },
+  "invalidated_evidence": [
+    "E30",
+    "E32"
+  ],
+  "stale_not_rechecked": [
+    "E01-E29",
+    "E31",
+    "E33-E37"
+  ],
+  "superseded_decisions": {
+    "ADR-01": "SUPERSEDED IN FACT - PaddleOCR is not the engine; PPOCROnnxService is. Shipped labels still say local_paddle_text / 'PP-OCR + LaMa'.",
+    "ADR-05": "VIOLATED - whole-design slice 3 shipped without the slice-2 gate"
+  },
+  "verified_decisions": [
+    "ADR-03",
+    "ADR-04",
+    "ADR-06"
+  ],
+  "metrics": {
+    "M-01": "UNKNOWN",
+    "M-02": "MEASURED - 7/7 exact on clean synthetic fixtures; 7/8 on adversarial (only miss is em/en-dash normalization at 0.98 confidence)",
+    "M-03": "UNKNOWN",
+    "M-04": "UNKNOWN",
+    "M-05": "PARTIAL - 0.52-2.46 s for detect_text only at 1024 px; NOT the full stage path, not comparable to the 60 s target",
+    "M-06": "UNKNOWN",
+    "M-07": "UNKNOWN (code sets imageLeftDevice=false for local mode; no interceptor run)",
+    "M-08": "PASS after fix - apply refuses instead of discarding post-stage edits",
+    "M-09": "PASS - 196 passed, 0 failed, 259.04 s"
+  },
+  "measurements": {
+    "engine": "PPOCROnnxService",
+    "ocr_provider_setting": "onnx",
+    "clean_fixtures": "research/bakeoff/results/m02_m05_local_text.json",
+    "stress_fixtures": "research/bakeoff/results/m02_stress_local_text.json",
+    "negative_control_detections": 0,
+    "caveat": "Synthetic in-process fixtures on flat backgrounds, not the dossier F-01..F-05 set and not real designs. Upper bound."
+  },
+  "tests_run": [
+    "backend full suite after fix: 199 passed, 0 failed, 0 errors (196 baseline + 3 new)",
+    "backend tests/test_unflatten.py: 11 passed (8 original + 3 new)",
+    "research/bakeoff/scripts/probe_apply_drift.py: 1 passed (apply returns 409, user layer survives)",
+    "negative control: guard disabled -> 2 of 3 new tests fail; restored -> all pass",
+    "frontend typecheck clean; frontend build succeeded; new copy present in frontend/out",
+    "lint: no issues in UnflattenDialog.tsx (4840 repo-wide lint problems pre-existing elsewhere)"
+  ],
+  "blockers": [
+    "No WAVESPEED_API_KEY / FAL_KEY configured; no backend/.env or root .env",
+    "No budget authorized (user selected no-spend)",
+    "No F-01..F-17 fixtures exist; no bake-off report; 0 of 59 stored projects have an unflatten step"
+  ],
+  "next_step": "No further action required for this refresh. If a spend cap and WAVESPEED_API_KEY / FAL_KEY are authorized, run research/bakeoff/scripts/score_bakeoff.py --engine wavespeed_seedream on the 12 fixtures.",
+  "fallback": "If the guard cannot be added safely, disable Unflatten Apply for projects that changed since staging and require a re-stage.",
+  "stop_condition": "AC-01 fixed and covered by regression tests. Do not add further Unflatten capability until hosted design mode is either measured or relabelled as unverified.",
+  "dossier": [
+    "docs/app-excellence-2026-12-17-refresh/decision-brief.md",
+    "research/baseline/results/baseline-summary.md",
+    "research/bakeoff/results/m02_m05_local_text.json",
+    "research/bakeoff/results/m02_stress_local_text.json",
+    "research/bakeoff/results/probe_apply_drift.txt",
+    "research/bakeoff/scripts/probe_apply_drift.py"
+  ],
+  "design_mode": {
+    "decision": "relabel as unverified (option 2)",
+    "implemented": "2026-12-17",
+    "deferred": "bake-off (option 1) pending keys + budget",
+    "reversal_trigger": "bake-off clears the slice-2 pass rule (M-01 >=75% mean recall, M-03 on >=10/12, M-04 >=3.5/5 with zero holes, M-05 p95 <=60 s, M-06 <=USD 0.15)"
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "fixture": "F-10",
+  "description": "social graphic 1080x1080",
+  "file": "research/bakeoff/fixtures/design/F-10.png",
+  "width": 1080,
+  "height": 1080,
+  "expectedLayers": [
+    {
+      "name": "blob",
+      "kind": "ellipse",
+      "z": 1,
+      "visibleBox": [
+        560,
+        520,
+        420,
+        420
+      ],
+      "fill": [
+        120,
+        80,
+        220
+      ],
+      "occludes": []
+    },
+    {
+      "name": "pill",
+      "kind": "roundrect",
+      "z": 2,
+      "visibleBox": [
+        90,
+        780,
+        380,
+        100
+      ],
+      "fill": [
+        240,
+        240,
+        240
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Ship faster",
+      "kind": "text",
+      "z": 3,
+      "visibleBox": [
+        90,
+        157,
+        477,
+        85
+      ],
+      "fill": [
+        245,
+        247,
+        250
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Try it today",
+      "kind": "text",
+      "z": 4,
+      "visibleBox": [
+        120,
+        808,
+        236,
+        41
+      ],
+      "fill": [
+        20,
+        24,
+        32
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Ship faster",
+      "z": 3,
+      "editable": true,
+      "visibleBox": [
+        90,
+        157,
+        477,
+        85
+      ],
+      "fontPx": 92,
+      "fill": [
+        245,
+        247,
+        250
+      ]
+    },
+    {
+      "text": "Try it today",
+      "z": 4,
+      "editable": true,
+      "visibleBox": [
+        120,
+        808,
+        236,
+        41
+      ],
+      "fontPx": 44,
+      "fill": [
+        20,
+        24,
+        32
+      ]
+    }
+  ],
+  "expectedLayerCount": 4,
+  "occlusionCases": [],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import io
 import json
 import time
@@ -71,6 +72,38 @@ class UnflattenError(ValueError):
 
 class StageExpiredError(UnflattenError):
     """The staged preview expired or was already applied."""
+
+
+class StageStaleError(UnflattenError):
+    """The project changed after the preview was staged.
+
+    Applying now would overwrite work the user did while the preview was open, so
+    Apply refuses instead of silently discarding it (AC-01).
+    """
+
+
+def overwrite_fingerprint(doc: ProjectDocument) -> str:
+    """Hash exactly the document fields that :meth:`UnflattenService.apply` overwrites.
+
+    A staged preview is computed from a snapshot of the project. Text mode replaces
+    ``texts`` and the plate; design mode replaces ``objects``, appends ``texts`` and
+    replaces the plate. If any of those fields changed after staging, applying would
+    silently discard that work. Comparing this fingerprint detects it precisely,
+    without refusing for unrelated edits the chosen mode never touches.
+    """
+    payload = {
+        "texts": [t.model_dump(mode="json", by_alias=True) for t in doc.texts],
+        "objects": [o.model_dump(mode="json", by_alias=True) for o in doc.objects],
+        "layerOrder": list(doc.layer_order),
+        "background": {
+            "imageUrl": doc.background.image_url,
+            "cleanPlateUrl": doc.background.clean_plate_url,
+            "combinedMaskUrl": doc.background.combined_mask_url,
+            "plateRevision": doc.background.plate_revision,
+        },
+    }
+    blob = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
 
 
 @dataclass(slots=True)
@@ -196,7 +229,9 @@ class UnflattenService:
             engines=engines,
             note=(
                 "Previews are staged. Nothing changes in your project until you choose Apply. "
-                "Hosted engines send the image to the named provider; local text mode never does."
+                "Hosted engines send the image to the named provider; local text mode never does. "
+                "Hosted whole-design quality has not yet been measured on held-out designs: "
+                "treat its layers as a starting point and check them before relying on them."
             ),
         )
 
@@ -231,6 +266,32 @@ class UnflattenService:
                 "That preview expired. Create a new preview; your project was not changed."
             )
         return payload
+
+    @staticmethod
+    def _assert_unchanged_since_stage(payload: dict[str, Any], live: ProjectDocument) -> None:
+        """Refuse to apply a preview whose source project has since changed (AC-01).
+
+        Refusing is the safe choice: the staged layers were computed from a snapshot,
+        so applying them over newer work would discard it with no undo path. The user
+        keeps their edits and can create a fresh preview.
+        """
+        stale = (
+            "Your project changed since this preview was created, so applying it could "
+            "overwrite your newer edits. Nothing was changed. Create a new preview."
+        )
+        base_fingerprint = payload.get("baseFingerprint")
+        if isinstance(base_fingerprint, str) and base_fingerprint:
+            if overwrite_fingerprint(live) != base_fingerprint:
+                raise StageStaleError(stale)
+            return
+        # Stages written before the fingerprint existed fall back to the save timestamp.
+        base_updated_at = payload.get("baseUpdatedAt")
+        if isinstance(base_updated_at, str) and base_updated_at:
+            if live.updated_at.isoformat() != base_updated_at:
+                raise StageStaleError(stale)
+            return
+        # Neither guard is available, so safety cannot be established.
+        raise StageStaleError(stale)
 
     # ------------------------------------------------------------------ staging entry
     async def stage(self, project_id: str, req: UnflattenRequest) -> UnflattenStageResponse:
@@ -327,12 +388,19 @@ class UnflattenService:
         expires_at = datetime.now(timezone.utc) + timedelta(
             seconds=self.settings.unflatten_stage_ttl_seconds
         )
+        # Report the engine that actually ran. PaddleOCR is only used when
+        # OCR_PROVIDER=paddle; the default is the bundled PP-OCRv4 ONNX service.
+        used_paddle = type(ocr).__name__ == "PaddleOCRService"
         response = UnflattenStageResponse(
             stageId=stage_id,
             projectId=live.id,
             mode="text",
-            engine="local_paddle_text",
-            engineLabel="Local text (PP-OCR + LaMa)",
+            engine="local_paddle_text" if used_paddle else "local_onnx_text",
+            engineLabel=(
+                "Local text (PaddleOCR + LaMa)"
+                if used_paddle
+                else "Local text (PP-OCRv4 ONNX + LaMa)"
+            ),
             provider="local",
             createdAt=datetime.now(timezone.utc),
             expiresAt=expires_at,
@@ -357,6 +425,7 @@ class UnflattenService:
             {
                 "expiresAt": time.time() + self.settings.unflatten_stage_ttl_seconds,
                 "baseUpdatedAt": live.updated_at.isoformat(),
+                "baseFingerprint": overwrite_fingerprint(live),
                 "response": response.model_dump(mode="json", by_alias=True),
             },
         )
@@ -552,6 +621,7 @@ class UnflattenService:
             {
                 "expiresAt": time.time() + self.settings.unflatten_stage_ttl_seconds,
                 "baseUpdatedAt": live.updated_at.isoformat(),
+                "baseFingerprint": overwrite_fingerprint(live),
                 "response": response.model_dump(mode="json", by_alias=True),
             },
         )
@@ -817,6 +887,7 @@ class UnflattenService:
         preview = response.preview
         async with self.orch._lock_for(project_id):
             live = await self.orch.get_project(project_id)
+            self._assert_unchanged_since_stage(payload, live)
             baseline = _step_baseline(live)
             if response.mode == "text":
                 old_text_ids = {t.id for t in live.texts}

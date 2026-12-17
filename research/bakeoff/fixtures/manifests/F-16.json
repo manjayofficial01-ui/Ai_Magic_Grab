@@ -1,0 +1,88 @@
+{
+  "fixture": "F-16",
+  "description": "photo-like scene, expected weak",
+  "file": "research/bakeoff/fixtures/design/F-16.png",
+  "width": 1280,
+  "height": 800,
+  "expectedLayers": [
+    {
+      "name": "sky-band",
+      "kind": "rect",
+      "z": 1,
+      "visibleBox": [
+        0,
+        0,
+        1280,
+        380
+      ],
+      "fill": [
+        190,
+        205,
+        225
+      ],
+      "occludes": []
+    },
+    {
+      "name": "ground",
+      "kind": "rect",
+      "z": 2,
+      "visibleBox": [
+        0,
+        380,
+        1280,
+        420
+      ],
+      "fill": [
+        110,
+        130,
+        110
+      ],
+      "occludes": []
+    },
+    {
+      "name": "subject",
+      "kind": "roundrect",
+      "z": 3,
+      "visibleBox": [
+        520,
+        250,
+        240,
+        370
+      ],
+      "fill": [
+        70,
+        60,
+        80
+      ],
+      "occludes": [
+        "ground",
+        "sky-band"
+      ]
+    }
+  ],
+  "expectedText": [],
+  "expectedLayerCount": 3,
+  "occlusionCases": [
+    {
+      "name": "subject",
+      "kind": "roundrect",
+      "z": 3,
+      "visibleBox": [
+        520,
+        250,
+        240,
+        370
+      ],
+      "fill": [
+        70,
+        60,
+        80
+      ],
+      "occludes": [
+        "ground",
+        "sky-band"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

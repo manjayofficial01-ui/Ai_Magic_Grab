@@ -1,0 +1,157 @@
+{
+  "summary": {
+    "runDate": "2026-12-17",
+    "engine": "PPOCROnnxService",
+    "ocrProviderSetting": "onnx",
+    "head": "d259402",
+    "totalTruthLines": 7,
+    "totalExact": 7,
+    "exactRate": 1.0,
+    "negativeControlDetections": [
+      0
+    ],
+    "latencySeconds": {
+      "F-01": 2.46,
+      "F-02": 1.921,
+      "F-03": 0.52,
+      "F-04": 0.84,
+      "F-05": 1.019
+    },
+    "note": "Synthetic fixtures generated in-process. Not the dossier F-01..F-05 set. Local engine only; no hosted calls, no spend."
+  },
+  "rows": [
+    {
+      "fixture": "F-01",
+      "description": "poster, 3 horizontal lines",
+      "expectText": true,
+      "truthLines": 3,
+      "detections": 3,
+      "exactMatches": 3,
+      "reads": [
+        {
+          "text": "Layer Craft Studio",
+          "confidence": 0.9983
+        },
+        {
+          "text": "Turn a flat image into layers",
+          "confidence": 0.9991
+        },
+        {
+          "text": "Runs locally, offline, no account",
+          "confidence": 0.9958
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Layer Craft Studio",
+          "read": "Layer Craft Studio",
+          "exact": true,
+          "confidence": 0.9983
+        },
+        {
+          "truth": "Turn a flat image into layers",
+          "read": "Turn a flat image into layers",
+          "exact": true,
+          "confidence": 0.9991
+        },
+        {
+          "truth": "Runs locally, offline, no account",
+          "read": "Runs locally, offline, no account",
+          "exact": true,
+          "confidence": 0.9958
+        }
+      ],
+      "seconds": 2.46
+    },
+    {
+      "fixture": "F-02",
+      "description": "dark social graphic",
+      "expectText": true,
+      "truthLines": 2,
+      "detections": 2,
+      "exactMatches": 2,
+      "reads": [
+        {
+          "text": "Design without fear",
+          "confidence": 0.9999
+        },
+        {
+          "text": "Every element stays editable",
+          "confidence": 0.9977
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Design without fear",
+          "read": "Design without fear",
+          "exact": true,
+          "confidence": 0.9999
+        },
+        {
+          "truth": "Every element stays editable",
+          "read": "Every element stays editable",
+          "exact": true,
+          "confidence": 0.9977
+        }
+      ],
+      "seconds": 1.921
+    },
+    {
+      "fixture": "F-03",
+      "description": "photo-like gradient, NO text (negative control)",
+      "expectText": false,
+      "truthLines": 0,
+      "detections": 0,
+      "exactMatches": 0,
+      "reads": [],
+      "perLine": [],
+      "seconds": 0.52
+    },
+    {
+      "fixture": "F-04",
+      "description": "low-contrast text",
+      "expectText": true,
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "Subtle low contrast line",
+          "confidence": 0.9993
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Subtle low contrast line",
+          "read": "Subtle low contrast line",
+          "exact": true,
+          "confidence": 0.9993
+        }
+      ],
+      "seconds": 0.84
+    },
+    {
+      "fixture": "F-05",
+      "description": "CJK line",
+      "expectText": true,
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "你好，世界",
+          "confidence": 0.9994
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "你好，世界",
+          "read": "你好，世界",
+          "exact": true,
+          "confidence": 0.9994
+        }
+      ],
+      "seconds": 1.019
+    }
+  ]
+}

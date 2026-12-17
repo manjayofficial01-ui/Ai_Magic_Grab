@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "runDate": "2026-12-17",
+    "engine": "PPOCROnnxService",
+    "head": "d259402",
+    "totalTruthLines": 8,
+    "totalExact": 7,
+    "exactRate": 0.875,
+    "latencySeconds": {
+      "S-01": 1.288,
+      "S-02": 1.036,
+      "S-03": 0.974,
+      "S-04": 1.635,
+      "S-05": 1.277,
+      "S-06": 1.258,
+      "S-07": 1.278
+    },
+    "note": "Adversarial synthetic fixtures. Not the dossier F-01..F-05 set. Local engine only; no hosted calls, no spend."
+  },
+  "rows": [
+    {
+      "fixture": "S-01",
+      "description": "blurred body text (radius 1.6)",
+      "transform": "blur1.6",
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "Blurredbutstillreadable",
+          "confidence": 0.9951
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Blurred but still readable",
+          "read": "Blurredbutstillreadable",
+          "exact": true,
+          "confidence": 0.9951
+        }
+      ],
+      "seconds": 1.288
+    },
+    {
+      "fixture": "S-02",
+      "description": "heavy blur (radius 3.0)",
+      "transform": "blur3.0",
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "Heavily blurred line",
+          "confidence": 0.9934
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Heavily blurred line",
+          "read": "Heavily blurred line",
+          "exact": true,
+          "confidence": 0.9934
+        }
+      ],
+      "seconds": 1.036
+    },
+    {
+      "fixture": "S-03",
+      "description": "rotated 12 degrees",
+      "transform": "rot12",
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "Rotated headline text",
+          "confidence": 0.9631
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Rotated headline text",
+          "read": "Rotated headline text",
+          "exact": true,
+          "confidence": 0.9631
+        }
+      ],
+      "seconds": 0.974
+    },
+    {
+      "fixture": "S-04",
+      "description": "tight leading, 2 lines 9px apart",
+      "transform": "tight",
+      "truthLines": 2,
+      "detections": 2,
+      "exactMatches": 2,
+      "reads": [
+        {
+          "text": "First tightly set line",
+          "confidence": 0.9999
+        },
+        {
+          "text": "Second tightly set line",
+          "confidence": 0.9996
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "First tightly set line",
+          "read": "First tightly set line",
+          "exact": true,
+          "confidence": 0.9999
+        },
+        {
+          "truth": "Second tightly set line",
+          "read": "Second tightly set line",
+          "exact": true,
+          "confidence": 0.9996
+        }
+      ],
+      "seconds": 1.635
+    },
+    {
+      "fixture": "S-05",
+      "description": "small type 16px",
+      "transform": "small",
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "Small sixteen pixel caption text",
+          "confidence": 0.9889
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Small sixteen pixel caption text",
+          "read": "Small sixteen pixel caption text",
+          "exact": true,
+          "confidence": 0.9889
+        }
+      ],
+      "seconds": 1.277
+    },
+    {
+      "fixture": "S-06",
+      "description": "very low contrast (delta 30)",
+      "transform": "lowcontrast",
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 1,
+      "reads": [
+        {
+          "text": "Barely visible low contrast",
+          "confidence": 0.9973
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Barely visible low contrast",
+          "read": "Barely visible low contrast",
+          "exact": true,
+          "confidence": 0.9973
+        }
+      ],
+      "seconds": 1.258
+    },
+    {
+      "fixture": "S-07",
+      "description": "mixed case + punctuation + digits",
+      "transform": "punct",
+      "truthLines": 1,
+      "detections": 1,
+      "exactMatches": 0,
+      "reads": [
+        {
+          "text": "Order #42 -- ships in 3-5 days!",
+          "confidence": 0.9806
+        }
+      ],
+      "perLine": [
+        {
+          "truth": "Order #42 — ships in 3–5 days!",
+          "read": null,
+          "exact": false,
+          "confidence": null
+        }
+      ],
+      "seconds": 1.278
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "runDate": "2026-12-17",
+  "count": 12,
+  "fixtures": [
+    {
+      "fixture": "F-06",
+      "description": "poster: headline + badge overlapping product",
+      "size": [
+        1024,
+        1280
+      ],
+      "expectedLayerCount": 5,
+      "expectedTextLines": 3,
+      "occlusionCases": 1
+    },
+    {
+      "fixture": "F-07",
+      "description": "poster: stacked cards, heavy overlap",
+      "size": [
+        1024,
+        1280
+      ],
+      "expectedLayerCount": 5,
+      "expectedTextLines": 2,
+      "occlusionCases": 2
+    },
+    {
+      "fixture": "F-08",
+      "description": "poster: thin rules + small type",
+      "size": [
+        1024,
+        1280
+      ],
+      "expectedLayerCount": 6,
+      "expectedTextLines": 3,
+      "occlusionCases": 0
+    },
+    {
+      "fixture": "F-09",
+      "description": "poster: gradient bg, product + price tag",
+      "size": [
+        1024,
+        1280
+      ],
+      "expectedLayerCount": 5,
+      "expectedTextLines": 2,
+      "occlusionCases": 2
+    },
+    {
+      "fixture": "F-10",
+      "description": "social graphic 1080x1080",
+      "size": [
+        1080,
+        1080
+      ],
+      "expectedLayerCount": 4,
+      "expectedTextLines": 2,
+      "occlusionCases": 0
+    },
+    {
+      "fixture": "F-11",
+      "description": "social graphic with rotated block",
+      "size": [
+        1080,
+        1080
+      ],
+      "expectedLayerCount": 4,
+      "expectedTextLines": 2,
+      "occlusionCases": 0
+    },
+    {
+      "fixture": "F-12",
+      "description": "slide with bar chart",
+      "size": [
+        1280,
+        720
+      ],
+      "expectedLayerCount": 6,
+      "expectedTextLines": 2,
+      "occlusionCases": 0
+    },
+    {
+      "fixture": "F-13",
+      "description": "slide with table-like grid",
+      "size": [
+        1280,
+        720
+      ],
+      "expectedLayerCount": 7,
+      "expectedTextLines": 2,
+      "occlusionCases": 0
+    },
+    {
+      "fixture": "F-14",
+      "description": "flat illustration, soft shapes",
+      "size": [
+        1024,
+        1024
+      ],
+      "expectedLayerCount": 4,
+      "expectedTextLines": 0,
+      "occlusionCases": 2
+    },
+    {
+      "fixture": "F-15",
+      "description": "illustration with blur + noise (hard)",
+      "size": [
+        1024,
+        1024
+      ],
+      "expectedLayerCount": 3,
+      "expectedTextLines": 1,
+      "occlusionCases": 1
+    },
+    {
+      "fixture": "F-16",
+      "description": "photo-like scene, expected weak",
+      "size": [
+        1280,
+        800
+      ],
+      "expectedLayerCount": 3,
+      "expectedTextLines": 0,
+      "occlusionCases": 1
+    },
+    {
+      "fixture": "F-17",
+      "description": "4096px memory fixture",
+      "size": [
+        4096,
+        4096
+      ],
+      "expectedLayerCount": 3,
+      "expectedTextLines": 1,
+      "occlusionCases": 1
+    }
+  ],
+  "note": "Synthetic fixtures only. Expected manifests authored before any engine run. No engine was scored in this run (no keys, no budget)."
+}

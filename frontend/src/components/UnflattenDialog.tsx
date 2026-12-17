@@ -270,7 +270,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                       <Cloud className="h-4 w-4" /> Whole design split (hosted, opt-in)
                     </span>
                     <span className="mt-1 block text-xs text-[var(--text-secondary)]">
-                      Sends this image to a hosted provider. You get raster element layers and a generated background. Filled areas are AI estimates, not recovered originals.
+                      Sends this image to a hosted provider. You get raster element layers and a generated background. Filled areas are AI estimates, not recovered originals. Quality is not yet verified.
                     </span>
                   </span>
                 </label>
@@ -278,6 +278,17 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
 
               {mode === "design" && caps ? (
                 <div className="space-y-3">
+                  <div
+                    role="note"
+                    className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-2 text-xs leading-5 text-[var(--text-primary)]"
+                  >
+                    <span className="font-medium">Quality not yet verified.</span>{" "}
+                    <span className="text-[var(--text-secondary)]">
+                      This engine&apos;s output has not been measured on held-out designs. Treat the
+                      layers as a starting point and check them before relying on them. The safety
+                      steps below (consent, cost estimate, preview before Apply) are tested.
+                    </span>
+                  </div>
                   <label className="block">
                     <span className="text-xs font-medium text-[var(--text-primary)]">Engine</span>
                     <select

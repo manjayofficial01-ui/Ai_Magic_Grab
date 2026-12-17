@@ -376,3 +376,89 @@ def test_expired_stage_is_rejected(client: TestClient) -> None:
     )
     assert resp.status_code == 410
     assert client.get(f"/api/projects/{project_id}").json()["texts"] == []
+
+
+def _put_user_text_layer(client: TestClient, project_id: str, staged_layer: dict) -> None:
+    """Simulate the user adding their own text layer while a preview is open."""
+    doc = client.get(f"/api/projects/{project_id}").json()
+    user_layer = dict(staged_layer)
+    user_layer.update(
+        {"id": "txt_user_own", "name": "My own text", "text": "MY OWN TEXT", "backupImageUrl": None}
+    )
+    doc["texts"] = [user_layer]
+    doc["layerOrder"] = ["txt_user_own"]
+    put = client.put(f"/api/projects/{project_id}", json=doc)
+    assert put.status_code == 200, put.text
+
+
+def test_apply_refuses_when_project_changed_after_staging(client: TestClient) -> None:
+    """AC-01: Apply must never silently discard work done after the preview was staged.
+
+    The staged layers were computed from a snapshot, so applying them over newer
+    edits would lose them with no undo path. Apply must refuse (409) and keep the
+    user's layer.
+    """
+    project_id = _upload(client)
+    unflatten: UnflattenService = client.app.state.unflatten
+    unflatten._ocr = FakeOCR([_make_detection()])
+
+    stage = client.post(
+        f"/api/projects/{project_id}/unflatten/stage",
+        json={"mode": "text", "inpaintMode": "telea", "dilationRadius": 4},
+    ).json()
+
+    _put_user_text_layer(client, project_id, stage["preview"]["texts"][0])
+    assert [t["text"] for t in client.get(f"/api/projects/{project_id}").json()["texts"]] == [
+        "MY OWN TEXT"
+    ]
+
+    applied = client.post(
+        f"/api/projects/{project_id}/unflatten/apply", json={"stageId": stage["stageId"]}
+    )
+    assert applied.status_code == 409, applied.text
+    assert "changed since this preview" in applied.json()["detail"]
+
+    # The user's layer survives and nothing from the preview was committed.
+    after = client.get(f"/api/projects/{project_id}").json()
+    assert [t["text"] for t in after["texts"]] == ["MY OWN TEXT"]
+    assert not any(step["tool"] == "unflatten_text" for step in after["steps"])
+
+
+def test_apply_succeeds_when_project_unchanged_since_staging(client: TestClient) -> None:
+    """The guard must not misfire: an untouched project still applies normally."""
+    project_id = _upload(client)
+    unflatten: UnflattenService = client.app.state.unflatten
+    unflatten._ocr = FakeOCR([_make_detection()])
+
+    stage = client.post(
+        f"/api/projects/{project_id}/unflatten/stage",
+        json={"mode": "text", "inpaintMode": "telea", "dilationRadius": 4},
+    ).json()
+
+    applied = client.post(
+        f"/api/projects/{project_id}/unflatten/apply", json={"stageId": stage["stageId"]}
+    )
+    assert applied.status_code == 200, applied.text
+    assert [t["text"] for t in applied.json()["texts"]] == ["HELLO SALE"]
+
+
+def test_apply_refuses_when_only_the_plate_changed_after_staging(client: TestClient) -> None:
+    """Design mode replaces the plate too, so a plate change must also block Apply."""
+    project_id = _upload(client)
+    unflatten: UnflattenService = client.app.state.unflatten
+    unflatten._ocr = FakeOCR([_make_detection()])
+
+    stage = client.post(
+        f"/api/projects/{project_id}/unflatten/stage",
+        json={"mode": "text", "inpaintMode": "telea", "dilationRadius": 4},
+    ).json()
+
+    # The user rebuilds the plate elsewhere while the preview is open.
+    doc = client.get(f"/api/projects/{project_id}").json()
+    doc["background"]["plateRevision"] = int(doc["background"]["plateRevision"]) + 1
+    assert client.put(f"/api/projects/{project_id}", json=doc).status_code == 200
+
+    applied = client.post(
+        f"/api/projects/{project_id}/unflatten/apply", json={"stageId": stage["stageId"]}
+    )
+    assert applied.status_code == 409, applied.text

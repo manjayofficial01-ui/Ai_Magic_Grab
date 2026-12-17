@@ -1,0 +1,176 @@
+{
+  "fixture": "F-09",
+  "description": "poster: gradient bg, product + price tag",
+  "file": "research/bakeoff/fixtures/design/F-09.png",
+  "width": 1024,
+  "height": 1280,
+  "expectedLayers": [
+    {
+      "name": "bottle",
+      "kind": "roundrect",
+      "z": 1,
+      "visibleBox": [
+        420,
+        420,
+        200,
+        600
+      ],
+      "fill": [
+        30,
+        110,
+        90
+      ],
+      "occludes": []
+    },
+    {
+      "name": "cap",
+      "kind": "rect",
+      "z": 2,
+      "visibleBox": [
+        470,
+        360,
+        100,
+        70
+      ],
+      "fill": [
+        240,
+        240,
+        240
+      ],
+      "occludes": [
+        "bottle"
+      ]
+    },
+    {
+      "name": "price-tag",
+      "kind": "roundrect",
+      "z": 3,
+      "visibleBox": [
+        600,
+        620,
+        260,
+        140
+      ],
+      "fill": [
+        250,
+        250,
+        250
+      ],
+      "occludes": [
+        "bottle"
+      ]
+    },
+    {
+      "name": "text:$24",
+      "kind": "text",
+      "z": 4,
+      "visibleBox": [
+        640,
+        659,
+        108,
+        56
+      ],
+      "fill": [
+        200,
+        40,
+        40
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Botanical Wash",
+      "kind": "text",
+      "z": 5,
+      "visibleBox": [
+        90,
+        144,
+        521,
+        51
+      ],
+      "fill": [
+        28,
+        32,
+        40
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "$24",
+      "z": 4,
+      "editable": true,
+      "visibleBox": [
+        640,
+        659,
+        108,
+        56
+      ],
+      "fontPx": 64,
+      "fill": [
+        200,
+        40,
+        40
+      ]
+    },
+    {
+      "text": "Botanical Wash",
+      "z": 5,
+      "editable": true,
+      "visibleBox": [
+        90,
+        144,
+        521,
+        51
+      ],
+      "fontPx": 70,
+      "fill": [
+        28,
+        32,
+        40
+      ]
+    }
+  ],
+  "expectedLayerCount": 5,
+  "occlusionCases": [
+    {
+      "name": "cap",
+      "kind": "rect",
+      "z": 2,
+      "visibleBox": [
+        470,
+        360,
+        100,
+        70
+      ],
+      "fill": [
+        240,
+        240,
+        240
+      ],
+      "occludes": [
+        "bottle"
+      ]
+    },
+    {
+      "name": "price-tag",
+      "kind": "roundrect",
+      "z": 3,
+      "visibleBox": [
+        600,
+        620,
+        260,
+        140
+      ],
+      "fill": [
+        250,
+        250,
+        250
+      ],
+      "occludes": [
+        "bottle"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

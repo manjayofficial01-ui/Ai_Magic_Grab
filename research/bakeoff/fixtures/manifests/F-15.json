@@ -1,0 +1,104 @@
+{
+  "fixture": "F-15",
+  "description": "illustration with blur + noise (hard)",
+  "file": "research/bakeoff/fixtures/design/F-15.png",
+  "width": 1024,
+  "height": 1024,
+  "expectedLayers": [
+    {
+      "name": "panel",
+      "kind": "roundrect",
+      "z": 1,
+      "visibleBox": [
+        180,
+        180,
+        660,
+        660
+      ],
+      "fill": [
+        60,
+        90,
+        150
+      ],
+      "occludes": []
+    },
+    {
+      "name": "inner",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        360,
+        360,
+        300,
+        300
+      ],
+      "fill": [
+        240,
+        200,
+        90
+      ],
+      "occludes": [
+        "panel"
+      ]
+    },
+    {
+      "name": "text:Soft edges",
+      "kind": "text",
+      "z": 3,
+      "visibleBox": [
+        300,
+        908,
+        207,
+        41
+      ],
+      "fill": [
+        40,
+        44,
+        52
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Soft edges",
+      "z": 3,
+      "editable": true,
+      "visibleBox": [
+        300,
+        908,
+        207,
+        41
+      ],
+      "fontPx": 44,
+      "fill": [
+        40,
+        44,
+        52
+      ]
+    }
+  ],
+  "expectedLayerCount": 3,
+  "occlusionCases": [
+    {
+      "name": "inner",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        360,
+        360,
+        300,
+        300
+      ],
+      "fill": [
+        240,
+        200,
+        90
+      ],
+      "occludes": [
+        "panel"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

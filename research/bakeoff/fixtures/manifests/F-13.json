@@ -1,0 +1,167 @@
+{
+  "fixture": "F-13",
+  "description": "slide with table-like grid",
+  "file": "research/bakeoff/fixtures/design/F-13.png",
+  "width": 1280,
+  "height": 720,
+  "expectedLayers": [
+    {
+      "name": "row-0",
+      "kind": "rect",
+      "z": 1,
+      "visibleBox": [
+        140,
+        220,
+        1000,
+        6
+      ],
+      "fill": [
+        200,
+        204,
+        212
+      ],
+      "occludes": []
+    },
+    {
+      "name": "row-1",
+      "kind": "rect",
+      "z": 2,
+      "visibleBox": [
+        140,
+        290,
+        1000,
+        6
+      ],
+      "fill": [
+        200,
+        204,
+        212
+      ],
+      "occludes": []
+    },
+    {
+      "name": "row-2",
+      "kind": "rect",
+      "z": 3,
+      "visibleBox": [
+        140,
+        360,
+        1000,
+        6
+      ],
+      "fill": [
+        200,
+        204,
+        212
+      ],
+      "occludes": []
+    },
+    {
+      "name": "row-3",
+      "kind": "rect",
+      "z": 4,
+      "visibleBox": [
+        140,
+        430,
+        1000,
+        6
+      ],
+      "fill": [
+        200,
+        204,
+        212
+      ],
+      "occludes": []
+    },
+    {
+      "name": "header",
+      "kind": "rect",
+      "z": 5,
+      "visibleBox": [
+        140,
+        160,
+        1000,
+        50
+      ],
+      "fill": [
+        38,
+        70,
+        140
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Metrics",
+      "kind": "text",
+      "z": 6,
+      "visibleBox": [
+        160,
+        174,
+        106,
+        22
+      ],
+      "fill": [
+        255,
+        255,
+        255
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Revenue up 18%",
+      "kind": "text",
+      "z": 7,
+      "visibleBox": [
+        160,
+        246,
+        233,
+        28
+      ],
+      "fill": [
+        30,
+        34,
+        42
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Metrics",
+      "z": 6,
+      "editable": true,
+      "visibleBox": [
+        160,
+        174,
+        106,
+        22
+      ],
+      "fontPx": 30,
+      "fill": [
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "text": "Revenue up 18%",
+      "z": 7,
+      "editable": true,
+      "visibleBox": [
+        160,
+        246,
+        233,
+        28
+      ],
+      "fontPx": 30,
+      "fill": [
+        30,
+        34,
+        42
+      ]
+    }
+  ],
+  "expectedLayerCount": 7,
+  "occlusionCases": [],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

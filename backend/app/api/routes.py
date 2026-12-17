@@ -53,7 +53,12 @@ from app.services.ai_provider import (
 from app.services.inpainting import inpainting_status
 from app.services.mcp import MCPManager
 from app.services.pipeline import JobExpiredError, PipelineOrchestrator
-from app.services.unflatten import StageExpiredError, UnflattenError, UnflattenService
+from app.services.unflatten import (
+    StageExpiredError,
+    StageStaleError,
+    UnflattenError,
+    UnflattenService,
+)
 from app.utils.image_ops import ImageValidationError
 
 router = APIRouter(prefix="/api", tags=["layercraft"])
@@ -438,6 +443,8 @@ async def apply_unflatten(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except StageExpiredError as exc:
         raise HTTPException(status_code=status.HTTP_410_GONE, detail=str(exc)) from exc
+    except StageStaleError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except UnflattenError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

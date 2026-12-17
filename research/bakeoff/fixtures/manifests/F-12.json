@@ -1,0 +1,150 @@
+{
+  "fixture": "F-12",
+  "description": "slide with bar chart",
+  "file": "research/bakeoff/fixtures/design/F-12.png",
+  "width": 1280,
+  "height": 720,
+  "expectedLayers": [
+    {
+      "name": "bar-1",
+      "kind": "rect",
+      "z": 1,
+      "visibleBox": [
+        220,
+        460,
+        80,
+        140
+      ],
+      "fill": [
+        38,
+        70,
+        140
+      ],
+      "occludes": []
+    },
+    {
+      "name": "bar-2",
+      "kind": "rect",
+      "z": 2,
+      "visibleBox": [
+        340,
+        380,
+        80,
+        220
+      ],
+      "fill": [
+        38,
+        70,
+        140
+      ],
+      "occludes": []
+    },
+    {
+      "name": "bar-3",
+      "kind": "rect",
+      "z": 3,
+      "visibleBox": [
+        460,
+        300,
+        80,
+        300
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": []
+    },
+    {
+      "name": "axis",
+      "kind": "rect",
+      "z": 4,
+      "visibleBox": [
+        200,
+        600,
+        500,
+        6
+      ],
+      "fill": [
+        60,
+        66,
+        76
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Quarterly growth",
+      "kind": "text",
+      "z": 5,
+      "visibleBox": [
+        120,
+        99,
+        435,
+        51
+      ],
+      "fill": [
+        22,
+        26,
+        34
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Q3 leads",
+      "kind": "text",
+      "z": 6,
+      "visibleBox": [
+        760,
+        308,
+        159,
+        31
+      ],
+      "fill": [
+        70,
+        76,
+        88
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Quarterly growth",
+      "z": 5,
+      "editable": true,
+      "visibleBox": [
+        120,
+        99,
+        435,
+        51
+      ],
+      "fontPx": 54,
+      "fill": [
+        22,
+        26,
+        34
+      ]
+    },
+    {
+      "text": "Q3 leads",
+      "z": 6,
+      "editable": true,
+      "visibleBox": [
+        760,
+        308,
+        159,
+        31
+      ],
+      "fontPx": 40,
+      "fill": [
+        70,
+        76,
+        88
+      ]
+    }
+  ],
+  "expectedLayerCount": 6,
+  "occlusionCases": [],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

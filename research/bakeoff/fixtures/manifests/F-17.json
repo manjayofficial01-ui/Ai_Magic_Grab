@@ -1,0 +1,104 @@
+{
+  "fixture": "F-17",
+  "description": "4096px memory fixture",
+  "file": "research/bakeoff/fixtures/design/F-17.png",
+  "width": 4096,
+  "height": 4096,
+  "expectedLayers": [
+    {
+      "name": "big-block",
+      "kind": "roundrect",
+      "z": 1,
+      "visibleBox": [
+        800,
+        1200,
+        2400,
+        1700
+      ],
+      "fill": [
+        38,
+        70,
+        140
+      ],
+      "occludes": []
+    },
+    {
+      "name": "overlay",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        2200,
+        900,
+        1200,
+        1200
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": [
+        "big-block"
+      ]
+    },
+    {
+      "name": "text:Large canvas",
+      "kind": "text",
+      "z": 3,
+      "visibleBox": [
+        300,
+        444,
+        1403,
+        203
+      ],
+      "fill": [
+        22,
+        26,
+        34
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Large canvas",
+      "z": 3,
+      "editable": true,
+      "visibleBox": [
+        300,
+        444,
+        1403,
+        203
+      ],
+      "fontPx": 220,
+      "fill": [
+        22,
+        26,
+        34
+      ]
+    }
+  ],
+  "expectedLayerCount": 3,
+  "occlusionCases": [
+    {
+      "name": "overlay",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        2200,
+        900,
+        1200,
+        1200
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": [
+        "big-block"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

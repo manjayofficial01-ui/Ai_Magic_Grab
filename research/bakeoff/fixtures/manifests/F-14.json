@@ -1,0 +1,124 @@
+{
+  "fixture": "F-14",
+  "description": "flat illustration, soft shapes",
+  "file": "research/bakeoff/fixtures/design/F-14.png",
+  "width": 1024,
+  "height": 1024,
+  "expectedLayers": [
+    {
+      "name": "sun",
+      "kind": "ellipse",
+      "z": 1,
+      "visibleBox": [
+        640,
+        120,
+        240,
+        240
+      ],
+      "fill": [
+        250,
+        190,
+        70
+      ],
+      "occludes": []
+    },
+    {
+      "name": "hill-1",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        60,
+        620,
+        640,
+        580
+      ],
+      "fill": [
+        90,
+        150,
+        110
+      ],
+      "occludes": []
+    },
+    {
+      "name": "hill-2",
+      "kind": "ellipse",
+      "z": 3,
+      "visibleBox": [
+        420,
+        700,
+        604,
+        600
+      ],
+      "fill": [
+        60,
+        120,
+        90
+      ],
+      "occludes": [
+        "hill-1"
+      ]
+    },
+    {
+      "name": "house",
+      "kind": "rect",
+      "z": 4,
+      "visibleBox": [
+        300,
+        520,
+        160,
+        160
+      ],
+      "fill": [
+        240,
+        240,
+        240
+      ],
+      "occludes": [
+        "hill-1"
+      ]
+    }
+  ],
+  "expectedText": [],
+  "expectedLayerCount": 4,
+  "occlusionCases": [
+    {
+      "name": "hill-2",
+      "kind": "ellipse",
+      "z": 3,
+      "visibleBox": [
+        420,
+        700,
+        604,
+        600
+      ],
+      "fill": [
+        60,
+        120,
+        90
+      ],
+      "occludes": [
+        "hill-1"
+      ]
+    },
+    {
+      "name": "house",
+      "kind": "rect",
+      "z": 4,
+      "visibleBox": [
+        300,
+        520,
+        160,
+        160
+      ],
+      "fill": [
+        240,
+        240,
+        240
+      ],
+      "occludes": [
+        "hill-1"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

@@ -1,0 +1,176 @@
+{
+  "fixture": "F-07",
+  "description": "poster: stacked cards, heavy overlap",
+  "file": "research/bakeoff/fixtures/design/F-07.png",
+  "width": 1024,
+  "height": 1280,
+  "expectedLayers": [
+    {
+      "name": "card-a",
+      "kind": "roundrect",
+      "z": 1,
+      "visibleBox": [
+        120,
+        380,
+        640,
+        380
+      ],
+      "fill": [
+        52,
+        60,
+        84
+      ],
+      "occludes": []
+    },
+    {
+      "name": "card-b",
+      "kind": "roundrect",
+      "z": 2,
+      "visibleBox": [
+        260,
+        560,
+        640,
+        380
+      ],
+      "fill": [
+        88,
+        70,
+        140
+      ],
+      "occludes": [
+        "card-a"
+      ]
+    },
+    {
+      "name": "card-c",
+      "kind": "ellipse",
+      "z": 3,
+      "visibleBox": [
+        420,
+        700,
+        200,
+        200
+      ],
+      "fill": [
+        240,
+        180,
+        60
+      ],
+      "occludes": [
+        "card-b"
+      ]
+    },
+    {
+      "name": "text:Layered",
+      "kind": "text",
+      "z": 4,
+      "visibleBox": [
+        110,
+        141,
+        421,
+        102
+      ],
+      "fill": [
+        245,
+        247,
+        250
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:by design",
+      "kind": "text",
+      "z": 5,
+      "visibleBox": [
+        118,
+        271,
+        239,
+        51
+      ],
+      "fill": [
+        190,
+        198,
+        212
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Layered",
+      "z": 4,
+      "editable": true,
+      "visibleBox": [
+        110,
+        141,
+        421,
+        102
+      ],
+      "fontPx": 110,
+      "fill": [
+        245,
+        247,
+        250
+      ]
+    },
+    {
+      "text": "by design",
+      "z": 5,
+      "editable": true,
+      "visibleBox": [
+        118,
+        271,
+        239,
+        51
+      ],
+      "fontPx": 56,
+      "fill": [
+        190,
+        198,
+        212
+      ]
+    }
+  ],
+  "expectedLayerCount": 5,
+  "occlusionCases": [
+    {
+      "name": "card-b",
+      "kind": "roundrect",
+      "z": 2,
+      "visibleBox": [
+        260,
+        560,
+        640,
+        380
+      ],
+      "fill": [
+        88,
+        70,
+        140
+      ],
+      "occludes": [
+        "card-a"
+      ]
+    },
+    {
+      "name": "card-c",
+      "kind": "ellipse",
+      "z": 3,
+      "visibleBox": [
+        420,
+        700,
+        200,
+        200
+      ],
+      "fill": [
+        240,
+        180,
+        60
+      ],
+      "occludes": [
+        "card-b"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

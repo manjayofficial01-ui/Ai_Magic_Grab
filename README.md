@@ -168,6 +168,13 @@ All captures are from v1.10.1 and show the application viewport only — no brow
 - **AI assistant & MCP** — 13+ providers (OpenAI, Anthropic, Google Gemini, Mistral, Groq, Together, DeepSeek, xAI, OpenRouter, Ollama, LM Studio, Azure OpenAI and any OpenAI-compatible endpoint). Smart context assembles the project's layers, selection, pins and notes. Add stdio or streamable-HTTP MCP servers, discover their tools and call them in-app (stdio is opt-in via `ALLOW_STDIO_MCP=true`).
 - **One action, one place** — a horizontal, icon-only command bar ordered by usage with hover labels; a single set of extraction actions; quick-export split button driven by the default-export preference.
 
+### Unflatten — flat image to layers
+
+- **Unflatten** turns a flat image into editable layers through a proof sheet: preview first, then Apply as one undo step. Nothing changes in the project until Apply, and Apply refuses (HTTP 409) if the project changed after the preview was staged, so work done while a preview is open is never discarded.
+- **Text to layers (local):** the bundled PP-OCRv4 ONNX engine reads the words, makes editable text layers, keeps an original-pixel backup for each line, and rebuilds the background with LaMa. No upload and no cost.
+- **Whole design split (hosted, opt-in):** Seedream 5.5 layer decomposition (WaveSpeedAI, `WAVESPEED_API_KEY`) and Qwen-Image-Layered (fal.ai, `FAL_KEY`). Each image needs a consent tick, shows its estimated cost first, and is blocked while `OFFLINE_ENGINE=true`.
+- **Quality of the hosted whole-design split is not yet verified.** Its output has not been measured on held-out designs. The safety steps around it (consent, cost estimate, preview before Apply, malformed-output rejection) are tested; the quality of the layers it returns is not. Treat its layers as a starting point and check them before relying on them.
+
 ---
 
 ## How it works
@@ -527,7 +534,7 @@ These are the shared viewport-only captures — the interface is identical in bo
 ### 1.9.0 — Unflatten release
 - New **Unflatten** action in the canvas header. It turns a flat image into editable layers through a proof sheet: preview first, then Apply as one undo step.
 - **Text to layers (local):** PaddleOCR reads the words, makes editable text layers, keeps an original-pixel backup for each line, and rebuilds the background. No upload and no cost.
-- **Whole design split (hosted, opt-in):** Seedream 5.5 layer decomposition (WaveSpeedAI, `WAVESPEED_API_KEY`) and Qwen-Image-Layered (fal.ai, `FAL_KEY`). Each image needs a consent tick, shows its estimated cost first, and is blocked while `OFFLINE_ENGINE=true`.
+- **Whole design split (hosted, opt-in):** Seedream 5.5 layer decomposition (WaveSpeedAI, `WAVESPEED_API_KEY`) and Qwen-Image-Layered (fal.ai, `FAL_KEY`). Each image needs a consent tick, shows its estimated cost first, and is blocked while `OFFLINE_ENGINE=true`. **Quality not yet verified** — its output has not been measured on held-out designs.
 - Staged previews expire after 30 minutes (`UNFLATTEN_STAGE_TTL_SECONDS`) and never change the project until Apply. A recomposite check warns on drift and rejects a result that does not match the source.
 - The Windows installer in [`electron/dist-v1.9.0/`](electron/dist-v1.9.0/) was rebuilt from the updated frontend and backend bundles.
 

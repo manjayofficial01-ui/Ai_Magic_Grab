@@ -1,0 +1,13 @@
+scenario,AMG_control,Photoshop,Canva,Ming_02_Layer,Vectorizers
+1 Object already extracted with a known mask,2,2,1,2,NA
+2 Source cast shadow preserved on extraction,2,2,?,?,NA
+3 Shadow regenerated for a NEW destination,0,1,?,0,NA
+4 Shadow direction adjustable interactively,0,2,?,0,NA
+5 Destination luminance/ambient used for shadow colour,0,1,?,0,NA
+6 Depth or surface estimate available locally,1,2,?,?,NA
+7 Object pixels provably untouched,2,2,?,?,NA
+8 Shadow removable / separate layer in export,0,2,?,1,NA
+9 Runs fully offline with no account,2,0,0,0,1
+10 Works on the 6 GB target machine,2,2,2,0,2
+11 Deterministic (same input to same output),2,2,?,0,?
+12 No per-use cost,2,1,1,2,1

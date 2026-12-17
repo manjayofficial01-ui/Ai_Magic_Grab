@@ -1,0 +1,172 @@
+{
+  "fixture": "F-06",
+  "description": "poster: headline + badge overlapping product",
+  "file": "research/bakeoff/fixtures/design/F-06.png",
+  "width": 1024,
+  "height": 1280,
+  "expectedLayers": [
+    {
+      "name": "product",
+      "kind": "roundrect",
+      "z": 1,
+      "visibleBox": [
+        300,
+        520,
+        460,
+        560
+      ],
+      "fill": [
+        38,
+        70,
+        140
+      ],
+      "occludes": []
+    },
+    {
+      "name": "badge",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        620,
+        470,
+        180,
+        180
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": [
+        "product"
+      ]
+    },
+    {
+      "name": "text:SUMMER SALE",
+      "kind": "text",
+      "z": 3,
+      "visibleBox": [
+        90,
+        147,
+        709,
+        71
+      ],
+      "fill": [
+        22,
+        26,
+        34
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Everything must go",
+      "kind": "text",
+      "z": 4,
+      "visibleBox": [
+        96,
+        278,
+        373,
+        41
+      ],
+      "fill": [
+        70,
+        76,
+        88
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:50% off",
+      "kind": "text",
+      "z": 5,
+      "visibleBox": [
+        640,
+        529,
+        151,
+        31
+      ],
+      "fill": [
+        255,
+        255,
+        255
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "SUMMER SALE",
+      "z": 3,
+      "editable": true,
+      "visibleBox": [
+        90,
+        147,
+        709,
+        71
+      ],
+      "fontPx": 96,
+      "fill": [
+        22,
+        26,
+        34
+      ]
+    },
+    {
+      "text": "Everything must go",
+      "z": 4,
+      "editable": true,
+      "visibleBox": [
+        96,
+        278,
+        373,
+        41
+      ],
+      "fontPx": 44,
+      "fill": [
+        70,
+        76,
+        88
+      ]
+    },
+    {
+      "text": "50% off",
+      "z": 5,
+      "editable": true,
+      "visibleBox": [
+        640,
+        529,
+        151,
+        31
+      ],
+      "fontPx": 42,
+      "fill": [
+        255,
+        255,
+        255
+      ]
+    }
+  ],
+  "expectedLayerCount": 5,
+  "occlusionCases": [
+    {
+      "name": "badge",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        620,
+        470,
+        180,
+        180
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": [
+        "product"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

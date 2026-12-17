@@ -1,0 +1,167 @@
+{
+  "fixture": "F-08",
+  "description": "poster: thin rules + small type",
+  "file": "research/bakeoff/fixtures/design/F-08.png",
+  "width": 1024,
+  "height": 1280,
+  "expectedLayers": [
+    {
+      "name": "rule-1",
+      "kind": "rect",
+      "z": 1,
+      "visibleBox": [
+        90,
+        300,
+        844,
+        6
+      ],
+      "fill": [
+        30,
+        34,
+        42
+      ],
+      "occludes": []
+    },
+    {
+      "name": "rule-2",
+      "kind": "rect",
+      "z": 2,
+      "visibleBox": [
+        90,
+        900,
+        844,
+        6
+      ],
+      "fill": [
+        30,
+        34,
+        42
+      ],
+      "occludes": []
+    },
+    {
+      "name": "dot",
+      "kind": "ellipse",
+      "z": 3,
+      "visibleBox": [
+        820,
+        120,
+        80,
+        80
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Annual Report",
+      "kind": "text",
+      "z": 4,
+      "visibleBox": [
+        90,
+        154,
+        496,
+        66
+      ],
+      "fill": [
+        24,
+        28,
+        36
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Fiscal year 2026",
+      "kind": "text",
+      "z": 5,
+      "visibleBox": [
+        92,
+        238,
+        250,
+        32
+      ],
+      "fill": [
+        90,
+        96,
+        108
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Page 14",
+      "kind": "text",
+      "z": 6,
+      "visibleBox": [
+        92,
+        935,
+        88,
+        22
+      ],
+      "fill": [
+        120,
+        126,
+        138
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "Annual Report",
+      "z": 4,
+      "editable": true,
+      "visibleBox": [
+        90,
+        154,
+        496,
+        66
+      ],
+      "fontPx": 72,
+      "fill": [
+        24,
+        28,
+        36
+      ]
+    },
+    {
+      "text": "Fiscal year 2026",
+      "z": 5,
+      "editable": true,
+      "visibleBox": [
+        92,
+        238,
+        250,
+        32
+      ],
+      "fontPx": 34,
+      "fill": [
+        90,
+        96,
+        108
+      ]
+    },
+    {
+      "text": "Page 14",
+      "z": 6,
+      "editable": true,
+      "visibleBox": [
+        92,
+        935,
+        88,
+        22
+      ],
+      "fontPx": 24,
+      "fill": [
+        120,
+        126,
+        138
+      ]
+    }
+  ],
+  "expectedLayerCount": 6,
+  "occlusionCases": [],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

@@ -1,0 +1,116 @@
+{
+  "fixture": "F-11",
+  "description": "social graphic with rotated block",
+  "file": "research/bakeoff/fixtures/design/F-11.png",
+  "width": 1080,
+  "height": 1080,
+  "expectedLayers": [
+    {
+      "name": "block",
+      "kind": "rect",
+      "z": 1,
+      "visibleBox": [
+        140,
+        560,
+        800,
+        140
+      ],
+      "fill": [
+        224,
+        62,
+        54
+      ],
+      "occludes": []
+    },
+    {
+      "name": "circle",
+      "kind": "ellipse",
+      "z": 2,
+      "visibleBox": [
+        700,
+        140,
+        240,
+        240
+      ],
+      "fill": [
+        38,
+        70,
+        140
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:New drop",
+      "kind": "text",
+      "z": 3,
+      "visibleBox": [
+        140,
+        217,
+        401,
+        80
+      ],
+      "fill": [
+        22,
+        26,
+        34
+      ],
+      "occludes": []
+    },
+    {
+      "name": "text:Limited run",
+      "kind": "text",
+      "z": 4,
+      "visibleBox": [
+        160,
+        601,
+        282,
+        37
+      ],
+      "fill": [
+        255,
+        255,
+        255
+      ],
+      "occludes": []
+    }
+  ],
+  "expectedText": [
+    {
+      "text": "New drop",
+      "z": 3,
+      "editable": true,
+      "visibleBox": [
+        140,
+        217,
+        401,
+        80
+      ],
+      "fontPx": 88,
+      "fill": [
+        22,
+        26,
+        34
+      ]
+    },
+    {
+      "text": "Limited run",
+      "z": 4,
+      "editable": true,
+      "visibleBox": [
+        160,
+        601,
+        282,
+        37
+      ],
+      "fontPx": 52,
+      "fill": [
+        255,
+        255,
+        255
+      ]
+    }
+  ],
+  "expectedLayerCount": 4,
+  "occlusionCases": [],
+  "note": "Synthetic fixture generated in-process. Expected manifest authored before any engine run, per dossier slice-2 rule."
+}

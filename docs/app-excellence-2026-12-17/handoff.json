@@ -1,0 +1,127 @@
+{
+  "mode": "FULL",
+  "run_date": "2026-12-17",
+  "scope": "Ai Magic Grab v1.10.1 (rev d259402): next major capability, given Unflatten is shipped",
+  "status": "READY_FOR_SLICE",
+  "status_scope": "Slice 1 only (contact shadow on a new background). P1/P2 gated on M-01 blind A/B.",
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS (provisional on rival behaviour - no product was operated)",
+    "G3": "PASS",
+    "G4": "PASS"
+  },
+  "recommendation": "Build Grounded Relight: a local, deterministic destination-aware contact + cast shadow for an extracted object placed on a new background, written as a separate removable layer. Built from three capabilities the app already has and wastes: source cast-shadow detection, an unused tonal depth/normal estimate, and surface topology classification.",
+  "strongest_counterargument": "This is a P1 feature, not a category-defining one, and shadow tools are commodity in photo editors. Fair on scope. If a headline feature is wanted, run the decomposition bake-off instead. The counterargument does not overturn the choice: it is deterministic, local, offline, oracle-testable, and needs no key, budget or new licence - unlike the already-shipped and unmeasured hosted design mode.",
+  "evidence_limits": [
+    "No rival product was operated; all rival cells are vendor documentation or third-party reports",
+    "No user was observed; no evidence that users want this capability",
+    "Tonal depth is an estimate, not measured geometry - every relit result must be labelled",
+    "No hosted engine was called (no keys, no spend authorized)"
+  ],
+  "contracts": {
+    "AC-01": "PLANNED - object cutout pixels never altered (critical)",
+    "AC-02": "PLANNED - shadow is a separate removable layer in document and export (critical)",
+    "AC-03": "PLANNED - conservative defaults, toggleable, never auto-applied (high)",
+    "AC-04": "PLANNED - estimate labelled on every result (high)",
+    "AC-05": "PLANNED - no regression to extraction/export (high)",
+    "AC-06": "PLANNED - p95 frame time while dragging (medium)",
+    "AC-07": "PLANNED - zero outbound calls on a local feature (high)"
+  },
+  "metrics": {
+    "M-01": "UNKNOWN - blind A/B preference, target >=70%, needs 20 fixture pairs and two reviewers",
+    "M-02": "UNKNOWN - object pixel max diff must be exactly 0",
+    "M-03": "UNKNOWN - shadow-hidden render must hash-equal pre-relight render",
+    "M-04": "UNKNOWN - shadow is a named deletable layer in PSD/SVG export",
+    "M-05": "UNKNOWN - p95 <=33 ms while dragging the light handle at 1024 px",
+    "M-06": "UNKNOWN - zero non-loopback requests during relight",
+    "M-07": "PASS at baseline - 196 backend tests passed, 0 failed, 259.04 s at d259402",
+    "M-08": "UNKNOWN - estimate notice present on every relit result"
+  },
+  "decisions": {
+    "ADR-01": "ADOPT deterministic OpenCV blur/offset shadow synthesis on the object's own alpha; tonal depth advisory only",
+    "ADR-02": "ADOPT shadow as a separate layer - required by AC-01/AC-02 and the non-destructive model",
+    "ADR-03": "ADOPT ambient-tinted shadow colour from the destination, bounded to avoid colour cast",
+    "ADR-04": "HOLD generative relight of object pixels - non-deterministic, cloud-bound, can corrupt assets, not oracle-testable",
+    "ADR-05": "HOLD Ming-Image-0.2-Design-Layer - 80 GiB VRAM validated requirement vs 6 GB target machine; MIT licence moot; no first-party hosted API found"
+  },
+  "rejected": [
+    "Generative relighting of object pixels (violates non-destructive promise)",
+    "Ming-Image-0.2-Design-Layer locally (hardware: 80 GiB VRAM vs 6 GB)",
+    "Vectorization / raster-to-SVG (crowded commodity field, different job)",
+    "A second decomposition engine (the shipped one is already unmeasured - see REFRESH)",
+    "Auto-applying relight on drop (removes user judgement)"
+  ],
+  "fixtures": {
+    "slice_1": [
+      "R-01 product on wooden table",
+      "R-02 dark object on bright surface",
+      "R-03 hard case: object from dark studio onto bright surface, mismatched lighting",
+      "R-04 4096 px background"
+    ]
+  },
+  "matrix": {
+    "scenarios": 12,
+    "counts": {
+      "AMG_control": {
+        "2": 7,
+        "1": 1,
+        "0": 4,
+        "?": 0,
+        "NA": 0,
+        "coverage": "12/12"
+      },
+      "Photoshop": {
+        "2": 8,
+        "1": 3,
+        "0": 1,
+        "?": 0,
+        "NA": 0,
+        "coverage": "12/12"
+      },
+      "Canva": {
+        "2": 1,
+        "1": 2,
+        "0": 1,
+        "?": 8,
+        "NA": 0,
+        "coverage": "4/12"
+      },
+      "Ming_02_Layer": {
+        "2": 2,
+        "1": 1,
+        "0": 6,
+        "?": 3,
+        "NA": 0,
+        "coverage": "9/12"
+      },
+      "Vectorizers": {
+        "2": 1,
+        "1": 2,
+        "0": 0,
+        "?": 1,
+        "NA": 8,
+        "coverage": "3/5"
+      }
+    },
+    "note": "Control's four unsupported cells (rows 3,4,5,8) are exactly the proposed feature. Canva coverage 4/12 - no comparative claim made."
+  },
+  "tests_run": [
+    "backend full suite at d259402: 196 passed, 0 failed, 259.04 s",
+    "local OCR M-02 measurement: 7/7 clean, 7/8 adversarial, 0-detection negative control",
+    "bake-off scoring harness self-test: discriminates correctly in both directions"
+  ],
+  "blockers": [],
+  "next_step": "Run the slice-1 prompt in docs/app-excellence-2026-12-17/decision-brief.md section 7.4. Local, no credentials, pixel-oracle acceptance.",
+  "fallback": "If M-01 blind A/B falls below 70%, stop and record the result; do not build P1/P2. A shadow that loses to no shadow is worse than no feature.",
+  "stop_condition": "M-01 < 70%, or AC-01 fails (object pixels altered).",
+  "prerequisite": "DONE 2026-12-17 - AC-01 fixed in Unflatten (apply refuses with 409 on post-stage drift). Hosted design mode relabelled as unverified. Grounded Relight is now unblocked.",
+  "dossier": [
+    "docs/app-excellence-2026-12-17/decision-brief.md",
+    "docs/app-excellence-2026-12-17/evidence.csv",
+    "docs/app-excellence-2026-12-17/matrix.csv",
+    "docs/app-excellence-2026-12-17-refresh/decision-brief.md",
+    "research/baseline/results/baseline-summary.md",
+    "research/bakeoff/README.md"
+  ]
+}
