@@ -121,6 +121,67 @@ export type PrintGuidePreset =
   | "trifold"
   | "book_spine";
 
+export type Smart3DConfidence = "verified" | "inferred" | "occluded";
+
+export interface Smart3DPartOverride {
+  visible?: boolean;
+  /** Render-time PBR base colour for this part, `#RRGGBB`. */
+  color?: string;
+  roughness?: number;
+  metalness?: number;
+  /** Manual nudge applied on top of the explode offset. */
+  manualOffset?: [number, number, number];
+}
+
+export interface Smart3DCamera {
+  position: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}
+
+/** Lighting rig for a 3D Smart Layer. All fields are plain numbers so the layer stays diffable. */
+export interface Smart3DLighting {
+  /** Key light azimuth around Y, degrees. */
+  keyAzimuth: number;
+  /** Key light elevation above the horizon, degrees. */
+  keyElevation: number;
+  keyIntensity: number;
+  ambientIntensity: number;
+  /** Render the ground shadow-catcher pass. */
+  shadow: boolean;
+}
+
+/**
+ * A 3D Smart Layer: a procedural Three.js model that renders itself into the
+ * layer's bitmap. `imageUrl` holds the last rendered frame; this object holds
+ * the diffable state that produced it. Nothing here is a mesh file — the model
+ * is rebuilt from its factory + spec on every render.
+ */
+export interface Smart3DLayerData {
+  /** Catalog id of the procedural factory, e.g. "camera-lens". */
+  modelId: string;
+  /** ObjectSculptSpec-style parameters (parts, rims, colours) the factory reads. */
+  spec: Record<string, unknown>;
+  camera: Smart3DCamera;
+  /** 0 = assembled, 1 = fully exploded. */
+  explodeFactor: number;
+  partOverrides: Record<string, Smart3DPartOverride>;
+  /**
+   * Display confidence per part. Derived from the numeric evidence below —
+   * upstream records confidence as a number, not as this tri-state.
+   */
+  regionConfidence: Record<string, Smart3DConfidence>;
+  /** Numeric per-part confidence (0..1) in the shape upstream records it. */
+  partConfidence?: Record<string, number>;
+  selectedPartId?: string | null;
+  /** Monotonic counter; the renderer redraws when it changes. */
+  revision: number;
+  /** Lighting rig; older documents fall back to the engine defaults. */
+  lighting?: Smart3DLighting;
+  /** Upstream contract version the factory targets, e.g. "2.5.0". */
+  contractVersion?: string;
+}
+
 export interface ObjectLayer {
   id: string;
   type: "object";
@@ -156,8 +217,10 @@ export interface ObjectLayer {
   mergedLayerIds?: string[];
   /** Set for vector shapes created by the editor toolbar. */
   shape?: ShapeDescriptor | null;
+  /** Set for 3D Smart Layers rendered from a procedural Three.js factory. */
+  smart3d?: Smart3DLayerData | null;
   /** How this object entered the document. */
-  origin?: "extraction" | "shape" | "upload" | "text";
+  origin?: "extraction" | "shape" | "upload" | "text" | "smart3d";
 }
 
 export interface TextLayer {

@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { InspectorPanel, type InspectorPanelProps } from "@/components/InspectorPanel";
+import { Smart3DPanel } from "@/components/Smart3DPanel";
 import { FillSwatch } from "@/components/FillSwatch";
 import type { AlignMode } from "@/store/editorStore";
 import { contextTitle } from "@/components/toolbarContext";
@@ -838,6 +839,10 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                 {objectBgBusy ? "Removing…" : "Remove object background"}
               </button>
             </Section>
+
+            {object.smart3d ? (
+              <Smart3DPanel layer={object} onChange={(patch) => onUpdateObject(object.id, patch)} />
+            ) : null}
 
             <Section title="Layer">
               <LayerActionsRow

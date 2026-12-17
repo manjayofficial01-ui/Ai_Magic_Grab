@@ -18,6 +18,8 @@ import type Konva from "konva";
 import { resolveAssetUrl } from "@/lib/assetStore";
 import { ensureWebFontLoaded } from "@/lib/fonts";
 import { createTintedCanvas } from "@/lib/tint";
+import { renderSmart3D } from "@/lib/smart3d/engine";
+import { localPointToNdc, pickSmart3DPart } from "@/lib/smart3d/raycast";
 import { clearWarpCache, renderWarpedText, translateWarp, warpSize } from "@/lib/warp";
 import { computeSmartSnapping, type DragSnap, type RectBounds, type SnapOutcome } from "@/lib/snapGuides";
 import { DragHandle } from "@/components/DragHandle";
@@ -429,6 +431,7 @@ function KonvaObjectNode({
   onChange,
   registerNode,
   snap,
+  onPickPart,
 }: {
   layer: ObjectLayer;
   draggable: boolean;
@@ -436,6 +439,8 @@ function KonvaObjectNode({
   onChange: (patch: Partial<ObjectLayer>) => void;
   registerNode: (id: string, node: Konva.Node | null) => void;
   snap?: DragSnap;
+  /** Called with layer-local pixel coordinates when a 3D Smart Layer is clicked. */
+  onPickPart?: (localX: number, localY: number) => void;
 }) {
   const img = useCorsImage(layer.imageUrl);
   const hasTone =
@@ -472,6 +477,15 @@ function KonvaObjectNode({
         if (!draggable) return;
         e.cancelBubble = true;
         onSelect(additiveFromEvent(e.evt));
+        if (onPickPart) {
+          const pointer = e.target.getStage()?.getPointerPosition();
+          if (pointer) {
+            // Invert the node's absolute transform so the hit point is in the
+            // layer's own pixel space, whatever the zoom, rotation or scale.
+            const local = e.target.getAbsoluteTransform().copy().invert().point(pointer);
+            onPickPart(local.x, local.y);
+          }
+        }
       }}
       onTap={(e) => {
         if (!draggable) return;
@@ -1038,6 +1052,22 @@ export function CanvasStage({
     return null;
   };
 
+  /**
+   * Two-stage semantic picking for a 3D Smart Layer: convert the clicked
+   * layer-local pixel to NDC, raycast the rebuilt model's runtime, then store
+   * the part id and re-freeze the layer bitmap with the selection outline.
+   */
+  const handlePickSmart3DPart = (obj: ObjectLayer, localX: number, localY: number) => {
+    const data = obj.smart3d;
+    if (!data) return;
+    const { ndcX, ndcY } = localPointToNdc(localX, localY, obj.width, obj.height);
+    const pick = pickSmart3DPart(data, obj.width, obj.height, ndcX, ndcY);
+    if (!pick) return;
+    const next = { ...data, selectedPartId: pick.partId, revision: (data.revision ?? 0) + 1 };
+    const url = renderSmart3D(next, obj.width, obj.height);
+    onUpdateObject(obj.id, { smart3d: next, imageUrl: url ?? obj.imageUrl }, true);
+  };
+
   const handleMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
     const stage = e.target.getStage();
     if (!stage) return;
@@ -1547,6 +1577,9 @@ export function CanvasStage({
                       onChange={(patch) => onUpdateObject(obj.id, patch, true)}
                       registerNode={registerNode}
                       snap={dragSnap}
+                      onPickPart={
+                        obj.smart3d ? (localX, localY) => handlePickSmart3DPart(obj, localX, localY) : undefined
+                      }
                     />
                   );
                 }

@@ -5,9 +5,9 @@
 **AI Object & Text Layer Studio — turn any flat image into editable layers.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.10.2-blue.svg)](frontend/package.json)
+[![Version](https://img.shields.io/badge/version-1.11.1-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
-[![WebApp v1.10.2](https://img.shields.io/badge/WebApp-v1.10.2%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
+[![WebApp v1.11.1](https://img.shields.io/badge/WebApp-v1.11.1%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
@@ -24,7 +24,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 > 
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
 > 
-> **WebApp (v1.10.2, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
+> **WebApp (v1.11.1, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
 > 
 > **License:** MIT
 
@@ -90,6 +90,12 @@ Upload a flat image (PNG, JPG or WebP, up to 15 MB / 4096 px) and pull its conte
 - **Edit & export** — a full Konva canvas editor with shapes, blend modes, guides, recolor and warped surface text; export flattened PNG/JPG/WebP or layered PSD and editable SVG.
 
 It runs **fully offline** with a bundled YOLO11n detector and deterministic OpenCV engine, or connects to 13+ hosted AI providers for higher-quality segmentation, OCR, detection and inpainting.
+
+### 3D Smart Layers (procedural Three.js)
+
+Select any extracted object and choose **Convert object to 3D** to give it the same 3D controls, or use **Add 3D Smart Layer** to drop a code-only procedural model onto the canvas. Each layer rebuilds from a spec, renders locally through one pooled WebGL renderer, and freezes into a bitmap so the rest of the document stays 2D. Orbit, relight, explode into named parts, recolour individual parts, click a part on the canvas to select it, and export tiled 2×/4× PNGs. Nothing is uploaded and no mesh file is fetched.
+
+The runtime follows the **img2threejs v2.5.0** contract (`nodes`, `meshes`, `sockets`, `colliders`, `destructionGroups`), with fail-loud registry preflight, a governance policy that accepts real emitted factories, numeric provenance-aware confidence, a shadow catcher, non-destructive selection outlines and GPU-telemetry leak checks. The upstream pipeline itself is agent-driven and is **not** bundled — see the [verification dossier](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md) for exactly what does and does not transfer.
 
 ---
 
@@ -223,7 +229,7 @@ Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schem
 
 ### Option A — Windows desktop installer (easiest)
 
-1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.10.2/` if building locally).
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.11.1/` if building locally).
 2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
 3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
 4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
@@ -435,7 +441,7 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 
 ## Web version (identical to Electron)
 
-> **Live v1.10.2:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+> **Live v1.11.1:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
 >
 > **Source:** [`frontend/`](frontend/) — the **exact same static export** bundled into the Electron installer.
 >
@@ -503,6 +509,21 @@ These are the shared viewport-only captures — the interface is identical in bo
 ---
 
 ## Release history
+
+### 1.11.1 — Any object cutout can become a 3D Smart Layer
+- **"Make 3D" works on arbitrary objects, not just the two built-in models.** Select an extracted object or cutout and use **Convert object to 3D** in the action bar (or the command palette). The app traces the object's own alpha silhouette, samples its real colour, and builds an editable three-part model (front / rim / back) at the same canvas position. The original cutout is kept but hidden.
+- **The same 3D controls now work for those objects** — orbit, key light and shadow, coaxial explode, click-to-select parts, recolour, and tiled 2×/4× PNG export. The front face projects the original crop as a texture; the rim and back use sampled colours.
+- **Honest by design.** This is a **2.5D silhouette proxy**, not a photo reconstruction: hidden sides are an extrusion of the visible outline, interior holes are not cut, and the Properties panel says so. Evidence and upstream limits are documented in the [research dossier](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md#5-extending-3d-smart-layers-to-arbitrary-objects-follow-up-research).
+- **Verified end to end**: importing a cutout project → converting → inspecting provenance passed 8/8 browser checks; pure contour tests 10/10 (they caught and fixed two Moore-tracing bugs); existing 3D smoke 11/11 and governance tests 10/10 still pass.
+- The Windows installer is in [`electron/dist-v1.11.1/`](electron/dist-v1.11.1/). The web app badge targets v1.11.1 and deploys on push; the live Pages site still reports the previous version until then.
+
+### 1.11.0 — 3D Smart Layers upgraded to the real img2threejs contract
+- **Verified the upstream spec instead of trusting it.** The supplied integration research was checked claim-by-claim against the actual img2threejs v2.5.0 emitter. Several central claims were wrong: emitted factories take `options`, not `(spec, options)`; `sculptRuntime` also carries `meshes` and `destructionGroups`; there are eight build passes, not seven; and the proposed import allowlist would have rejected every genuine factory. The corrected findings and their source evidence are in [`docs/smart3d-img2threejs-2.5.0-research-2026-12-17/`](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md).
+- **Contract-correct runtime and governance.** New contract adapter accepts both factory shapes, the registry fails loud on duplicate model ids, and the factory validator now permits real emitted imports (`three/examples/jsm/*`, `document.createElement('canvas')`) while keeping eval/network/storage bans behind an explicit reference-texture opt-in.
+- **Better 3D rendering and editing.** Stepped hollow lathe rims, real `Shape.holes` cutouts and `InstancedMesh` repeaters; socket-driven coaxial explode that cannot interpenetrate; an adjustable key light and ground shadow catcher; canvas click-to-select for named parts with a non-destructive outline; tiled 2×/4× PNG export; and GPU telemetry in the inspector.
+- **Provenance is honest.** Catalog models are labelled as hand-authored demo geometry, confidence is derived from numeric evidence rather than asserted, and upstream's unknowns are shown. The agent-driven upstream pipeline is **not** bundled.
+- **Leak fixed during verification.** Per-render shadow maps were accumulating GPU resources; disposal now releases them. Browser smoke: 9/9 checks with VRAM stable at 1 geometry / 1 texture across renders. Governance tests 10/10; backend API tests 26 passed.
+- The Windows installer is in [`electron/dist-v1.11.0/`](electron/dist-v1.11.0/). The web app badge targets v1.11.0 and deploys when these changes are pushed; until then the live Pages site still reports the previous version.
 
 ### 1.10.2 — Unflatten never discards post-stage edits; hosted split marked unverified
 - **Unflatten Apply no longer silently loses work done while a preview is open.** Apply used to replace every text layer with the layers computed when the preview was staged, so a text layer created or edited after staging was discarded with no warning and no undo path. Apply now compares a fingerprint of the fields it would overwrite (texts, objects, layer order, plate URLs and plate revision) against the staged snapshot and **refuses with HTTP 409** — "Your project changed since this preview was created… Nothing was changed. Create a new preview." — instead of overwriting newer edits. The guard runs inside the project lock, covers both text and design modes, and falls back to the stage timestamp for previews written before this change.
