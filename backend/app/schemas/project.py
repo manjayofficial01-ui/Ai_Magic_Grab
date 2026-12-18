@@ -106,6 +106,10 @@ class Smart3DPartOverride(BaseModel):
     color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     roughness: float | None = Field(default=None, ge=0.0, le=1.0)
     metalness: float | None = Field(default=None, ge=0.0, le=1.0)
+    material_preset: str | None = Field(default=None, alias="materialPreset")
+    coat: float | None = Field(default=None, ge=0.0, le=1.0)
+    sheen: float | None = Field(default=None, ge=0.0, le=1.0)
+    texture_pattern: str | None = Field(default=None, alias="texturePattern")
     manual_offset: list[float] | None = Field(default=None, alias="manualOffset")
 
 
@@ -126,6 +130,8 @@ class Smart3DLighting(BaseModel):
     key_elevation: float = Field(default=48.0, alias="keyElevation")
     key_intensity: float = Field(default=2.1, ge=0.0, le=4.0, alias="keyIntensity")
     ambient_intensity: float = Field(default=0.75, ge=0.0, le=2.0, alias="ambientIntensity")
+    fill_intensity: float | None = Field(default=None, ge=0.0, le=4.0, alias="fillIntensity")
+    rim_intensity: float | None = Field(default=None, ge=0.0, le=4.0, alias="rimIntensity")
     shadow: bool = True
 
 
@@ -142,6 +148,7 @@ class Smart3DLayerData(BaseModel):
     spec: dict[str, Any] = Field(default_factory=dict)
     camera: Smart3DCamera
     explode_factor: float = Field(default=0.0, ge=0.0, le=1.0, alias="explodeFactor")
+    joint_values: dict[str, float] = Field(default_factory=dict, alias="jointValues")
     part_overrides: dict[str, Smart3DPartOverride] = Field(
         default_factory=dict, alias="partOverrides"
     )
@@ -757,3 +764,20 @@ class MCPToolCallRequest(BaseModel):
     server_id: str = Field(alias="serverId")
     name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class Sand3DValidateRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    source: str
+
+
+class Sand3DValidateResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    ok: bool
+    errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    imports: list[str] = Field(default_factory=list)
+    form: str = "parts"
+    node_count: int = Field(default=0, alias="nodeCount")

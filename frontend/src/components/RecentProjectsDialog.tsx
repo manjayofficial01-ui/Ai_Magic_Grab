@@ -72,7 +72,7 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4"
       onMouseDown={onClose}
     >
       <div
@@ -81,14 +81,14 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
         aria-modal="true"
         aria-labelledby="recent-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)]"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3)"
       >
-        <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-(--border-subtle) px-5 py-4">
           <div className="min-w-0 flex-1">
-            <h2 id="recent-title" className="text-base font-bold text-[var(--text-primary)]">
+            <h2 id="recent-title" className="text-base font-bold text-(--text-primary)">
               Saved projects
             </h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            <p className="mt-1 text-xs text-(--text-secondary)">
               {items.filter((item) => !item.archived).length} active ·{" "}
               {items.filter((item) => item.archived).length} archived. Nothing is deleted automatically.
             </p>
@@ -98,16 +98,16 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
             type="button"
             onClick={onClose}
             aria-label="Close saved projects"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--bg-elevated)"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="amg-panel-scroll min-h-0 flex-1 overflow-y-auto p-3">
-          {error ? <p role="alert" className="px-2 pb-2 text-xs text-[var(--danger)]">{error}</p> : null}
+          {error ? <p role="alert" className="px-2 pb-2 text-xs text-(--danger)">{error}</p> : null}
           {items.length === 0 ? (
-            <p className="px-2 py-8 text-center text-xs text-[var(--text-muted)]">
+            <p className="px-2 py-8 text-center text-xs text-(--text-muted)">
               No saved projects yet. Your work is stored locally as you edit.
             </p>
           ) : (
@@ -117,20 +117,20 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
                   key={item.id}
                   className={`flex items-center gap-3 rounded-md border px-3 py-2 ${
                     item.archived
-                      ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)] opacity-70"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-panel)]"
+                      ? "border-(--border-subtle) bg-(--bg-elevated) opacity-70"
+                      : "border-(--border-subtle) bg-(--bg-panel)"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-xs font-medium text-[var(--text-primary)]">{item.name}</span>
+                      <span className="truncate text-xs font-medium text-(--text-primary)">{item.name}</span>
                       {item.archived ? (
-                        <span className="rounded border border-[var(--border-strong)] px-1 py-0.5 text-xs text-[var(--text-muted)]">
+                        <span className="rounded border border-(--border-strong) px-1 py-0.5 text-xs text-(--text-muted)">
                           Archived
                         </span>
                       ) : null}
                     </div>
-                    <div className="truncate text-xs text-[var(--text-muted)]">
+                    <div className="truncate text-xs text-(--text-muted)">
                       {item.width}×{item.height} · {item.layerCount} layers ·{" "}
                       {new Date(item.updatedAt).toLocaleString()}
                     </div>
@@ -141,7 +141,7 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
                         type="button"
                         disabled={busy}
                         onClick={() => { onOpen(item.id); onClose(); }}
-                        className="inline-flex h-8 rounded-md border border-[var(--border-strong)] px-2 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                        className="inline-flex h-8 rounded-md border border-(--border-strong) px-2 text-xs text-(--text-primary) hover:bg-(--bg-elevated)"
                       >
                         Open
                       </button>
@@ -152,7 +152,7 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
                       title="Download .layercraft.json archive"
                       aria-label={`Download archive of ${item.name}`}
                       onClick={() => void act(() => download(item.id))}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--bg-elevated)"
                     >
                       <Download className="h-4 w-4" />
                     </button>
@@ -162,7 +162,7 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
                       title={item.archived ? "Restore" : "Archive"}
                       aria-label={`${item.archived ? "Restore" : "Archive"} ${item.name}`}
                       onClick={() => void act(() => setProjectArchived(item.id, !item.archived))}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--bg-elevated)"
                     >
                       {item.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
                     </button>
@@ -178,8 +178,8 @@ export function RecentProjectsDialog({ onClose, onOpen, onChanged }: RecentProje
                       }}
                       className={`inline-flex h-8 w-8 items-center justify-center rounded-md ${
                         confirmDelete === item.id
-                          ? "bg-[var(--danger)] text-white"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--danger)]"
+                          ? "bg-(--danger) text-white"
+                          : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--danger)"
                       }`}
                     >
                       <Trash2 className="h-4 w-4" />

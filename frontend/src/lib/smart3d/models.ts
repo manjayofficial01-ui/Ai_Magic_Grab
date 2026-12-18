@@ -1,5 +1,10 @@
 import * as THREE from "three";
 import { createFactoryAdapter, type ProceduralModelRuntime } from "./contract";
+import type { Smart3DJointSpec } from "./joints";
+import {
+  DEFAULT_SAND3D_CODE,
+  compileSand3DProgram,
+} from "./sand3dProgram";
 import { OBJECT_SILHOUETTE_DEF } from "./silhouette";
 import { specColor, specNumber, type Smart3DModelDef } from "./types";
 
@@ -360,6 +365,24 @@ export function createCameraLensModel(
     controls: [nodes["focus-ring"], nodes["aperture-ring"]],
   };
 
+  root.userData.joints = [
+    {
+      name: "focus_turn",
+      partId: "focus-ring",
+      kind: "continuous",
+      pivot: [0, 0, 0],
+      axis: [0, 0, 1],
+    },
+    {
+      name: "aperture_turn",
+      partId: "aperture-ring",
+      kind: "revolute",
+      pivot: [0, 0, 0],
+      axis: [0, 0, 1],
+      range: [-45, 45],
+    },
+  ] satisfies Smart3DJointSpec[];
+
   return attachRuntime(root, { nodes, meshes, sockets, colliders, destructionGroups });
 }
 
@@ -483,7 +506,45 @@ export function createPocketRadioModel(
     antenna: [nodes.antenna],
   };
 
+  root.userData.joints = [
+    {
+      name: "dial_turn",
+      partId: "dial",
+      kind: "continuous",
+      pivot: [0, 0, 0],
+      axis: [0, 0, 1],
+    },
+    {
+      name: "knob_turn",
+      partId: "knob",
+      kind: "continuous",
+      pivot: [0, 0, 0],
+      axis: [0, 0, 1],
+      follows: "dial_turn",
+      ratio: 2.0,
+    },
+    {
+      name: "antenna_slide",
+      partId: "antenna",
+      kind: "prismatic",
+      pivot: [0, 0, 0],
+      axis: [0, 1, 0],
+      range: [0, 1.2],
+    },
+  ] satisfies Smart3DJointSpec[];
+
   return attachRuntime(root, { nodes, meshes, sockets, colliders, destructionGroups });
+}
+
+// --------------------------------------------------------------------------- sand3d program
+
+export function createSand3DProgramModel(
+  spec: Record<string, unknown>,
+  _options: { quality?: "interactive" | "final" } = {}
+): THREE.Group {
+  const code = typeof spec.code === "string" && spec.code.trim() ? spec.code : DEFAULT_SAND3D_CODE;
+  const compiled = compileSand3DProgram(code);
+  return compiled.root;
 }
 
 // --------------------------------------------------------------------------- catalog
@@ -506,6 +567,16 @@ export const SMART3D_MODEL_DEFS: Smart3DModelDef[] = [
       ribs: 36,
       apertureHoles: 8,
     },
+    specParams: [
+      { key: "rimSteps", label: "Rim steps", min: 1, max: 6, step: 1, integer: true },
+      { key: "ribs", label: "Grip ribs", min: 8, max: 72, step: 1, integer: true },
+      { key: "apertureHoles", label: "Aperture holes", min: 0, max: 24, step: 1, integer: true },
+    ],
+    specColors: [
+      { key: "accentColor", label: "Accent" },
+      { key: "bodyColor", label: "Body" },
+      { key: "ringColor", label: "Ring" },
+    ],
     defaultCamera: { position: [3.1, 1.7, 4.6], target: [0, 0, 0], fov: 35 },
     create: createFactoryAdapter(createCameraLensModel, "spec"),
     arity: "spec",
@@ -535,6 +606,15 @@ export const SMART3D_MODEL_DEFS: Smart3DModelDef[] = [
       grilleRings: 3,
       dialTicks: 24,
     },
+    specParams: [
+      { key: "grilleRings", label: "Grille rings", min: 1, max: 6, step: 1, integer: true },
+      { key: "dialTicks", label: "Dial ticks", min: 0, max: 60, step: 1, integer: true },
+    ],
+    specColors: [
+      { key: "bodyColor", label: "Body" },
+      { key: "accentColor", label: "Accent" },
+      { key: "grilleColor", label: "Grille" },
+    ],
     defaultCamera: { position: [3.4, 2.1, 4.8], target: [0, 0.35, 0], fov: 35 },
     create: createFactoryAdapter(createPocketRadioModel, "spec"),
     arity: "spec",
@@ -547,6 +627,35 @@ export const SMART3D_MODEL_DEFS: Smart3DModelDef[] = [
       body: { confidence: 0.6, geometrySource: "agent-inferred" },
     },
     unknowns: ["Rear panel and battery door are not visible in the reference framing."],
+  },
+  {
+    id: "sand3d-program",
+    label: "Sand3D Program",
+    description: "Parametric 3D assembly compiled safely from sand3d Python code with materials and joints.",
+    explodeMode: "radial",
+    parts: ["base", "stem", "arm", "shade"],
+    defaultSpec: {
+      code: DEFAULT_SAND3D_CODE,
+      activeExample: "lamp",
+    },
+    specCodeKey: "code",
+    defaultCamera: { position: [2.8, 1.9, 4.2], target: [0, 0.2, 0], fov: 36 },
+    create: createFactoryAdapter(createSand3DProgramModel, "spec"),
+    arity: "spec",
+    provenance: {
+      generator: "app-catalog",
+      contractVersion: "2.5.0",
+      pass: null,
+      draft: false,
+      note: "Compiled locally by the AST-gated sand3d Three.js runtime (zero eval, no Blender process required).",
+    },
+    partEvidence: {
+      base: { confidence: 0.95 },
+      stem: { confidence: 0.95 },
+      arm: { confidence: 0.95 },
+      shade: { confidence: 0.95 },
+    },
+    unknowns: [],
   },
   OBJECT_SILHOUETTE_DEF,
 ];

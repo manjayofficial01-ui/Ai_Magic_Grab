@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { SpecFactory } from "./contract";
+import type { Smart3DJointSpec } from "./joints";
 import type { Smart3DCamera, Smart3DConfidence } from "@/types/project";
 
 /**
@@ -35,6 +36,28 @@ export interface Smart3DPartEvidence {
   geometrySource?: "spec" | "agent-inferred";
 }
 
+/**
+ * A numeric spec parameter the factory reads, declared so the inspector can
+ * render a slider for it. Every factory parameter the user should reach must
+ * be listed here — the panel is data-driven and shows exactly this list.
+ */
+export interface Smart3DSpecParam {
+  /** Key inside `Smart3DLayerData.spec` and `defaultSpec`. */
+  key: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  /** The factory treats this as a count; the inspector rounds edits to integers. */
+  integer?: boolean;
+}
+
+/** A `#RRGGBB` spec parameter the factory reads, exposed as a colour picker. */
+export interface Smart3DSpecColor {
+  key: string;
+  label: string;
+}
+
 export interface Smart3DModelDef {
   id: string;
   label: string;
@@ -45,6 +68,14 @@ export interface Smart3DModelDef {
   parts: string[];
   /** ObjectSculptSpec-style parameters the factory reads. */
   defaultSpec: Record<string, unknown>;
+  /**
+   * Every numeric spec parameter the factory reads that the user can adjust.
+   * The inspector renders one slider per entry; anything a factory reads but
+   * omits here is unreachable from the UI.
+   */
+  specParams?: Smart3DSpecParam[];
+  /** Colour spec parameters the factory reads; one picker per entry. */
+  specColors?: Smart3DSpecColor[];
   defaultCamera: Smart3DCamera;
   /** Always `(spec, options)` — see `createFactoryAdapter` for spec-free factories. */
   create: SpecFactory;
@@ -58,6 +89,10 @@ export interface Smart3DModelDef {
   unknowns: string[];
   /** Socket id whose orientation defines the assembly axis for coaxial explode. */
   axisSocketId?: string;
+  /** Optional kinematic joints exposed as interactive pose sliders (`sand3d/joints.py`). */
+  joints?: Smart3DJointSpec[];
+  /** Optional code editor key inside `spec` (for `sand3d-program`). */
+  specCodeKey?: string;
 }
 
 /** Reads a numeric spec parameter with a fallback, clamped to a sane range. */

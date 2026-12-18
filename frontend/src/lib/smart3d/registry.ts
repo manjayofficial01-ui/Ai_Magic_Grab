@@ -59,6 +59,19 @@ export function preflightRegistry(defs: Smart3DModelDef[]): RegistryPreflight {
     if (def.explodeMode === "coaxial" && !def.axisSocketId) {
       warnings.push(`Model "${def.id}" is coaxial without an axis socket; explode falls back to +Z.`);
     }
+    for (const param of def.specParams ?? []) {
+      if (!(param.key in def.defaultSpec)) {
+        warnings.push(`Model "${def.id}" declares slider "${param.key}" but defaultSpec has no such key.`);
+      }
+      if (!(param.min < param.max) || !Number.isFinite(param.min) || !Number.isFinite(param.max) || param.step <= 0) {
+        warnings.push(`Model "${def.id}" slider "${param.key}" has an invalid range (${param.min}..${param.max}, step ${param.step}).`);
+      }
+    }
+    for (const color of def.specColors ?? []) {
+      if (!(color.key in def.defaultSpec)) {
+        warnings.push(`Model "${def.id}" declares colour "${color.key}" but defaultSpec has no such key.`);
+      }
+    }
   });
 
   return { ok: errors.length === 0, errors, warnings };

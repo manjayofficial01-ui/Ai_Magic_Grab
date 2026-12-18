@@ -38,7 +38,7 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4"
       onMouseDown={onClose}
     >
       <div
@@ -48,23 +48,23 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
         aria-labelledby="preflight-title"
         aria-describedby="preflight-summary"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)]"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3)"
       >
-        <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="flex items-start gap-3 border-b border-(--border-subtle) px-5 py-4">
           <ShieldCheck
             className={`mt-0.5 h-5 w-5 shrink-0 ${
               report.status === "fail"
-                ? "text-[var(--danger)]"
+                ? "text-(--danger)"
                 : report.status === "warn"
-                  ? "text-[var(--warning)]"
-                  : "text-[var(--success)]"
+                  ? "text-(--warning)"
+                  : "text-(--success)"
             }`}
           />
           <div className="min-w-0 flex-1">
-            <h2 id="preflight-title" className="text-base font-bold text-[var(--text-primary)]">
+            <h2 id="preflight-title" className="text-base font-bold text-(--text-primary)">
               Pre-flight Inspector
             </h2>
-            <p id="preflight-summary" className="mt-1 text-xs text-[var(--text-secondary)]">
+            <p id="preflight-summary" className="mt-1 text-xs text-(--text-secondary)">
               Scanned the scene graph in {report.checkedAtMs} ms · {STATUS_LABEL[report.status]} ·{" "}
               {report.issues.length} issue{report.issues.length === 1 ? "" : "s"}
               {failCount > 0 ? ` (${failCount} blocking)` : ""}
@@ -75,7 +75,7 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
             type="button"
             onClick={onClose}
             aria-label="Close pre-flight inspector"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
           >
             <X className="h-4 w-4" />
           </button>
@@ -83,8 +83,8 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {report.issues.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--success)]/40 bg-[var(--success)]/8 px-3 py-3 text-xs text-[var(--text-primary)]">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--success)]" />
+            <div className="flex items-center gap-2 rounded-lg border border-(--success)/40 bg-(--success)/8 px-3 py-3 text-xs text-(--text-primary)">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-(--success)" />
               Effective DPI, safe zones and text contrast all pass.
             </div>
           ) : (
@@ -92,30 +92,30 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
               {report.issues.map((issue) => (
                 <li
                   key={issue.id}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                  className="rounded-lg border border-(--border-subtle) bg-(--bg-elevated) p-3"
                 >
                   <div className="flex items-start gap-2">
                     <TriangleAlert
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
-                        issue.severity === "fail" ? "text-[var(--danger)]" : "text-[var(--warning)]"
+                        issue.severity === "fail" ? "text-(--danger)" : "text-(--warning)"
                       }`}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                        <span className="text-xs font-medium text-(--text-primary)">
                           {issue.check}
                         </span>
-                        <span className="font-mono text-xs uppercase text-[var(--text-muted)]">
+                        <span className="font-mono text-xs uppercase text-(--text-muted)">
                           {issue.severity}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="mt-1 text-xs leading-relaxed text-(--text-secondary)">
                         {issue.message}
                       </p>
                       <button
                         type="button"
                         onClick={() => onApplyFix(issue)}
-                        className="mt-2 min-h-7 rounded-md border border-[var(--accent-border)] bg-[var(--accent)]/10 px-2.5 text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--accent)]/20"
+                        className="mt-2 min-h-7 rounded-md border border-(--accent-border) bg-(--accent)/10 px-2.5 text-xs font-medium text-(--accent-text) hover:bg-(--accent)/20"
                       >
                         {issue.fixLabel}
                       </button>
@@ -127,7 +127,7 @@ export function PreflightDialog({ report, onClose, onApplyFix }: PreflightDialog
           )}
         </div>
 
-        <div className="border-t border-[var(--border-subtle)] px-5 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
+        <div className="border-t border-(--border-subtle) px-5 py-3 text-xs leading-relaxed text-(--text-muted)">
           Automated checks estimate effective DPI from layer scale (not source pixels), flag the 24
           px safe zone, and check WCAG 2.2 AA contrast (4.5:1, or 3:1 for 24 px+ text) against
           light/dark baselines rather than sampled photo pixels. They do not replace a commercial

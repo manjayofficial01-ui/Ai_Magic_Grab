@@ -22,6 +22,10 @@ const {
   simplifyContour,
   analyzeMask,
   normalizeContour,
+  contourToSourcePixel,
+  sampleProfileAtContour,
+  sideWidthProfile,
+  mapSideProfileToContour,
 } = module.exports;
 
 const results = [];
@@ -91,6 +95,55 @@ check("contour scaled to 2 units", Math.abs(Math.max(...spans) - 2) < 1e-9, `spa
 check(
   "contour centred",
   Math.abs((Math.min(...normalized.map((p) => p[0])) + Math.max(...normalized.map((p) => p[0]))) / 2) < 1e-9
+);
+
+// v1.12.0 depth / side-view evidence helpers.
+check(
+  "analysed source bounds track the cutout",
+  JSON.stringify(analysed.sourceBounds) === JSON.stringify([1, 1, 4, 3]),
+  JSON.stringify(analysed.sourceBounds)
+);
+const firstPixel = contourToSourcePixel(analysed.contour[0], analysed.sourceBounds);
+check(
+  "normalised contour maps back into the crop",
+  firstPixel[0] >= 1 - 1e-9 &&
+    firstPixel[0] <= 4 + 1e-9 &&
+    firstPixel[1] >= 1 - 1e-9 &&
+    firstPixel[1] <= 3 + 1e-9,
+  `${firstPixel.map((n) => n.toFixed(2)).join(", ")}`
+);
+const depthProfile = sampleProfileAtContour(
+  analysed.contour,
+  analysed.sourceBounds,
+  (u, v) => 0.5 * u + 0.5 * v
+);
+check(
+  "depth profile has one bounded sample per contour point",
+  depthProfile.length === analysed.contour.length &&
+    depthProfile.every((value) => value >= 0 && value <= 1),
+  `${depthProfile.length} samples`
+);
+const sideMask = new Uint8Array(W * H);
+for (let y = 1; y <= 6; y += 1) {
+  const half = y <= 2 ? 1 : y <= 4 ? 3 : 2;
+  for (let x = 4 - half; x <= 4 + half; x += 1) sideMask[y * W + x] = 1;
+}
+const widths = sideWidthProfile(sideMask, W, H);
+check(
+  "side profile peaks where the silhouette is widest",
+  widths.length === H && Math.abs(Math.max(...widths) - 1) < 1e-9 && widths[0] < widths[3]
+);
+const mapped = mapSideProfileToContour(
+  [
+    [0, 1],
+    [0, -1],
+  ],
+  widths
+);
+check(
+  "side profile maps by height onto the front contour",
+  mapped.length === 2 && mapped[0] < mapped[1],
+  `${mapped.map((n) => n.toFixed(2)).join(", ")}`
 );
 
 const failed = results.filter((ok) => !ok).length;

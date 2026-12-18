@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import type { Smart3DLayerData } from "@/types/project";
 import { readSculptRuntime } from "./contract";
+import { borrowLeasedRootForPick } from "./engine";
 import { applySmart3DState, disposeObjectGraph } from "./explode";
+import { readModelJoints } from "./joints";
 import { SMART3D_MODELS } from "./registry";
 
 /**
@@ -52,18 +54,27 @@ function resolvePartId(object: THREE.Object3D): string | null {
 }
 
 function buildPickingScene(data: Smart3DLayerData, width: number, height: number) {
-  const def = SMART3D_MODELS[data.modelId];
-  if (!def) return null;
-  const root = def.create(data.spec, { quality: "interactive", qualityPriority: "balanced" });
-  applySmart3DState(root, data, def.explodeMode, def.axisSocketId);
-  root.updateMatrixWorld(true);
+  const leased = borrowLeasedRootForPick(data);
+  let root: THREE.Group;
+  let owned = false;
+  if (leased) {
+    root = leased;
+  } else {
+    const def = SMART3D_MODELS[data.modelId];
+    if (!def) return null;
+    root = def.create(data.spec, { quality: "interactive", qualityPriority: "balanced" });
+    const joints = def.joints && def.joints.length > 0 ? def.joints : readModelJoints(root);
+    applySmart3DState(root, data, def.explodeMode, def.axisSocketId, joints);
+    root.updateMatrixWorld(true);
+    owned = true;
+  }
 
   const camera = new THREE.PerspectiveCamera(data.camera.fov, width / height, 0.05, 200);
   camera.position.set(data.camera.position[0], data.camera.position[1], data.camera.position[2]);
   camera.lookAt(data.camera.target[0], data.camera.target[1], data.camera.target[2]);
   camera.updateMatrixWorld(true);
 
-  return { def, root, camera };
+  return { root, camera, owned };
 }
 
 /**
@@ -79,7 +90,7 @@ export function pickSmart3DPart(
 ): Smart3DPick | null {
   const built = buildPickingScene(data, width, height);
   if (!built) return null;
-  const { root, camera } = built;
+  const { root, camera, owned } = built;
 
   const runtime = readSculptRuntime(root);
   const raycaster = new THREE.Raycaster();
@@ -108,7 +119,7 @@ export function pickSmart3DPart(
     break;
   }
 
-  disposeObjectGraph(root);
+  if (owned) disposeObjectGraph(root);
   return result;
 }
 
@@ -137,7 +148,7 @@ export function projectSmart3DPins(
 ): Smart3DPin[] {
   const built = buildPickingScene(data, width, height);
   if (!built) return [];
-  const { root, camera } = built;
+  const { root, camera, owned } = built;
   const runtime = readSculptRuntime(root);
 
   const pins: Smart3DPin[] = [];
@@ -157,7 +168,7 @@ export function projectSmart3DPins(
     }
   }
 
-  disposeObjectGraph(root);
+  if (owned) disposeObjectGraph(root);
   return pins;
 }
 

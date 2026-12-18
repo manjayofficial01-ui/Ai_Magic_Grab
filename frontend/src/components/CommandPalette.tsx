@@ -63,7 +63,7 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--scrim)] p-4 pt-16 sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-(--scrim) p-4 pt-16 sm:pt-24"
       onMouseDown={onClose}
     >
       <div
@@ -72,14 +72,14 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
         aria-modal="true"
         aria-labelledby="command-palette-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[75vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)]"
+        className="flex max-h-[75vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3)"
       >
-        <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">
-          <Command className="h-4 w-4 shrink-0 text-[var(--accent-text)]" />
+        <div className="flex items-center gap-2 border-b border-(--border-subtle) px-3 py-2.5">
+          <Command className="h-4 w-4 shrink-0 text-(--accent-text)" />
           <h2 id="command-palette-title" className="sr-only">
             Command Palette
           </h2>
-          <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+          <Search className="h-4 w-4 shrink-0 text-(--text-muted)" />
           <input
             ref={inputRef}
             type="text"
@@ -101,13 +101,13 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
             }}
             placeholder="Search tools, AI actions, exports, settings..."
             aria-label="Search commands"
-            className="min-h-8 w-full min-w-0 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="min-h-8 w-full min-w-0 bg-transparent text-xs text-(--text-primary) outline-none placeholder:text-(--text-muted)"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close command palette"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-(--text-muted) hover:text-(--text-primary)"
           >
             <X className="h-4 w-4" />
           </button>
@@ -115,7 +115,7 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
 
         <div className="flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Matching commands">
           {filtered.length === 0 ? (
-            <div className="px-3 py-6 text-center text-xs text-[var(--text-muted)]">
+            <div className="px-3 py-6 text-center text-xs text-(--text-muted)">
               No matching commands.
             </div>
           ) : (
@@ -132,18 +132,18 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
                   onClick={() => execute(item)}
                   className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-xs transition-colors disabled:opacity-40 ${
                     active
-                      ? "bg-[var(--accent)]/25 text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                      ? "bg-(--accent)/25 text-(--text-primary)"
+                      : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 rounded bg-[var(--bg-panel)] px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                    <span className="shrink-0 rounded bg-(--bg-panel) px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
                       {item.category}
                     </span>
                     <span className="truncate font-medium">{item.label}</span>
                   </div>
                   {item.shortcut ? (
-                    <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                    <kbd className="shrink-0 rounded border border-(--border-subtle) bg-(--bg-canvas) px-1.5 py-0.5 font-mono text-xs text-(--text-secondary)">
                       {item.shortcut}
                     </kbd>
                   ) : null}

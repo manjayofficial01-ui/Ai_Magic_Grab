@@ -30,13 +30,13 @@ interface PositionPanelProps {
 }
 
 const groupButton =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-35";
-const activeGroupButton = `${groupButton} border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]`;
+  "inline-flex h-8 w-8 items-center justify-center rounded-md border border-(--border-strong) text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary) disabled:opacity-35";
+const activeGroupButton = `${groupButton} border-(--accent) bg-(--bg-elevated) text-(--text-primary)`;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <span className="block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">{title}</span>
+      <span className="block text-xs font-medium uppercase tracking-wider text-(--text-muted)">{title}</span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );
@@ -72,7 +72,7 @@ export function PositionPanel({ bounds, canvas, onAlign, onDistribute, onOrder }
 
   return (
     <div className="space-y-4">
-      <p className="flex items-center gap-1.5 text-xs leading-5 text-[var(--text-secondary)]">
+      <p className="flex items-center gap-1.5 text-xs leading-5 text-(--text-secondary)">
         <Move className="h-4 w-4" />
         {count > 1
           ? `${count} layers selected — align them to each other or the canvas.`
@@ -130,7 +130,7 @@ export function PositionPanel({ bounds, canvas, onAlign, onDistribute, onOrder }
         <button type="button" disabled={count < 3} onClick={() => onDistribute("vertical")} className={groupButton} title="Distribute vertically" aria-label="Distribute vertical">
           <AlignVerticalSpaceAround className="h-4 w-4" />
         </button>
-        <span className="ml-1 self-center text-xs leading-4 text-[var(--text-muted)]">
+        <span className="ml-1 self-center text-xs leading-4 text-(--text-muted)">
           Equal gaps across the selection.
         </span>
       </Section>
@@ -151,7 +151,7 @@ export function PositionPanel({ bounds, canvas, onAlign, onDistribute, onOrder }
       </Section>
 
       {count > 1 ? (
-        <p className="rounded-md bg-[var(--bg-elevated)] p-2 text-xs leading-4 text-[var(--text-muted)]">
+        <p className="rounded-md bg-(--bg-elevated) p-2 text-xs leading-4 text-(--text-muted)">
           Selection frame {Math.round(selectionBounds.width)} × {Math.round(selectionBounds.height)} px
         </p>
       ) : null}

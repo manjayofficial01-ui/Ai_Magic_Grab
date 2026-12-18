@@ -213,3 +213,23 @@ Construction, all local and deterministic:
 - Interior holes (e.g. a mug handle) are not cut in v1: only the largest outer contour is traced. Say so rather than implying a through-hole.
 - Confidence is derived from mask quality (coverage, edge crispness, component dominance), not from a photo depth measurement.
 - This is a **2.5D proxy**, not a full 3D reconstruction; for that, run the upstream skill in an agent session and import the emitted factory in a later release.
+
+---
+
+## 6. Depth-aware 2.5D conversion (v1.12.0)
+
+### Why not call this "3D reconstruction"
+The app already ships a local tonal depth preview: `backend/app/services/depth.py` derives a smooth prior from darkness and saturation, and `DepthPreviewResponse.note` explicitly says it is **"not a measured depth map"**. Web research on single-image reconstruction reaches the same boundary: one projection is ill-posed, and learned approaches substitute priors for unseen geometry. So depth evidence can improve a silhouette proxy, but it cannot turn it into a measured model.
+
+### What was added
+- **Local depth estimate as evidence.** The Properties panel calls the existing `/api/projects/{id}/depth-preview` endpoint, samples the returned grayscale image at every traced contour point using the object's `originalBbox`, and stores a 0..1 nearness `depthProfile` in the diffable spec. The depth image is primed into a shared, linear `CanvasTexture` and used as a `bumpMap` for front relief; boundary vertices are lifted by the same profile.
+- **Variable-thickness rim.** The old `ExtrudeGeometry` gave a uniform slab. A `BufferGeometry` now builds flat-shaded quads between adjacent contour points with independent front/back Z values, so the rim follows the depth estimate instead of being a constant extrusion.
+- **Optional side-view cutout.** A user-supplied side image is sampled row-by-row for alpha width. That width-by-height profile is mapped onto the front contour by Y position and scales rim thickness. It is a manual, deterministic stand-in for a second view — not stereo matching.
+- **Persisted provenance.** `geometrySource` (`silhouette`, `silhouette+depth`, `silhouette+side`, `silhouette+depth+side`), `depthStrength`, `depthUrl`, `depthProfile`, `sideProfile` and the service's own caveat all live in `Smart3DLayerData.spec`, so a reloaded document trusts only the evidence actually recorded.
+- **Confidence follows evidence.** Front evidence stays high from the cutout; rim confidence rises with depth/side evidence; the back remains low-confidence because neither source sees it. The UI still says "estimates, not measured 3D scans."
+
+### Honest limits
+- Depth values are relative nearness from a tonal prior, not metric distance.
+- Hidden surfaces and interior holes are still not reconstructed.
+- Side-view alignment is manual: the user must provide an image whose vertical axis matches the front cutout.
+- The result remains a **2.5D depth-aware proxy**. A true multi-view/photo reconstruction still needs the agent-driven upstream pipeline or a hosted model, which remains out of scope here.

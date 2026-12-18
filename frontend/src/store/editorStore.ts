@@ -145,6 +145,10 @@ export interface HistoryEntry {
   project: ProjectDocument;
   selectedLayerId: string | null;
   selectedLayerIds: string[];
+  /** Human-readable label derived by diffing the document before/after this entry. */
+  label: string;
+  /** ISO timestamp when the state was recorded. */
+  recordedAt: string;
 }
 
 interface EditorState {
@@ -203,6 +207,8 @@ interface EditorState {
 
   undo: () => void;
   redo: () => void;
+  /** Drops the whole undo/redo trail (History panel "Clear history"). */
+  clearEditorHistory: () => void;
 
   /** Floating tool palette state. Kept small enough for localStorage persistence. */
   setToolPaletteDocked: (docked: boolean) => void;
@@ -232,13 +238,16 @@ function entryBytes(entry: HistoryEntry): number {
 
 function pushPast(
   past: HistoryEntry[],
-  state: Pick<EditorState, "project" | "selectedLayerId" | "selectedLayerIds">
+  state: Pick<EditorState, "project" | "selectedLayerId" | "selectedLayerIds">,
+  label?: string
 ): HistoryEntry[] {
   if (!state.project) return past;
   const entry: HistoryEntry = {
     project: cloneDoc(state.project),
     selectedLayerId: state.selectedLayerId,
     selectedLayerIds: [...state.selectedLayerIds],
+    label: label ?? "Edit",
+    recordedAt: new Date().toISOString(),
   };
   const next = [...past, entry];
   if (next.length > MAX_HISTORY) next.splice(0, next.length - MAX_HISTORY);
@@ -254,6 +263,108 @@ function pruneSelection(project: ProjectDocument | null, ids: string[]): string[
   const valid = new Set<string>(project.layerOrder);
   valid.add("background");
   return ids.filter((id) => valid.has(id));
+}
+
+/**
+ * Reads a friendly label out of a patch object for the common field-level
+ * edits (opacity, position, colour, text content). Falls back to `fallback`.
+ */
+function describePatchLabel(patch: Record<string, unknown>, fallback: string): string {
+  const keys = Object.keys(patch);
+  if (keys.includes("visible")) return patch.visible ? "Showed layer" : "Hid layer";
+  if (keys.includes("locked")) return patch.locked ? "Locked layer" : "Unlocked layer";
+  if (keys.includes("x") || keys.includes("y")) return "Moved layer";
+  if (keys.includes("opacity")) return "Changed opacity";
+  if (keys.includes("rotation")) return "Rotated layer";
+  if (keys.includes("scaleX") || keys.includes("scaleY")) return "Scaled layer";
+  if (keys.includes("fill")) return "Recoloured text";
+  if (keys.includes("fontSize") || keys.includes("fontFamily") || keys.includes("fontWeight")) return "Restyled text";
+  if (keys.includes("text")) return "Edited text";
+  if (keys.includes("tint") || keys.includes("tintStrength")) return "Tinted layer";
+  if (keys.includes("smart3d")) return "Adjusted 3D layer";
+  return fallback;
+}
+
+/** All editable layers in a project, keyed by id. */
+function layerIndex(project: ProjectDocument): Map<string, ObjectLayer | TextLayer> {
+  const map = new Map<string, ObjectLayer | TextLayer>();
+  for (const layer of project.objects) map.set(layer.id, layer);
+  for (const layer of project.texts) map.set(layer.id, layer);
+  return map;
+}
+
+/**
+ * Derives a short, Photoshop-style label for the edit that produced `next` from
+ * `prev`, by diffing the two documents. Used to name history states so the
+ * panel reads like "Added Shape", "Moved 2 layers", "Deleted Text", etc.
+ */
+function describeChange(prev: ProjectDocument, next: ProjectDocument): string {
+  if (prev.width !== next.width || prev.height !== next.height) {
+    return "Resized canvas";
+  }
+  const prevLayers = layerIndex(prev);
+  const nextLayers = layerIndex(next);
+
+  const added: (ObjectLayer | TextLayer)[] = [];
+  const removed: (ObjectLayer | TextLayer)[] = [];
+  const changed: (ObjectLayer | TextLayer)[] = [];
+  for (const [id, layer] of nextLayers) {
+    if (!prevLayers.has(id)) added.push(layer);
+    else if (JSON.stringify(prevLayers.get(id)) !== JSON.stringify(layer)) changed.push(layer);
+  }
+  for (const [id, layer] of prevLayers) {
+    if (!nextLayers.has(id)) removed.push(layer);
+  }
+
+  const kind = (layer: ObjectLayer | TextLayer): string => {
+    if (layer.type === "text") return "Text";
+    if (layer.smart3d) return "3D layer";
+    if (layer.shape) return "Shape";
+    return "Object";
+  };
+
+  if (added.length > 0 && added.length === nextLayers.size && prevLayers.size === 0) {
+    return "Initial state";
+  }
+  if (added.length > 0) {
+    const first = added[added.length - 1];
+    return added.length === 1 ? `Added ${kind(first)}` : `Added ${added.length} layers`;
+  }
+  if (removed.length > 0) {
+    return removed.length === 1 ? `Deleted ${kind(removed[0])}` : `Deleted ${removed.length} layers`;
+  }
+  if (prev.layerOrder.join("|") !== next.layerOrder.join("|")) {
+    return "Reordered layers";
+  }
+  if (changed.length > 0) {
+    const sample = changed[0];
+    const before = prevLayers.get(sample.id);
+    if (before) {
+      if (before.x !== sample.x || before.y !== sample.y) {
+        return changed.length === 1 ? `Moved ${kind(sample)}` : `Moved ${changed.length} layers`;
+      }
+      if (before.visible !== sample.visible) {
+        return sample.visible ? "Showed layer" : "Hid layer";
+      }
+      if (before.locked !== sample.locked) {
+        return sample.locked ? "Locked layer" : "Unlocked layer";
+      }
+      if (before.opacity !== sample.opacity) {
+        return "Changed opacity";
+      }
+      if (sample.type === "text" && before.type === "text" && before.text !== sample.text) {
+        return "Edited text";
+      }
+      if (sample.type === "object" && before.type === "object" && sample.smart3d && before.smart3d) {
+        return "Adjusted 3D layer";
+      }
+    }
+    return changed.length === 1 ? `Edited ${kind(sample)}` : `Edited ${changed.length} layers`;
+  }
+  if (JSON.stringify(prev.background) !== JSON.stringify(next.background)) {
+    return "Changed background";
+  }
+  return "Edit";
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
@@ -287,6 +398,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
     set((state) => {
       const selectedLayerIds = pruneSelection(project, state.selectedLayerIds);
+      const previous = state.project;
+      const label = previous ? describeChange(previous, project) : "Initial state";
       return {
         project: cloneDoc(project),
         selectedLayerIds,
@@ -296,8 +409,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         editingTextId: selectedLayerIds.includes(state.editingTextId ?? "")
           ? state.editingTextId
           : null,
-        past: recordHistory && state.project ? pushPast(state.past, state) : state.past,
-        future: recordHistory && state.project ? [] : state.future,
+        past: recordHistory && previous ? pushPast(state.past, state, label) : state.past,
+        future: recordHistory && previous ? [] : state.future,
       };
     });
   },
@@ -320,7 +433,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       guides: [],
       jobProgress: { active: false, stage: null, progress: 0, message: "", error: null },
     }),
-
   setSelectedLayerId: (id) => set({ selectedLayerId: id, selectedLayerIds: id ? [id] : [] }),
 
   setSelectedLayerIds: (ids) =>
@@ -391,7 +503,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.objects = next.objects.map((o) => (o.id === id ? { ...o, ...patch } : o));
       return {
         project: next,
-        past: recordHistory ? pushPast(state.past, state) : state.past,
+        past: recordHistory ? pushPast(state.past, state, describePatchLabel(patch, "Edited object")) : state.past,
         future: recordHistory ? [] : state.future,
       };
     }),
@@ -403,7 +515,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.texts = next.texts.map((t) => (t.id === id ? { ...t, ...patch } : t));
       return {
         project: next,
-        past: recordHistory ? pushPast(state.past, state) : state.past,
+        past: recordHistory ? pushPast(state.past, state, describePatchLabel(patch, "Edited text")) : state.past,
         future: recordHistory ? [] : state.future,
       };
     }),
@@ -415,7 +527,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.background = { ...next.background, ...patch };
       return {
         project: next,
-        past: recordHistory ? pushPast(state.past, state) : state.past,
+        past: recordHistory ? pushPast(state.past, state, describePatchLabel(patch, "Changed background")) : state.past,
         future: recordHistory ? [] : state.future,
       };
     }),
@@ -434,7 +546,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
       return {
         project: next,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Toggled visibility"),
         future: [],
       };
     }),
@@ -447,7 +559,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.texts = next.texts.map((t) => (t.id === id ? { ...t, locked: !t.locked } : t));
       return {
         project: next,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Toggled lock"),
         future: [],
       };
     }),
@@ -467,7 +579,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           ? state.selectedLayerId
           : selectedLayerIds[selectedLayerIds.length - 1] ?? null,
         editingTextId: state.editingTextId === id ? null : state.editingTextId,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Deleted layer"),
         future: [],
       };
     }),
@@ -494,7 +606,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.layerOrder = order;
       return {
         project: next,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Reordered layers"),
         future: [],
       };
     }),
@@ -512,7 +624,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.layerOrder = nextOrder;
       return {
         project: next,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Reordered layers"),
         future: [],
       };
     }),
@@ -573,7 +685,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
       return {
         project: next,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Aligned layers"),
         future: [],
       };
     }),
@@ -601,7 +713,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       // Snapshot the pre-distribution document BEFORE computing any position, so undo
       // restores the original layout. Writing the positions onto the live layer objects
       // first would corrupt the snapshot and the store state in place.
-      const past = pushPast(state.past, state);
+      const past = pushPast(state.past, state, "Distributed layers");
       const next = cloneDoc(state.project);
       const positions = new Map<string, number>();
       sorted.forEach((item, index) => {
@@ -647,7 +759,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       next.layerOrder = order;
       return {
         project: next,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, "Reordered layers"),
         future: [],
       };
     }),
@@ -737,6 +849,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { guides: [] };
     }),
 
+  clearEditorHistory: () => set({ past: [], future: [] }),
+
   undo: () =>
     set((state) => {
       if (!state.project || state.past.length === 0) return state;
@@ -750,6 +864,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         project: cloneDoc(state.project),
         selectedLayerId: state.selectedLayerId,
         selectedLayerIds: [...state.selectedLayerIds],
+        // The state being undone was produced by the edit named on the entry we
+        // are about to pop; the same name names the state we push to future.
+        label: previous.label,
+        recordedAt: new Date().toISOString(),
       };
       return {
         project: cloneDoc(previous.project),
@@ -774,7 +892,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         project: cloneDoc(next.project),
         selectedLayerIds: restoredIds,
         selectedLayerId: restoredPrimary,
-        past: pushPast(state.past, state),
+        past: pushPast(state.past, state, next.label),
         future: state.future.slice(1),
         editingTextId: null,
       };

@@ -182,7 +182,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4"
       onMouseDown={() => {
         if (!busy && !applying) handleClose();
       }}
@@ -193,14 +193,14 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
         aria-modal="true"
         aria-labelledby="unflatten-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)]"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3)"
       >
-        <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-(--border-subtle) px-5 py-4">
           <div className="min-w-0 flex-1">
-            <h2 id="unflatten-title" className="text-base font-bold text-[var(--text-primary)]">
+            <h2 id="unflatten-title" className="text-base font-bold text-(--text-primary)">
               Unflatten image
             </h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            <p className="mt-1 text-xs text-(--text-secondary)">
               {stage
                 ? "Proof sheet. Nothing changed in your project yet."
                 : "Make a flat image editable. Preview first, then apply."}
@@ -212,7 +212,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
             onClick={handleClose}
             disabled={busy || applying}
             aria-label="Close Unflatten"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -220,7 +220,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
 
         <div className="amg-panel-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {error ? (
-            <p role="alert" className="mb-3 rounded-md border border-[var(--danger)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--danger)]">
+            <p role="alert" className="mb-3 rounded-md border border-(--danger) bg-(--bg-panel) px-3 py-2 text-xs text-(--danger)">
               {error}
             </p>
           ) : null}
@@ -228,15 +228,15 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
           {!stage ? (
             <div className="space-y-4">
               {capsError ? (
-                <p role="alert" className="text-xs text-[var(--danger)]">{capsError}</p>
+                <p role="alert" className="text-xs text-(--danger)">{capsError}</p>
               ) : null}
               {!caps && !capsError ? (
-                <p className="text-xs text-[var(--text-muted)]">Checking engines…</p>
+                <p className="text-xs text-(--text-muted)">Checking engines…</p>
               ) : null}
 
               <fieldset className="space-y-2">
-                <legend className="text-xs font-medium text-[var(--text-primary)]">Method</legend>
-                <label className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 ${mode === "text" ? "border-[var(--accent)] bg-[var(--bg-panel)]" : "border-[var(--border-strong)]"}`}>
+                <legend className="text-xs font-medium text-(--text-primary)">Method</legend>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 ${mode === "text" ? "border-(--accent) bg-(--bg-panel)" : "border-(--border-strong)"}`}>
                   <input
                     type="radio"
                     name="unflatten-mode"
@@ -245,19 +245,19 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                     className="mt-0.5"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                    <span className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-(--text-primary)">
                       <MonitorSmartphone className="h-4 w-4" /> Text to layers (local)
-                      <span className="rounded border border-[var(--border-strong)] px-1 text-xs text-[var(--text-muted)]">No cost · stays on device</span>
+                      <span className="rounded border border-(--border-strong) px-1 text-xs text-(--text-muted)">No cost · stays on device</span>
                     </span>
-                    <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                    <span className="mt-1 block text-xs text-(--text-secondary)">
                       Reads real words with the bundled local OCR engine, creates editable text layers, and rebuilds the plate without the text. Original pixels are kept as a backup for each line.
                     </span>
                     {caps && !caps.textAvailable ? (
-                      <span className="mt-1 block text-xs text-[var(--danger)]">{caps.textDetail}</span>
+                      <span className="mt-1 block text-xs text-(--danger)">{caps.textDetail}</span>
                     ) : null}
                   </span>
                 </label>
-                <label className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 ${mode === "design" ? "border-[var(--accent)] bg-[var(--bg-panel)]" : "border-[var(--border-strong)]"}`}>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 ${mode === "design" ? "border-(--accent) bg-(--bg-panel)" : "border-(--border-strong)"}`}>
                   <input
                     type="radio"
                     name="unflatten-mode"
@@ -266,10 +266,10 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                     className="mt-0.5"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-(--text-primary)">
                       <Cloud className="h-4 w-4" /> Whole design split (hosted, opt-in)
                     </span>
-                    <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                    <span className="mt-1 block text-xs text-(--text-secondary)">
                       Sends this image to a hosted provider. You get raster element layers and a generated background. Filled areas are AI estimates, not recovered originals. Quality is not yet verified.
                     </span>
                   </span>
@@ -280,21 +280,21 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                 <div className="space-y-3">
                   <div
                     role="note"
-                    className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-2 text-xs leading-5 text-[var(--text-primary)]"
+                    className="rounded-md border border-(--border-strong) bg-(--bg-panel) px-3 py-2 text-xs leading-5 text-(--text-primary)"
                   >
                     <span className="font-medium">Quality not yet verified.</span>{" "}
-                    <span className="text-[var(--text-secondary)]">
+                    <span className="text-(--text-secondary)">
                       This engine&apos;s output has not been measured on held-out designs. Treat the
                       layers as a starting point and check them before relying on them. The safety
                       steps below (consent, cost estimate, preview before Apply) are tested.
                     </span>
                   </div>
                   <label className="block">
-                    <span className="text-xs font-medium text-[var(--text-primary)]">Engine</span>
+                    <span className="text-xs font-medium text-(--text-primary)">Engine</span>
                     <select
                       value={selectedEngine?.id ?? ""}
                       onChange={(event) => setEngineId(event.target.value)}
-                      className="mt-1 h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-2 text-xs text-[var(--text-primary)]"
+                      className="mt-1 h-9 w-full rounded-md border border-(--border-strong) bg-(--bg-panel) px-2 text-xs text-(--text-primary)"
                     >
                       {caps.engines.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -304,26 +304,26 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                     </select>
                   </label>
                   {selectedEngine ? (
-                    <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs leading-5 text-[var(--text-secondary)]">
+                    <div className="rounded-md border border-(--border-subtle) bg-(--bg-panel) px-3 py-2 text-xs leading-5 text-(--text-secondary)">
                       <p>{selectedEngine.detail}</p>
-                      <p className="mt-1 text-[var(--text-muted)]">{selectedEngine.priceNote}</p>
-                      <p className="mt-1 tabular-nums text-[var(--text-primary)]">
+                      <p className="mt-1 text-(--text-muted)">{selectedEngine.priceNote}</p>
+                      <p className="mt-1 tabular-nums text-(--text-primary)">
                         Estimated cost for this run: about USD {selectedEngine.estimatedUsd.toFixed(2)}
                       </p>
                     </div>
                   ) : null}
                   <label className="block">
-                    <span className="text-xs font-medium text-[var(--text-primary)]">Prompt (optional)</span>
+                    <span className="text-xs font-medium text-(--text-primary)">Prompt (optional)</span>
                     <input
                       type="text"
                       value={prompt}
                       maxLength={300}
                       onChange={(event) => setPrompt(event.target.value)}
                       placeholder="Example: split the poster headline, product and badge"
-                      className="mt-1 h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-2 text-xs text-[var(--text-primary)]"
+                      className="mt-1 h-9 w-full rounded-md border border-(--border-strong) bg-(--bg-panel) px-2 text-xs text-(--text-primary)"
                     />
                   </label>
-                  <label className="flex items-start gap-2 text-xs text-[var(--text-primary)]">
+                  <label className="flex items-start gap-2 text-xs text-(--text-primary)">
                     <input
                       type="checkbox"
                       checked={includeLiveText}
@@ -332,7 +332,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                     />
                     <span>Also add live text layers from local OCR. Raster layers are kept too.</span>
                   </label>
-                  <label className="flex items-start gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] p-3 text-xs text-[var(--text-primary)]">
+                  <label className="flex items-start gap-2 rounded-md border border-(--border-strong) bg-(--bg-panel) p-3 text-xs text-(--text-primary)">
                     <input
                       type="checkbox"
                       checked={consent}
@@ -345,7 +345,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                     </span>
                   </label>
                   {caps.offlineEngine ? (
-                    <p className="text-xs text-[var(--danger)]">
+                    <p className="text-xs text-(--danger)">
                       Offline engine is on. Hosted split is blocked until the backend sets OFFLINE_ENGINE=false.
                     </p>
                   ) : null}
@@ -353,7 +353,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
               ) : null}
 
               {mode === "text" ? (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-(--text-muted)">
                   Existing text layers are replaced when you apply. Object layers stay. The new text layers are editable on the canvas.
                 </p>
               ) : null}
@@ -363,7 +363,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                   type="button"
                   onClick={handleClose}
                   disabled={busy}
-                  className="inline-flex h-9 items-center rounded-md border border-[var(--border-strong)] px-3 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                  className="inline-flex h-9 items-center rounded-md border border-(--border-strong) px-3 text-xs text-(--text-primary) hover:bg-(--bg-elevated) disabled:opacity-40"
                 >
                   Cancel
                 </button>
@@ -372,37 +372,37 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                   onClick={() => void handleStage()}
                   disabled={!canStage}
                   aria-busy={busy}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-4 text-xs font-medium text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--accent) bg-(--accent) px-4 text-xs font-medium text-white hover:border-(--accent-hover) hover:bg-(--accent-hover) disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Layers className="h-4 w-4" />
                   {busy ? "Building preview…" : "Create preview"}
                 </button>
               </div>
-              <p role="status" aria-live="polite" className="min-h-[1rem] text-right text-xs text-[var(--text-muted)]">
+              <p role="status" aria-live="polite" className="min-h-4 text-right text-xs text-(--text-muted)">
                 {busy ? busyLabel : ""}
               </p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded border border-[var(--border-strong)] bg-[var(--bg-panel)] px-2 py-0.5 font-medium text-[var(--text-primary)]">
+                <span className="rounded border border-(--border-strong) bg-(--bg-panel) px-2 py-0.5 font-medium text-(--text-primary)">
                   {stage.engineLabel}
                 </span>
                 {stage.imageLeftDevice ? (
-                  <span className="rounded border border-[var(--border-strong)] px-2 py-0.5 text-[var(--text-primary)]">
+                  <span className="rounded border border-(--border-strong) px-2 py-0.5 text-(--text-primary)">
                     Image left this device
                   </span>
                 ) : (
-                  <span className="rounded border border-[var(--border-strong)] px-2 py-0.5 text-[var(--text-primary)]">
+                  <span className="rounded border border-(--border-strong) px-2 py-0.5 text-(--text-primary)">
                     Stayed on this device
                   </span>
                 )}
-                <span className="tabular-nums text-[var(--text-secondary)]">
+                <span className="tabular-nums text-(--text-secondary)">
                   {stage.metrics.layerCount} {stage.mode === "text" ? "text lines" : "element layers"}
                   {stage.metrics.textCount > 0 && stage.mode === "design" ? ` · ${stage.metrics.textCount} live text lines` : ""}
                   {" · "}{stage.metrics.durationSeconds.toFixed(1)} s
                 </span>
-                <span className="tabular-nums text-[var(--text-secondary)]">
+                <span className="tabular-nums text-(--text-secondary)">
                   {stage.costEstimateUsd && stage.costEstimateUsd > 0
                     ? `~USD ${stage.costEstimateUsd.toFixed(2)}`
                     : "USD 0.00"}
@@ -411,22 +411,22 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <figure className="min-w-0">
-                  <figcaption className="mb-1 text-xs text-[var(--text-muted)]">Original</figcaption>
+                  <figcaption className="mb-1 text-xs text-(--text-muted)">Original</figcaption>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={project.originalImageUrl}
                     alt="Original image"
-                    className="max-h-64 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] object-contain"
+                    className="max-h-64 w-full rounded-md border border-(--border-subtle) bg-(--bg-panel) object-contain"
                   />
                 </figure>
                 <figure className="min-w-0">
-                  <figcaption className="mb-1 text-xs text-[var(--text-muted)]">Rebuilt background (preview)</figcaption>
+                  <figcaption className="mb-1 text-xs text-(--text-muted)">Rebuilt background (preview)</figcaption>
                   <div className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={stage.preview.background.imageUrl}
                       alt="Staged rebuilt background"
-                      className="max-h-64 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] object-contain"
+                      className="max-h-64 w-full rounded-md border border-(--border-subtle) bg-(--bg-panel) object-contain"
                     />
                     {showMask && stage.preview.background.combinedMaskUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -446,18 +446,18 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                   aria-pressed={showMask}
                   disabled={!stage.preview.background.combinedMaskUrl}
                   onClick={() => setShowMask((value) => !value)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-strong)] px-2.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-(--border-strong) px-2.5 text-xs text-(--text-primary) hover:bg-(--bg-elevated) disabled:opacity-40"
                 >
                   <Eye className="h-4 w-4" />
                   {showMask ? "Hide rebuilt areas" : "Show rebuilt areas"}
                 </button>
-                <span className="text-xs text-[var(--text-muted)]">
+                <span className="text-xs text-(--text-muted)">
                   Filled areas are rebuilt, not recovered.
                 </span>
               </div>
 
               {stage.warnings.length > 0 ? (
-                <ul className="space-y-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-primary)]">
+                <ul className="space-y-1 rounded-md border border-(--border-strong) bg-(--bg-panel) px-3 py-2 text-xs text-(--text-primary)">
                   {stage.warnings.map((warning, index) => (
                     <li key={index}>{warning}</li>
                   ))}
@@ -465,35 +465,35 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
               ) : null}
 
               <div>
-                <h3 className="mb-1.5 text-xs font-medium text-[var(--text-primary)]">What will be added</h3>
+                <h3 className="mb-1.5 text-xs font-medium text-(--text-primary)">What will be added</h3>
                 <ul className="space-y-1">
                   {stage.provenance.map((item) => {
                     const textLayer = textById.get(item.layerId);
                     return (
                       <li
                         key={`${item.kind}-${item.layerId}`}
-                        className="flex items-start gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2"
+                        className="flex items-start gap-2 rounded-md border border-(--border-subtle) bg-(--bg-panel) px-3 py-2"
                       >
                         <span
-                          className={`mt-0.5 shrink-0 rounded border border-[var(--border-strong)] px-1.5 py-0.5 text-xs ${
+                          className={`mt-0.5 shrink-0 rounded border border-(--border-strong) px-1.5 py-0.5 text-xs ${
                             item.kind === "live_text"
-                              ? "text-[var(--text-primary)]"
-                              : "text-[var(--text-secondary)]"
+                              ? "text-(--text-primary)"
+                              : "text-(--text-secondary)"
                           }`}
                         >
                           {item.badge}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-medium text-[var(--text-primary)]">
+                          <span className="block truncate text-xs font-medium text-(--text-primary)">
                             {item.name}
                           </span>
                           {textLayer ? (
-                            <span className="block truncate text-xs text-[var(--text-primary)]">
+                            <span className="block truncate text-xs text-(--text-primary)">
                               “{textLayer.text}” · OCR confidence {Math.round(textLayer.confidence * 100)}%
                             </span>
                           ) : null}
                           {item.note ? (
-                            <span className="block text-xs text-[var(--text-muted)]">{item.note}</span>
+                            <span className="block text-xs text-(--text-muted)">{item.note}</span>
                           ) : null}
                         </span>
                       </li>
@@ -503,18 +503,18 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
               </div>
 
               {stage.metrics.recompositeMae !== null ? (
-                <p className="tabular-nums text-xs text-[var(--text-muted)]">
+                <p className="tabular-nums text-xs text-(--text-muted)">
                   Recomposite check against the source: mean difference {stage.metrics.recompositeMae.toFixed(1)}/255, 99th percentile {stage.metrics.recompositeP99?.toFixed(1) ?? "–"}/255.
                 </p>
               ) : null}
-              <p className="text-xs text-[var(--text-muted)]">{stage.note} {stage.costNote}</p>
+              <p className="text-xs text-(--text-muted)">{stage.note} {stage.costNote}</p>
 
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={handleClose}
                   disabled={applying}
-                  className="inline-flex h-9 items-center rounded-md border border-[var(--border-strong)] px-3 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                  className="inline-flex h-9 items-center rounded-md border border-(--border-strong) px-3 text-xs text-(--text-primary) hover:bg-(--bg-elevated) disabled:opacity-40"
                 >
                   Cancel
                 </button>
@@ -522,7 +522,7 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                   type="button"
                   onClick={handleBack}
                   disabled={applying}
-                  className="inline-flex h-9 items-center rounded-md border border-[var(--border-strong)] px-3 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                  className="inline-flex h-9 items-center rounded-md border border-(--border-strong) px-3 text-xs text-(--text-primary) hover:bg-(--bg-elevated) disabled:opacity-40"
                 >
                   Back
                 </button>
@@ -531,12 +531,12 @@ export function UnflattenDialog({ project, onClose, onApplied }: UnflattenDialog
                   onClick={() => void handleApply()}
                   disabled={applying}
                   aria-busy={applying}
-                  className="inline-flex h-9 items-center rounded-md border border-[var(--accent)] bg-[var(--accent)] px-4 text-xs font-medium text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 items-center rounded-md border border-(--accent) bg-(--accent) px-4 text-xs font-medium text-white hover:border-(--accent-hover) hover:bg-(--accent-hover) disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {applying ? "Applying…" : "Apply to project"}
                 </button>
               </div>
-              <p className="text-right text-xs text-[var(--text-muted)]">
+              <p className="text-right text-xs text-(--text-muted)">
                 Apply adds one step to history. Undo reverts it.
               </p>
             </div>

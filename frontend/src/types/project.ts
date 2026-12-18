@@ -129,6 +129,14 @@ export interface Smart3DPartOverride {
   color?: string;
   roughness?: number;
   metalness?: number;
+  /** Sand3D material preset id (e.g. "brushed_steel", "oak", "ceramic"). */
+  materialPreset?: string | null;
+  /** Clearcoat weight 0..1 (from sand3d `coat`). */
+  coat?: number;
+  /** Fabric sheen weight 0..1 (from sand3d `sheen`). */
+  sheen?: number;
+  /** Procedural tileable pattern id (e.g. "perlin", "strands", "creases", "bubbles", "stripes"). */
+  texturePattern?: string | null;
   /** Manual nudge applied on top of the explode offset. */
   manualOffset?: [number, number, number];
 }
@@ -147,6 +155,10 @@ export interface Smart3DLighting {
   keyElevation: number;
   keyIntensity: number;
   ambientIntensity: number;
+  /** Cool fill light intensity; older documents fall back to the engine default. */
+  fillIntensity?: number;
+  /** Back rim light intensity; older documents fall back to the engine default. */
+  rimIntensity?: number;
   /** Render the ground shadow-catcher pass. */
   shadow: boolean;
 }
@@ -165,6 +177,8 @@ export interface Smart3DLayerData {
   camera: Smart3DCamera;
   /** 0 = assembled, 1 = fully exploded. */
   explodeFactor: number;
+  /** Kinematic joint pose values keyed by joint name (degrees or model units). */
+  jointValues?: Record<string, number>;
   partOverrides: Record<string, Smart3DPartOverride>;
   /**
    * Display confidence per part. Derived from the numeric evidence below —

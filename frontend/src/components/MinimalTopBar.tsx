@@ -99,14 +99,14 @@ const GUIDES: { id: PrintGuidePreset; label: string }[] = [
 const ZOOM_PRESETS = [0.25, 0.5, 1, 2, 4];
 
 const iconButton =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-30";
+  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-30";
 
 /** A toggle that is currently on, so the state is readable without a tooltip. */
 const iconButtonActive =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]";
+  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 bg-(--bg-elevated) text-(--text-primary) hover:bg-(--bg-elevated)";
 
 const iconButtonMenu =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]";
+  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)";
 
 /**
  * Wraps a command so its label appears on hover and on keyboard focus.
@@ -224,9 +224,9 @@ export function MinimalTopBar({
         setZoomOpen(false);
         action();
       }}
-      className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+      className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
     >
-      <span className="text-[var(--text-muted)]">{icon}</span>
+      <span className="text-(--text-muted)">{icon}</span>
       <span className="flex-1 truncate">{label}</span>
       {trailing}
     </button>
@@ -236,32 +236,32 @@ export function MinimalTopBar({
   const guideLabel = GUIDES.find((guide) => guide.id === printGuide)?.label ?? "None";
 
   return (
-    <header className="relative z-40 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3">
+    <header className="relative z-40 flex h-14 shrink-0 items-center gap-2 border-b border-(--border-subtle) bg-(--bg-panel) px-3">
       {/* Always in the tree, even at widths where the project block is hidden. */}
       <span className="sr-only" role="status" aria-live="polite">
         {SAVE_STATUS_LABELS[saveStatus]}
       </span>
       <div className="flex min-w-0 shrink items-center gap-2.5">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-xs font-medium text-white">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-(--accent) text-xs font-medium text-white">
           M
         </div>
-        <div className="hidden min-w-0 max-w-[180px] lg:block">
+        <div className="hidden min-w-0 max-w-45 lg:block">
           <div className="truncate text-xs font-medium leading-4">Ai Magic Grab</div>
-          <div className="flex items-center gap-1.5 text-xs leading-4 text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-xs leading-4 text-(--text-muted)">
             <span className="truncate">{projectName}</span>
             <span
               aria-hidden="true"
               className={`inline-flex shrink-0 items-center gap-1 ${
-                saveStatus === "unsaved" ? "text-[var(--danger)]" : ""
+                saveStatus === "unsaved" ? "text-(--danger)" : ""
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                   saveStatus === "saved"
-                    ? "bg-[var(--success)]"
+                    ? "bg-(--success)"
                     : saveStatus === "saving"
-                      ? "bg-[var(--warning)]"
-                      : "bg-[var(--danger)]"
+                      ? "bg-(--warning)"
+                      : "bg-(--danger)"
                 }`}
               />
               {SAVE_STATUS_LABELS[saveStatus]}
@@ -288,7 +288,7 @@ export function MinimalTopBar({
           </button>
         </Tip>
 
-        <span className="mx-1 h-5 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+        <span className="mx-1 h-5 w-px bg-(--border-subtle)" aria-hidden="true" />
 
         <Tip label="New project">
           <button type="button" className={iconButton} onClick={onNewProject} aria-label="New project">
@@ -339,9 +339,9 @@ export function MinimalTopBar({
             <div
               role="menu"
               aria-label="Canvas guides"
-              className="absolute left-0 top-10 z-50 w-60 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+              className="absolute left-0 top-10 z-50 w-60 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
             >
-              <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium uppercase tracking-widerr text-[var(--text-muted)]">
+              <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium uppercase tracking-widerr text-(--text-muted)">
                 Guides
               </div>
               <div className="grid grid-cols-2 gap-0.5 px-1">
@@ -357,8 +357,8 @@ export function MinimalTopBar({
                     }}
                     className={`flex h-7 items-center justify-between rounded-md px-2 text-xs ${
                       printGuide === guide.id
-                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        ? "bg-(--bg-elevated) text-(--text-primary)"
+                        : "text-(--text-muted) hover:text-(--text-primary)"
                     }`}
                   >
                     {guide.label}
@@ -387,7 +387,7 @@ export function MinimalTopBar({
             {preflightIssueCount > 0 ? (
               <span
                 aria-hidden="true"
-                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--warning)]"
+                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-(--warning)"
               />
             ) : null}
           </button>
@@ -398,7 +398,7 @@ export function MinimalTopBar({
           </button>
         </Tip>
 
-        <span className="mx-1 h-5 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+        <span className="mx-1 h-5 w-px bg-(--border-subtle)" aria-hidden="true" />
 
         <Tip label="AI assistant">
           <button type="button" className={iconButton} onClick={onOpenAI} aria-label="AI assistant">
@@ -449,7 +449,7 @@ export function MinimalTopBar({
         </button>
 
         {/* Compact zoom strip for widths where the full command bar does not fit. */}
-        <div className="hidden items-center rounded-md border border-[var(--border-subtle)] md:flex lg:hidden">
+        <div className="hidden items-center rounded-md border border-(--border-subtle) md:flex lg:hidden">
           <button
             type="button"
             className={iconButton}
@@ -461,7 +461,7 @@ export function MinimalTopBar({
           </button>
           <button
             type="button"
-            className="h-8 min-w-11 px-1 font-mono text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="h-8 min-w-11 px-1 font-mono text-xs text-(--text-secondary) hover:text-(--text-primary)"
             onClick={onFitView}
             title="Reset view"
             aria-label="Reset view"
@@ -500,21 +500,21 @@ export function MinimalTopBar({
             <div
               role="menu"
               aria-label="Zoom"
-              className="absolute right-0 top-10 z-50 w-44 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+              className="absolute right-0 top-10 z-50 w-44 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
             >
               {dropdownItem(
                 "Zoom in",
                 <ZoomIn className="h-4 w-4" />,
                 () => onZoomChange(Math.min(4, zoom + 0.15)),
-                <span className="text-xs text-[var(--text-muted)]">+</span>
+                <span className="text-xs text-(--text-muted)">+</span>
               )}
               {dropdownItem(
                 "Zoom out",
                 <ZoomOut className="h-4 w-4" />,
                 () => onZoomChange(Math.max(0.25, zoom - 0.15)),
-                <span className="text-xs text-[var(--text-muted)]">−</span>
+                <span className="text-xs text-(--text-muted)">−</span>
               )}
-              <div className="my-1 h-px bg-[var(--border-subtle)]" />
+              <div className="my-1 h-px bg-(--border-subtle)" />
               {ZOOM_PRESETS.map((preset) => (
                 <button
                   key={preset}
@@ -527,8 +527,8 @@ export function MinimalTopBar({
                   }}
                   className={`flex min-h-8 w-full items-center justify-between rounded-md px-2.5 text-left text-xs ${
                     Math.abs(zoom - preset) < 0.001
-                      ? "text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                      ? "text-(--text-primary)"
+                      : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
                   }`}
                 >
                   <span>{Math.round(preset * 100)}%</span>
@@ -570,7 +570,7 @@ export function MinimalTopBar({
               disabled={exportStatus === "exporting"}
               aria-busy={exportStatus === "exporting"}
               onClick={() => runExport(exportFormat)}
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap bg-(--accent) px-3 text-xs font-medium text-white hover:bg-(--accent-hover) disabled:opacity-45"
             >
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">
@@ -589,7 +589,7 @@ export function MinimalTopBar({
               aria-label="Choose export format"
               aria-haspopup="menu"
               aria-expanded={exportOpen}
-              className="inline-flex h-8 w-8 items-center justify-center border-l border-white/20 bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-white/20 bg-(--accent) text-white hover:bg-(--accent-hover) disabled:opacity-45"
             >
               <ChevronDown className="h-4 w-4" />
             </button>
@@ -598,7 +598,7 @@ export function MinimalTopBar({
             <div
               role="menu"
               aria-label="Export format"
-              className="absolute right-0 top-10 z-50 w-48 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+              className="absolute right-0 top-10 z-50 w-48 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
             >
               {(Object.keys(EXPORT_LABELS) as ExportFormat[]).map((format) => (
                 <button
@@ -607,13 +607,13 @@ export function MinimalTopBar({
                   role="menuitemradio"
                   aria-checked={format === exportFormat}
                   onClick={() => runExport(format)}
-                  className="flex min-h-8 w-full items-center justify-between rounded-md px-2.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  className="flex min-h-8 w-full items-center justify-between rounded-md px-2.5 text-left text-xs text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
                 >
                   {EXPORT_LABELS[format]}
                   {format === exportFormat ? <Check className="h-4 w-4" /> : null}
                 </button>
               ))}
-              <div className="my-1 h-px bg-[var(--border-subtle)]" />
+              <div className="my-1 h-px bg-(--border-subtle)" />
               <button
                 type="button"
                 role="menuitem"
@@ -621,7 +621,7 @@ export function MinimalTopBar({
                   setExportOpen(false);
                   onSaveArchive();
                 }}
-                className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
               >
                 <FileJson className="h-4 w-4" />
                 Project archive

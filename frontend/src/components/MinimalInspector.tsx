@@ -98,7 +98,7 @@ const CAPTURE_HINTS: Record<string, string> = {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
         {label}
       </span>
       {children}
@@ -113,14 +113,14 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
  * The focus ring comes from the global :focus-visible rule; do not remove it.
  */
 const inputClass =
-  "h-8 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent)]";
+  "h-8 w-full rounded-md border border-(--border-strong) bg-(--bg-panel) px-2 text-xs text-(--text-primary) focus:border-(--accent)";
 const smallButton =
-  "inline-flex h-8 items-center justify-center rounded-md border border-[var(--border-strong)] text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-40";
+  "inline-flex h-8 items-center justify-center rounded-md border border-(--border-strong) text-xs text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary) disabled:opacity-40";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">{title}</h3>
+      <h3 className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">{title}</h3>
       {children}
     </section>
   );
@@ -184,7 +184,7 @@ function SliderField({
     <div>
       <div className="mb-1 flex items-center gap-1">
         <span
-          className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]"
+          className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-wider text-(--text-muted)"
           title={hint ?? label}
         >
           {label}
@@ -195,7 +195,7 @@ function SliderField({
             onClick={() => onChange(defaultValue)}
             aria-label={`Reset ${label.toLowerCase()} to ${Number((defaultValue * scale).toFixed(decimals))}`}
             title="Reset to default"
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -220,9 +220,9 @@ function SliderField({
                 event.currentTarget.blur();
               }
             }}
-            className="h-6 w-[56px] shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] px-1 text-right text-xs text-[var(--text-primary)] focus:border-[var(--accent)]"
+            className="h-6 w-14 shrink-0 rounded-md border border-(--border-strong) bg-(--bg-panel) px-1 text-right text-xs text-(--text-primary) focus:border-(--accent)"
           />
-          {unit ? <span className="text-xs leading-none text-[var(--text-muted)]">{unit}</span> : null}
+          {unit ? <span className="text-xs leading-none text-(--text-muted)">{unit}</span> : null}
         </span>
       </div>
       <input
@@ -288,7 +288,7 @@ function ColorField({
 
   return (
     <div>
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
         {label}
       </span>
       <div className="flex items-center gap-1.5">
@@ -310,7 +310,7 @@ function ColorField({
               event.currentTarget.blur();
             }
           }}
-          className={`${inputClass} min-w-0 flex-1 font-mono uppercase placeholder:normal-case placeholder:text-[var(--text-muted)]`}
+          className={`${inputClass} min-w-0 flex-1 font-mono uppercase placeholder:normal-case placeholder:text-(--text-muted)`}
         />
         {allowNone ? (
           <button
@@ -321,8 +321,8 @@ function ColorField({
             title={none ? "Restore a colour" : "None — paint nothing"}
             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${
               none
-                ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                ? "border-(--accent) bg-(--accent) text-white"
+                : "border-(--border-strong) text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary)"
             }`}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4">
@@ -337,9 +337,9 @@ function ColorField({
 }
 
 const iconButton =
-  "inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-35";
+  "inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--border-strong) text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary) disabled:opacity-35";
 const activeIconButton =
-  "inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--accent)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]";
+  "inline-flex h-7 w-7 items-center justify-center rounded-md border border-(--accent) bg-(--accent) text-white hover:bg-(--accent-hover)";
 
 function IconToggle({
   label,
@@ -404,7 +404,7 @@ function ArrangeRow({
     <div className="space-y-2">
       {onAlign ? (
         <div className="space-y-1">
-          <div className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">
             Align to selection {selectionCount < 2 ? "· select 2+ layers" : ""}
           </div>
           <div className="flex justify-between gap-1">
@@ -414,7 +414,7 @@ function ArrangeRow({
               </IconToggle>
             ))}
           </div>
-          <div className="pt-1 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="pt-1 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
             Align to canvas
           </div>
           <div className="flex justify-between gap-1">
@@ -428,7 +428,7 @@ function ArrangeRow({
       ) : null}
       {onOrder ? (
         <div className="flex items-center gap-1.5">
-          <span className="w-10 shrink-0 text-xs text-[var(--text-muted)]">Order</span>
+          <span className="w-10 shrink-0 text-xs text-(--text-muted)">Order</span>
           <div className="flex gap-1">
             <IconToggle label="Bring to front" onClick={() => onOrder("front")}>
               <ArrowUpToLine className="h-4 w-4" />
@@ -575,7 +575,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
 
   if (advanced) {
     return (
-      <div className={`flex w-72 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-panel)] ${className}`}>
+      <div className={`flex w-72 shrink-0 flex-col border-l border-(--border-subtle) bg-(--bg-panel) ${className}`}>
         <InspectorPanel {...props} side="right" className="w-full flex-1 border-0" />
       </div>
     );
@@ -630,17 +630,17 @@ export function MinimalInspector(props: MinimalInspectorProps) {
 
   return (
     <aside
-      className={`flex w-full shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-panel)] sm:w-72 ${className}`}
+      className={`flex w-full shrink-0 flex-col border-l border-(--border-subtle) bg-(--bg-panel) sm:w-72 ${className}`}
     >
       {/* Bottom-sheet grab handle (F07): visible only while the mobile drawer is open. */}
-      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--border-strong)] sm:hidden" />
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] px-3">
-        <SlidersHorizontal className="h-4 w-4 text-[var(--text-muted)]" />
+      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-(--border-strong) sm:hidden" />
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-(--border-subtle) px-3">
+        <SlidersHorizontal className="h-4 w-4 text-(--text-muted)" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
         <button
           type="button"
           onClick={() => setAdvanced(true)}
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-(--border-strong) px-2 text-xs text-(--text-secondary) hover:text-(--text-primary)"
           aria-label="More layer properties"
         >
           More <ChevronDown className="h-4 w-4" />
@@ -650,7 +650,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             type="button"
             onClick={onCloseDrawer ?? onCloseProperties}
             aria-label="Close properties"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] lg:hidden"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-(--text-muted) hover:text-(--text-primary) lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>
@@ -721,7 +721,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                 </IconToggle>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-10 shrink-0 text-xs text-[var(--text-muted)]">Flip</span>
+                <span className="w-10 shrink-0 text-xs text-(--text-muted)">Flip</span>
                 <IconToggle
                   label="Flip horizontal"
                   onClick={() => onUpdateObject(object.id, { scaleX: -object.scaleX })}
@@ -824,7 +824,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                   <button
                     type="button"
                     onClick={() => onUpdateObject(object.id, { tint: null, tintStrength: 0 })}
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    className="text-xs text-(--text-muted) hover:text-(--text-primary)"
                   >
                     Clear
                   </button>
@@ -841,7 +841,12 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             </Section>
 
             {object.smart3d ? (
-              <Smart3DPanel layer={object} onChange={(patch) => onUpdateObject(object.id, patch)} />
+              <Smart3DPanel
+                layer={object}
+                projectId={project.id}
+                projectSize={{ width: project.width, height: project.height }}
+                onChange={(patch) => onUpdateObject(object.id, patch)}
+              />
             ) : null}
 
             <Section title="Layer">
@@ -861,13 +866,13 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             {/* Text content is edited inline on the canvas (double-click). A
                 second textarea here duplicated that editor and could drift from
                 the live draft, so only the typography controls live here. */}
-            <p className="text-xs leading-4 text-[var(--text-muted)]">
+            <p className="text-xs leading-4 text-(--text-muted)">
               Double-click the text on the canvas to edit its wording.
             </p>
 
             <Section title="Character">
               <div>
-                <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
                   Font
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -907,7 +912,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                       onClick={() => void removeFont(activeLocalFont)}
                       aria-label={`Remove ${activeLocalFont.family}`}
                       title={`Remove ${activeLocalFont.family}`}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--danger)]"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-(--border-strong) text-(--text-muted) hover:border-(--accent) hover:text-(--danger)"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -927,13 +932,13 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                   className="sr-only"
                 />
                 {fontBusy ? (
-                  <p className="mt-1 text-xs leading-4 text-[var(--text-muted)]">Reading font…</p>
+                  <p className="mt-1 text-xs leading-4 text-(--text-muted)">Reading font…</p>
                 ) : null}
                 {fontNotice ? (
-                  <p className="mt-1 text-xs leading-4 text-[var(--success)]" role="status">{fontNotice}</p>
+                  <p className="mt-1 text-xs leading-4 text-(--success)" role="status">{fontNotice}</p>
                 ) : null}
                 {fontError ? (
-                  <p className="mt-1 text-xs leading-4 text-[var(--danger)]" role="alert">{fontError}</p>
+                  <p className="mt-1 text-xs leading-4 text-(--danger)" role="alert">{fontError}</p>
                 ) : null}
               </div>
               <Field label="Size">
@@ -962,7 +967,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                     <Plus className="h-4 w-4" />
                   </IconToggle>
                 </div>
-                <p className="mt-1 text-xs leading-4 text-[var(--text-muted)]">
+                <p className="mt-1 text-xs leading-4 text-(--text-muted)">
                   Hold Ctrl / Cmd while dragging a text-box handle to scale the type with the frame.
                 </p>
               </Field>
@@ -1079,7 +1084,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
             {rangeField("Opacity", project.background.opacity ?? 1, 0, 1, 0.01, (value) => onUpdateBackground({ opacity: value }))}
           </div>
         ) : (
-          <p className="text-xs leading-5 text-[var(--text-muted)]">
+          <p className="text-xs leading-5 text-(--text-muted)">
             {context?.kind === "editor"
               ? EDITOR_HINTS[context.tool] ??
                 (isBlankProject(project) ? BLANK_CANVAS_HINT : "No layer selected.")

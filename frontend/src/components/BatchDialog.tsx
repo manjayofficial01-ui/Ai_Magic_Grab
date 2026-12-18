@@ -151,7 +151,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4"
       onMouseDown={onClose}
     >
       <div
@@ -161,16 +161,16 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
         tabIndex={-1}
         aria-labelledby="batch-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)]"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3)"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-(--border-subtle) px-5 py-4">
           <div className="flex items-start gap-2.5">
-            <Images className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
+            <Images className="mt-0.5 h-5 w-5 shrink-0 text-(--accent-text)" />
             <div>
-              <h2 id="batch-title" className="text-base font-bold text-[var(--text-primary)]">
+              <h2 id="batch-title" className="text-base font-bold text-(--text-primary)">
                 {mode === "extract" ? "Batch extraction" : "Bring your own cutouts"}
               </h2>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              <p className="mt-1 text-xs text-(--text-secondary)">
                 {mode === "extract"
                   ? "Run object and text extraction on up to 20 images. A failed file does not stop the run."
                   : "Pair files like product-bg.png and product-cutout.png into layered projects. No account, credits or AI call — open them, edit and export PSD/SVG locally."}
@@ -181,7 +181,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
             type="button"
             onClick={onClose}
             aria-label="Close batch dialog"
-            className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded text-(--text-muted) hover:text-(--text-primary)"
           >
             <X className="h-4 w-4" />
           </button>
@@ -191,7 +191,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
           <div
             role="group"
             aria-label="Batch mode"
-            className="flex flex-wrap gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1"
+            className="flex flex-wrap gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-1"
           >
             <button
               type="button"
@@ -203,8 +203,8 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
               aria-pressed={mode === "extract"}
               className={`inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium ${
                 mode === "extract"
-                  ? "bg-[var(--accent)] text-white"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                  ? "bg-(--accent) text-white"
+                  : "text-(--text-secondary) hover:bg-(--bg-elevated)"
               }`}
             >
               <Images className="h-4 w-4" />
@@ -220,8 +220,8 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
               aria-pressed={mode === "import"}
               className={`inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium ${
                 mode === "import"
-                  ? "bg-[var(--accent)] text-white"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                  ? "bg-(--accent) text-white"
+                  : "text-(--text-secondary) hover:bg-(--bg-elevated)"
               }`}
             >
               <ArrowRightLeft className="h-4 w-4" />
@@ -230,11 +230,11 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
           </div>
 
           {imported.length > 0 ? (
-            <div className="rounded-lg border border-[var(--success)]/50 bg-[var(--success)]/10 px-3 py-3 text-xs text-[var(--text-primary)]">
+            <div className="rounded-lg border border-(--success)/50 bg-(--success)/10 px-3 py-3 text-xs text-(--text-primary)">
               <p className="font-semibold">
                 {imported.length} layered project{imported.length === 1 ? "" : "s"} built and saved.
               </p>
-              <ul className="mt-1.5 space-y-0.5 text-[var(--text-secondary)]">
+              <ul className="mt-1.5 space-y-0.5 text-(--text-secondary)">
                 {imported.map((project) => (
                   <li key={project.id} className="truncate">
                     {project.name}
@@ -247,7 +247,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
                   onOpenLocalProject(imported[0]);
                   onClose();
                 }}
-                className="mt-3 inline-flex min-h-9 items-center rounded-md bg-[var(--accent)] px-3 font-medium text-white"
+                className="mt-3 inline-flex min-h-9 items-center rounded-md bg-(--accent) px-3 font-medium text-white"
               >
                 Open first project
               </button>
@@ -265,16 +265,16 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
                 onDrop={handleDrop}
                 className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
                   dragging
-                    ? "border-[var(--accent-border)] bg-[var(--bg-panel)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-panel)]"
+                    ? "border-(--accent-border) bg-(--bg-panel)"
+                    : "border-(--border-subtle) bg-(--bg-panel)"
                 }`}
               >
-                <p className="text-xs font-medium text-[var(--text-primary)]">
+                <p className="text-xs font-medium text-(--text-primary)">
                   {mode === "extract"
                     ? "Drop images here, or choose files or a folder."
                     : "Drop cutouts and backgrounds here, or choose a folder."}
                 </p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                <p className="mt-1 text-xs text-(--text-secondary)">
                   {mode === "extract"
                     ? "PNG, JPG, WebP · up to 20 files · 4096 px per side"
                     : "Name files with -bg / -background and -cutout / -product for reliable pairing."}
@@ -283,14 +283,14 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)]"
+                    className="min-h-10 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-primary) hover:border-(--accent-border)"
                   >
                     Choose images
                   </button>
                   <button
                     type="button"
                     onClick={() => folderInputRef.current?.click()}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)]"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-primary) hover:border-(--accent-border)"
                   >
                     <FolderOpen className="h-4 w-4" />
                     Choose folder
@@ -322,12 +322,12 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
 
               {files.length > 0 ? (
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                  <div className="mb-1.5 flex items-center justify-between text-xs text-(--text-secondary)">
                     <span>{files.length} image(s) ready</span>
                     <button
                       type="button"
                       onClick={() => setFiles([])}
-                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="text-(--text-muted) hover:text-(--text-primary)"
                     >
                       Clear
                     </button>
@@ -336,10 +336,10 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
                     {files.map((file, index) => (
                       <li
                         key={`${file.name}-${index}`}
-                        className="flex items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
+                        className="flex items-center justify-between gap-2 rounded-md border border-(--border-subtle) bg-(--bg-canvas) px-2.5 py-1.5 text-xs text-(--text-secondary)"
                       >
                         <span className="truncate">{file.name}</span>
-                        <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">
+                        <span className="shrink-0 font-mono text-xs text-(--text-muted)">
                           {(file.size / 1024 / 1024).toFixed(1)} MB
                         </span>
                       </li>
@@ -350,19 +350,19 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
             </>
           ) : batch ? (
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+              <div className="mb-2 flex items-center justify-between gap-2 text-xs text-(--text-secondary)">
                 <span>
                   {batch.completed} of {batch.total} finished
                 </span>
                 <span className="inline-flex items-center gap-1">
                   {running ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-text)]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-(--accent-text)" />
                       Running
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+                      <CheckCircle2 className="h-4 w-4 text-(--success)" />
                       Done
                     </>
                   )}
@@ -374,34 +374,34 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
                   return (
                     <li
                       key={`${item.filename}-${index}`}
-                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5"
+                      className="rounded-md border border-(--border-subtle) bg-(--bg-canvas) p-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-medium text-[var(--text-primary)]">
+                        <span className="truncate text-xs font-medium text-(--text-primary)">
                           {item.filename}
                         </span>
                         <span
                           className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${
                             failed
-                              ? "bg-[var(--danger)]/15 text-[var(--danger)]"
+                              ? "bg-(--danger)/15 text-(--danger)"
                               : item.stage === "ready"
-                                ? "bg-[var(--success)]/15 text-[var(--success)]"
-                                : "bg-[var(--accent)]/15 text-[var(--accent-text)]"
+                                ? "bg-(--success)/15 text-(--success)"
+                                : "bg-(--accent)/15 text-(--accent-text)"
                           }`}
                         >
                           {STAGE_LABEL[item.stage]}
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-panel)]">
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-(--bg-panel)">
                         <div
                           className={`h-full rounded-full ${
-                            failed ? "bg-[var(--danger)]" : "bg-[var(--accent)]"
+                            failed ? "bg-(--danger)" : "bg-(--accent)"
                           }`}
                           style={{ width: `${item.progress}%` }}
                         />
                       </div>
                       <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <span className="min-w-0 flex-1 truncate text-xs text-[var(--text-secondary)]">
+                        <span className="min-w-0 flex-1 truncate text-xs text-(--text-secondary)">
                           {failed
                             ? item.error
                             : item.stage === "ready"
@@ -412,7 +412,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
                           <button
                             type="button"
                             onClick={() => onOpenProject(item.projectId as string)}
-                            className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)]"
+                            className="shrink-0 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-2 py-1 text-xs font-medium text-(--text-primary) hover:border-(--accent-border)"
                           >
                             Open
                           </button>
@@ -428,21 +428,21 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
           {error ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-[var(--danger)]/50 bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              className="flex items-start gap-2 rounded-md border border-(--danger)/50 bg-(--bg-panel) px-3 py-2 text-xs text-(--text-primary)"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-(--danger)" />
               <span>{error}</span>
             </div>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-(--border-subtle) px-5 py-3">
           {batch || imported.length > 0 ? (
             <button
               type="button"
               onClick={reset}
               disabled={running}
-              className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] disabled:opacity-45"
+              className="min-h-10 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-primary) disabled:opacity-45"
             >
               Start over
             </button>
@@ -450,7 +450,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
           <button
             type="button"
             onClick={onClose}
-            className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
+            className="min-h-10 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-primary)"
           >
             Close
           </button>
@@ -459,7 +459,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
               type="button"
               onClick={() => void start()}
               disabled={starting || files.length === 0}
-              className="min-h-10 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              className="min-h-10 rounded-md bg-(--accent) px-3 text-xs font-medium text-white hover:bg-(--accent-hover) disabled:opacity-45"
             >
               {starting ? "Starting..." : `Run batch (${files.length})`}
             </button>
@@ -469,7 +469,7 @@ export function BatchDialog({ onClose, onOpenProject, onOpenLocalProject }: Batc
               type="button"
               onClick={() => void runImport()}
               disabled={importing || files.length === 0}
-              className="min-h-10 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              className="min-h-10 rounded-md bg-(--accent) px-3 text-xs font-medium text-white hover:bg-(--accent-hover) disabled:opacity-45"
             >
               {importing ? "Building..." : `Build projects (${files.length})`}
             </button>

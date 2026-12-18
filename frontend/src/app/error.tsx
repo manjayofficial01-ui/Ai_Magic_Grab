@@ -23,7 +23,7 @@ export default function EditorErrorBoundary({
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f6f7f9] p-8">
       <div className="w-full max-w-md rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-bold text-[var(--text-primary)]">The editor hit an unexpected error</h1>
+        <h1 className="text-lg font-bold text-(--text-primary)">The editor hit an unexpected error</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#4b5563]">
           Your project data is still in the browser — reloading the editor restores it. If the
           problem repeats, try exporting your project archive first.
@@ -35,14 +35,14 @@ export default function EditorErrorBoundary({
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+            className="rounded-md bg-(--accent) px-3 py-2 text-sm font-medium text-white hover:bg-(--accent-hover)"
           >
             Try again
           </button>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-md border border-[var(--border-strong)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            className="rounded-md border border-(--border-strong) px-3 py-2 text-sm font-medium text-(--text-primary) hover:bg-(--bg-elevated)"
           >
             Reload editor
           </button>

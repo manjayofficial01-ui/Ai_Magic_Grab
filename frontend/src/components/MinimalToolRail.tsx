@@ -7,6 +7,7 @@ import {
   Crosshair,
   Eraser,
   Hand,
+  History,
   ImagePlus,
   Lasso,
   Minus,
@@ -39,6 +40,8 @@ interface MinimalToolRailProps {
   onOpenPosition?: () => void;
   /** True while the Position panel is open, so the rail button shows it as active. */
   positionActive?: boolean;
+  /** Opens the Photoshop-style edit-history panel. */
+  onOpenHistory?: () => void;
 }
 
 type Handlers = {
@@ -212,8 +215,8 @@ function GroupTool({
         aria-pressed={activeId !== ""}
         className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:h-11 max-sm:w-11 transition-colors disabled:opacity-35 ${
           activeId
-            ? "bg-[var(--accent)] text-white"
-            : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            ? "bg-(--accent) text-white"
+            : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
         }`}
       >
         <Icon className="h-4 w-4" />
@@ -226,7 +229,7 @@ function GroupTool({
         <div
           role="menu"
           aria-label={group.label}
-          className="absolute left-11 top-0 z-50 flex w-max flex-col gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-e3)]"
+          className="absolute left-11 top-0 z-50 flex w-max flex-col gap-0.5 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
         >
           {group.members.map((member) => {
             const MemberIcon = member.icon;
@@ -242,8 +245,8 @@ function GroupTool({
                 }}
                 className={`flex h-8 items-center gap-2 rounded-md px-2 text-left text-xs ${
                   active
-                    ? "bg-[var(--accent)] text-white"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                    ? "bg-(--accent) text-white"
+                    : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
                 }`}
               >
                 <MemberIcon className="h-4 w-4" />
@@ -266,6 +269,7 @@ export function MinimalToolRail({
   disabled = false,
   onOpenPosition,
   positionActive,
+  onOpenHistory,
 }: MinimalToolRailProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   /** The member each group is currently standing on. */
@@ -291,8 +295,8 @@ export function MinimalToolRail({
         aria-pressed={active}
         className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:h-11 max-sm:w-11 transition-colors disabled:opacity-35 ${
           active
-            ? "bg-[var(--accent)] text-white"
-            : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            ? "bg-(--accent) text-white"
+            : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
         }`}
       >
         <Icon className="h-4 w-4" />
@@ -303,11 +307,11 @@ export function MinimalToolRail({
   return (
     <nav
       aria-label="Tools"
-      className="z-30 flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-[var(--border-subtle)] bg-[var(--bg-panel)] py-2"
+      className="z-30 flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-(--border-subtle) bg-(--bg-panel) py-2"
     >
       {CAPTURE.map(renderMember)}
 
-      <div className="my-1 h-px w-6 bg-[var(--border-subtle)]" />
+      <div className="my-1 h-px w-6 bg-(--border-subtle)" />
 
       {MAIN.map((item) =>
         isGroup(item) ? (
@@ -330,7 +334,7 @@ export function MinimalToolRail({
             onClick={() => fileInputRef.current?.click()}
             title={item.label}
             aria-label={item.label}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
           >
             <ImagePlus className="h-4 w-4" />
           </button>
@@ -345,8 +349,8 @@ export function MinimalToolRail({
             aria-pressed={positionActive}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
               positionActive
-                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                ? "bg-(--bg-elevated) text-(--text-primary)"
+                : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
             }`}
           >
             <Move3d className="h-4 w-4" />
@@ -356,9 +360,22 @@ export function MinimalToolRail({
         )
       )}
 
-      <div className="my-1 h-px w-6 bg-[var(--border-subtle)]" />
+      <div className="my-1 h-px w-6 bg-(--border-subtle)" />
 
       {STANDALONE.map(renderMember)}
+
+      <div className="my-1 h-px w-6 bg-(--border-subtle)" />
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onOpenHistory?.()}
+        title="Edit history"
+        aria-label="Edit history"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-35"
+      >
+        <History className="h-4 w-4" />
+      </button>
 
       <input
         ref={fileInputRef}

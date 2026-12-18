@@ -24,7 +24,7 @@ export function DragHandle({ label, ...handlers }: DragHandleProps) {
       aria-label={`Drag to move this ${label}. Double-click to put it back.`}
       title="Drag to move · double-click to reset"
       {...handlers}
-      className="flex h-7 w-7 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] active:cursor-grabbing"
+      className="flex h-7 w-7 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) active:cursor-grabbing"
     >
       <GripVertical className="h-4 w-4" />
     </button>

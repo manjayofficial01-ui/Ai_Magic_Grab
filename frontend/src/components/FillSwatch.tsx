@@ -30,11 +30,11 @@ export function FillSwatch({
   const none = value === null;
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--border-strong)] ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-(--border-strong) ${className}`}
     >
       <span
         aria-hidden="true"
-        className="absolute inset-0 shadow-[inset_0_0_0_1px_rgb(15_23_42_/_0.14)]"
+        className="absolute inset-0 shadow-[inset_0_0_0_1px_rgb(15_23_42/0.14)]"
         style={
           {
             backgroundColor: none ? "var(--bg-panel)" : value,
@@ -46,7 +46,7 @@ export function FillSwatch({
         }
       />
       {none ? (
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="relative h-full w-full text-[var(--danger)]">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="relative h-full w-full text-(--danger)">
           <line x1="2" y1="22" x2="22" y2="2" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       ) : null}

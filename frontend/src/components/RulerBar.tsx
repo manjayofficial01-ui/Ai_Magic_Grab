@@ -209,7 +209,7 @@ export function RulerBar({
     <div
       role="presentation"
       aria-hidden="true"
-      className={`relative shrink-0 overflow-hidden border-[var(--border-subtle)] bg-[var(--bg-panel)] ${
+      className={`relative shrink-0 overflow-hidden border-(--border-subtle) bg-(--bg-panel) ${
         disabled ? "" : cursor
       } ${orientation === "horizontal" ? "border-b" : "border-r"}`}
       style={

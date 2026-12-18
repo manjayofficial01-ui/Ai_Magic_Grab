@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import type { Smart3DLayerData, Smart3DPartOverride } from "@/types/project";
 import { readSculptRuntime } from "./contract";
+import { applyJointPoses, readModelJoints, type Smart3DJointSpec } from "./joints";
+import { SAND3D_MATERIAL_PRESETS, clampUnit, normalizeHex } from "./materials";
+import { PATTERN_KINDS, getPatternMaps, type PatternKind } from "./patterns";
 
 export interface PartAnchor {
   id: string;
@@ -167,19 +170,49 @@ export function computeAnchors(
 export function applyExplode(
   anchors: PartAnchor[],
   explodeFactor: number,
-  overrides: Record<string, Smart3DPartOverride>
+  overrides: Record<string, Smart3DPartOverride>,
+  additive = false
 ): void {
   const t = Math.min(1, Math.max(0, explodeFactor));
   const eased = 1 - Math.pow(1 - t, 3);
   for (const a of anchors) {
     const ov = overrides[a.id];
     a.node.visible = ov?.visible ?? true;
-    a.node.position.copy(a.restPos).addScaledVector(a.dir, a.travel * eased);
+    if (!additive) {
+      a.node.position.copy(a.restPos);
+    }
+    a.node.position.addScaledVector(a.dir, a.travel * eased);
     if (ov?.manualOffset) {
       a.node.position.x += ov.manualOffset[0] ?? 0;
       a.node.position.y += ov.manualOffset[1] ?? 0;
       a.node.position.z += ov.manualOffset[2] ?? 0;
     }
+  }
+}
+
+/** Removes any previous selection outline meshes/lines and disposes their own GPU buffers. */
+export function clearSelectionHighlight(root: THREE.Object3D): void {
+  const toRemove: THREE.Object3D[] = [];
+  root.traverse((child) => {
+    if (child.name === "__selection-edges" || child.name === "__selection-overlay") {
+      toRemove.push(child);
+    }
+  });
+  for (const item of toRemove) {
+    if (item.name === "__selection-edges") {
+      const line = item as THREE.LineSegments;
+      line.geometry?.dispose();
+      const mat = line.material;
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else mat?.dispose();
+    } else {
+      // __selection-overlay shares mesh.geometry with its parent mesh: only dispose its material.
+      const overlay = item as THREE.Mesh;
+      const mat = overlay.material;
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else mat?.dispose();
+    }
+    item.removeFromParent();
   }
 }
 
@@ -227,42 +260,128 @@ export function addSelectionHighlight(node: THREE.Object3D, color = "#4f46e5"): 
   }
 }
 
+interface BaseMaterialSnapshot {
+  colorHex: string;
+  roughness: number;
+  metalness: number;
+  clearcoat?: number;
+  sheen?: number;
+  bumpMap: THREE.Texture | null;
+  roughnessMap: THREE.Texture | null;
+  bumpScale: number;
+}
+
+function isPatternKind(value: string | null | undefined): value is PatternKind {
+  return Boolean(value && (PATTERN_KINDS as readonly string[]).includes(value));
+}
+
+function applyMaterialOverride(node: THREE.Object3D, ov: Smart3DPartOverride | undefined): void {
+  const preset = ov?.materialPreset ? SAND3D_MATERIAL_PRESETS[ov.materialPreset] : undefined;
+  const patternId =
+    ov?.texturePattern === "none"
+      ? null
+      : isPatternKind(ov?.texturePattern)
+        ? ov.texturePattern
+        : ov?.texturePattern === undefined && preset?.defaultPattern && isPatternKind(preset.defaultPattern)
+          ? preset.defaultPattern
+          : null;
+  const maps = patternId ? getPatternMaps(patternId) : null;
+
+  node.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (child.name === "__selection-overlay" || child.name === "__selection-edges") return;
+    const mat = mesh.material as THREE.MeshStandardMaterial & {
+      clearcoat?: number;
+      sheen?: number;
+    };
+    if (!mat || !("color" in mat)) return;
+
+    if (!mat.userData.__baseLook) {
+      mat.userData.__baseLook = {
+        colorHex: `#${mat.color.getHexString()}`,
+        roughness: mat.roughness,
+        metalness: mat.metalness,
+        clearcoat: "clearcoat" in mat ? mat.clearcoat : undefined,
+        sheen: "sheen" in mat ? mat.sheen : undefined,
+        bumpMap: mat.bumpMap ?? null,
+        roughnessMap: mat.roughnessMap ?? null,
+        bumpScale: mat.bumpScale ?? 0,
+      } satisfies BaseMaterialSnapshot;
+    }
+
+    const base = mat.userData.__baseLook as BaseMaterialSnapshot;
+    const nextColor = ov?.color ? normalizeHex(ov.color, base.colorHex) : preset ? preset.color : base.colorHex;
+    mat.color.set(nextColor);
+    mat.roughness = clampUnit(ov?.roughness ?? preset?.roughness, base.roughness);
+    mat.metalness = clampUnit(ov?.metalness ?? preset?.metallic, base.metalness);
+
+    if ("clearcoat" in mat && base.clearcoat !== undefined) {
+      mat.clearcoat = clampUnit(ov?.coat ?? preset?.coat, base.clearcoat);
+    }
+    if ("sheen" in mat && base.sheen !== undefined) {
+      mat.sheen = clampUnit(ov?.sheen ?? preset?.sheen, base.sheen);
+    }
+
+    if (maps) {
+      mat.bumpMap = maps.bumpMap;
+      mat.bumpScale = 0.035;
+      mat.roughnessMap = maps.roughnessMap;
+      mat.needsUpdate = true;
+    } else if (mat.bumpMap !== base.bumpMap || mat.roughnessMap !== base.roughnessMap) {
+      mat.bumpMap = base.bumpMap;
+      mat.bumpScale = base.bumpScale;
+      mat.roughnessMap = base.roughnessMap;
+      mat.needsUpdate = true;
+    }
+  });
+}
+
 /**
- * Applies every piece of Smart3DLayerData to a freshly built model: explode,
- * per-part visibility, PBR overrides, and the selection outline.
- *
- * The model is rebuilt from its factory on every render, so writing overrides
- * straight onto the instance is non-destructive — nothing persists into the
- * factory or the saved spec.
+ * Applies every piece of Smart3DLayerData idempotently to a model (either
+ * freshly built or leased across interactive slider frames): joints, explode,
+ * per-part visibility, material presets / procedural textures, and selection outline.
  */
 export function applySmart3DState(
   root: THREE.Group,
   data: Smart3DLayerData,
   mode: "coaxial" | "radial",
-  axisSocketId?: string
+  axisSocketId?: string,
+  joints?: Smart3DJointSpec[]
 ): void {
   const runtime = readSculptRuntime(root);
   if (!runtime) return;
 
-  applyExplode(computeAnchors(root, mode, axisSocketId), data.explodeFactor, data.partOverrides);
+  clearSelectionHighlight(root);
+
+  // Restore rest transform for every node before composing joints + explode.
+  for (const node of Object.values(runtime.nodes)) {
+    if (!node.userData.__restTransform) {
+      node.userData.__restTransform = {
+        pos: node.position.clone(),
+        quat: node.quaternion.clone(),
+      };
+    } else {
+      const rest = node.userData.__restTransform as { pos: THREE.Vector3; quat: THREE.Quaternion };
+      node.position.copy(rest.pos);
+      node.quaternion.copy(rest.quat);
+    }
+  }
+
+  let anchors = root.userData.__explodeAnchors as PartAnchor[] | undefined;
+  if (!anchors) {
+    anchors = computeAnchors(root, mode, axisSocketId);
+    root.userData.__explodeAnchors = anchors;
+  }
+
+  const effectiveJoints = joints && joints.length > 0 ? joints : readModelJoints(root);
+  applyJointPoses(runtime, effectiveJoints, data.jointValues);
+  applyExplode(anchors, data.explodeFactor, data.partOverrides, true);
 
   for (const [id, node] of Object.entries(runtime.nodes)) {
     const ov = data.partOverrides[id];
     if (ov?.visible === false) node.visible = false;
-
-    const recolour = ov && (ov.color || ov.roughness !== undefined || ov.metalness !== undefined);
-    if (recolour) {
-      node.traverse((child) => {
-        const mesh = child as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        const mat = mesh.material as THREE.MeshStandardMaterial;
-        if (!mat || !("color" in mat)) return;
-        if (ov.color) mat.color.set(ov.color);
-        if (ov.roughness !== undefined) mat.roughness = ov.roughness;
-        if (ov.metalness !== undefined) mat.metalness = ov.metalness;
-      });
-    }
-
+    applyMaterialOverride(node, ov);
     if (data.selectedPartId === id) addSelectionHighlight(node);
   }
 }

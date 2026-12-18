@@ -3,13 +3,19 @@
  * is never modified: filters and tint are applied only inside the cutout alpha.
  */
 export function createTintedCanvas(
-  image: HTMLImageElement,
+  image: HTMLImageElement | HTMLCanvasElement,
   tint: string | null | undefined,
   strength: number,
   tone?: { brightness?: number; contrast?: number; saturation?: number }
 ): HTMLCanvasElement {
-  const width = Math.max(1, image.naturalWidth || image.width);
-  const height = Math.max(1, image.naturalHeight || image.height);
+  const width = Math.max(
+    1,
+    image instanceof HTMLImageElement ? image.naturalWidth || image.width : image.width
+  );
+  const height = Math.max(
+    1,
+    image instanceof HTMLImageElement ? image.naturalHeight || image.height : image.height
+  );
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

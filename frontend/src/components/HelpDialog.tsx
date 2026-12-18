@@ -58,7 +58,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4"
       onMouseDown={onClose}
     >
       <div
@@ -68,12 +68,12 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
         tabIndex={-1}
         aria-labelledby="help-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)]"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3)"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-(--border-subtle) px-5 py-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="h-5 w-5 text-[var(--accent-text)]" />
-            <h2 id="help-title" className="text-base font-bold text-[var(--text-primary)]">
+            <HelpCircle className="h-5 w-5 text-(--accent-text)" />
+            <h2 id="help-title" className="text-base font-bold text-(--text-primary)">
               Shortcuts &amp; Quick Guide
             </h2>
           </div>
@@ -81,7 +81,7 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
             type="button"
             onClick={onClose}
             aria-label="Close help dialog"
-            className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded text-(--text-muted) hover:text-(--text-primary)"
           >
             <X className="h-4 w-4" />
           </button>
@@ -89,15 +89,15 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-              <Keyboard className="h-4 w-4 text-[var(--accent-text)]" />
+            <div className="flex items-center gap-1.5 font-medium text-(--text-primary)">
+              <Keyboard className="h-4 w-4 text-(--accent-text)" />
               Keyboard Navigation
             </div>
-            <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+            <div className="divide-y divide-(--border-subtle) rounded-lg border border-(--border-subtle) bg-(--bg-canvas)">
               {shortcutList.map((row) => (
                 <div key={row.action} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <span className="text-[var(--text-secondary)]">{row.action}</span>
-                  <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-0.5 font-mono text-xs text-[var(--text-primary)]">
+                  <span className="text-(--text-secondary)">{row.action}</span>
+                  <kbd className="shrink-0 rounded border border-(--border-subtle) bg-(--bg-panel) px-2 py-0.5 font-mono text-xs text-(--text-primary)">
                     {row.keys}
                   </kbd>
                 </div>
@@ -105,29 +105,29 @@ export function HelpDialog({ preferences, onOpenPreferences, onClose }: HelpDial
             </div>
           </div>
 
-          <div className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[var(--text-secondary)]">
-            <div className="font-medium text-[var(--text-primary)]">Workflow Tips</div>
+          <div className="space-y-1.5 rounded-lg border border-(--border-subtle) bg-(--bg-canvas) p-3 text-(--text-secondary)">
+            <div className="font-medium text-(--text-primary)">Workflow Tips</div>
             <p>• Use Click Grab + Shift-click to include parts, Alt-click to exclude, Enter to extract.</p>
             <p>• Double-click any text layer to edit inline; use Inspector X/Y/W/H for keyboard placement.</p>
             <p>• Projects autosave to IndexedDB; use Export → Save Project Archive (.layercraft.json) for portable backups.</p>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-5 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-(--border-subtle) px-5 py-3">
           <button
             type="button"
             onClick={() => {
               onClose();
               onOpenPreferences();
             }}
-            className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)]"
+            className="min-h-8 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-primary) hover:border-(--accent-border)"
           >
             Customize Shortcuts
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-8 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+            className="min-h-8 rounded-md bg-(--accent) px-4 text-xs font-medium text-white hover:bg-(--accent-hover)"
           >
             Close
           </button>

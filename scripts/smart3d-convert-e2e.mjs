@@ -118,6 +118,12 @@ try {
     .waitFor({ timeout: 20000 });
   check("conversion completed", true);
 
+  check(
+    "geometry evidence controls shown",
+    await page.getByRole("button", { name: "Add local depth estimate" }).isVisible() &&
+      await page.getByRole("button", { name: "Use side-view image" }).isVisible()
+  );
+
   const text = await page.locator("body").innerText();
   check("silhouette layer selected", /Object from cutout/.test(text));
   check("honest provenance shown", /Derived from your object/.test(text));

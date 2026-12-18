@@ -28,6 +28,7 @@ import { PreferencesDialog } from "@/components/PreferencesDialog";
 import { PreflightDialog } from "@/components/PreflightDialog";
 import { RecentProjectsDialog } from "@/components/RecentProjectsDialog";
 import { StepTimelineDialog } from "@/components/StepTimelineDialog";
+import { EditHistoryDialog } from "@/components/EditHistoryDialog";
 import { UnflattenDialog } from "@/components/UnflattenDialog";
 import { DEFAULT_SMART3D_LIGHTING, renderSmart3D } from "@/lib/smart3d/engine";
 import {
@@ -154,7 +155,7 @@ const CanvasStage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex flex-1 items-center justify-center bg-[var(--bg-canvas)] text-xs text-[var(--text-muted)]">
+      <div className="flex flex-1 items-center justify-center bg-(--bg-canvas) text-xs text-(--text-muted)">
         Initializing Konva canvas...
       </div>
     ),
@@ -194,7 +195,7 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4"
       onMouseDown={onCancel}
     >
       <div
@@ -204,15 +205,15 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
         aria-labelledby="confirm-title"
         aria-describedby="confirm-message"
         onMouseDown={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] p-5 shadow-[var(--shadow-e3)]"
+        className="w-full max-w-md rounded-xl border border-(--border-subtle) bg-(--bg-overlay) p-5 shadow-(--shadow-e3)"
       >
         <div className="flex items-start gap-3">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warning)]" />
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-(--warning)" />
           <div>
-            <h2 id="confirm-title" className="text-base font-bold text-[var(--text-primary)]">
+            <h2 id="confirm-title" className="text-base font-bold text-(--text-primary)">
               {state.title}
             </h2>
-            <p id="confirm-message" className="mt-2 text-sm text-[var(--text-secondary)]">
+            <p id="confirm-message" className="mt-2 text-sm text-(--text-secondary)">
               {state.message}
             </p>
           </div>
@@ -222,7 +223,7 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
             <button
               type="button"
               onClick={state.extraAction.onClick}
-              className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="min-h-10 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-secondary) hover:text-(--text-primary)"
             >
               {state.extraAction.label}
             </button>
@@ -231,14 +232,14 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
+            className="min-h-10 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-3 text-xs font-medium text-(--text-primary)"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={state.onConfirm}
-            className="min-h-10 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+            className="min-h-10 rounded-md bg-(--accent) px-3 text-xs font-medium text-white hover:bg-(--accent-hover)"
           >
             {state.confirmLabel}
           </button>
@@ -252,23 +253,23 @@ function Toast({ toast, onDismiss }: { toast: ToastState; onDismiss: () => void 
   return (
     <div
       role={toast.kind === "error" ? "alert" : "status"}
-      className={`fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-2 rounded-xl border bg-[var(--bg-overlay)] px-3 py-2.5 text-xs shadow-[var(--shadow-e3)] ${
+      className={`fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-2 rounded-xl border bg-(--bg-overlay) px-3 py-2.5 text-xs shadow-(--shadow-e3) ${
         toast.kind === "error"
-          ? "border-[var(--danger)]/60 text-[var(--text-primary)]"
-          : "border-[var(--success)]/60 text-[var(--text-primary)]"
+          ? "border-(--danger)/60 text-(--text-primary)"
+          : "border-(--success)/60 text-(--text-primary)"
       }`}
     >
       {toast.kind === "error" ? (
-        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]" />
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-(--danger)" />
       ) : (
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-(--success)" />
       )}
       <span className="min-w-0 flex-1">{toast.message}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-(--text-muted) hover:text-(--text-primary)"
       >
         <X className="h-4 w-4" />
       </button>
@@ -317,6 +318,7 @@ export function EditorShell() {
     setInpaintMode,
     undo,
     redo,
+    clearEditorHistory,
     alignLayers,
     distributeLayers,
     reorderLayerRelative,
@@ -360,6 +362,7 @@ export function EditorShell() {
   const [preflightOpen, setPreflightOpen] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [editHistoryOpen, setEditHistoryOpen] = useState(false);
   const [unflattenOpen, setUnflattenOpen] = useState(false);
   const [mobileDrawer, setMobileDrawer] = useState<"none" | "layers" | "inspector">("none");
   const [preferences, setPreferences] = useState<AppPreferences>(() => loadPreferences());
@@ -1238,7 +1241,7 @@ export function EditorShell() {
   // for everything below.
   if (!hydrated || !project) {
     return (
-      <main className="flex min-h-screen w-full items-center justify-center bg-[var(--bg-canvas)] text-xs text-[var(--text-muted)]">
+      <main className="flex min-h-screen w-full items-center justify-center bg-(--bg-canvas) text-xs text-(--text-muted)">
         Restoring workspace...
       </main>
     );
@@ -1776,6 +1779,7 @@ export function EditorShell() {
         origin: "smart3d",
       };
       commitNewLayer(layer);
+      showInspector();
       updateObjectLayer(obj.id, { visible: false }, true);
       setToast({
         kind: "success",
@@ -1851,6 +1855,7 @@ export function EditorShell() {
       origin: "smart3d",
     };
     commitNewLayer(layer);
+    showInspector();
     setToast({
       kind: "success",
       message: `${def.label} 3D Smart Layer added. Orbit, explode and recolour its parts in Properties.`,
@@ -2277,7 +2282,7 @@ export function EditorShell() {
       onDelete={deleteLayer}
       className={
         mobileDrawer === "inspector"
-          ? "fixed inset-x-0 bottom-0 z-40 flex h-[60vh] max-h-[60vh] rounded-t-xl border-t border-[var(--border-subtle)] shadow-[var(--shadow-e3)] sm:inset-y-0 sm:right-0 sm:left-auto sm:h-auto sm:max-h-none sm:rounded-none sm:border-l sm:border-t-0 lg:static lg:shadow-none"
+          ? "fixed inset-x-0 bottom-0 z-40 flex h-[60vh] max-h-[60vh] rounded-t-xl border-t border-(--border-subtle) shadow-(--shadow-e3) sm:inset-y-0 sm:right-0 sm:left-auto sm:h-auto sm:max-h-none sm:rounded-none sm:border-l sm:border-t-0 lg:static lg:shadow-none"
           : "hidden lg:flex"
       }
     />
@@ -2402,6 +2407,7 @@ export function EditorShell() {
       category: "3D",
       onRun: () => handleAddSmart3DLayer(model.id),
     })),
+    { id: "edit-history", label: "Open Edit History", category: "Edit", onRun: () => setEditHistoryOpen(true) },
     { id: "view-properties", label: "Open Tool Properties (left panel)", category: "View", onRun: () => handleOpenProperties() },
     { id: "view-reset-toolbars", label: "Reset Floating Toolbar Layout", category: "View", onRun: handleResetToolbarLayouts },
     { id: "view-original", label: "Toggle Original Image Overlay", category: "View", onRun: () => setShowOriginalOverlay(!showOriginalOverlay) },
@@ -2488,7 +2494,7 @@ export function EditorShell() {
   return (
     <>
       <div
-        className="flex h-dvh w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+        className="flex h-dvh w-full flex-col overflow-hidden bg-(--bg-canvas) text-(--text-primary)"
         data-app-root="true"
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
@@ -2548,6 +2554,7 @@ export function EditorShell() {
             disabled={jobProgress.active || merging}
             positionActive={positionToolOpen}
             onOpenPosition={positionToolOpen ? () => setPositionToolOpen(false) : openPositionTool}
+            onOpenHistory={() => setEditHistoryOpen(true)}
           />
 
           {preferences.toolbars.layers.visible ? (
@@ -2575,7 +2582,7 @@ export function EditorShell() {
               }
               className={
               mobileDrawer === "layers"
-                ? "fixed inset-x-0 bottom-0 z-40 h-[60vh] max-h-[60vh] rounded-t-xl border-t border-[var(--border-subtle)] shadow-[var(--shadow-e3)] sm:inset-y-0 sm:left-0 sm:right-auto sm:h-auto sm:max-h-none sm:rounded-none sm:border-t-0 lg:static lg:shadow-none"
+                ? "fixed inset-x-0 bottom-0 z-40 h-[60vh] max-h-[60vh] rounded-t-xl border-t border-(--border-subtle) shadow-(--shadow-e3) sm:inset-y-0 sm:left-0 sm:right-auto sm:h-auto sm:max-h-none sm:rounded-none sm:border-t-0 lg:static lg:shadow-none"
                 : "hidden lg:flex"
               }
             />
@@ -2604,11 +2611,11 @@ export function EditorShell() {
               */}
               {isBlankProject(project) && !dropActive ? (
                 <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6">
-                  <div className="pointer-events-auto w-full max-w-sm rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/95 px-6 py-5 text-center shadow-[var(--shadow-e2)]">
-                    <p className="text-sm font-medium text-[var(--text-primary)]">
+                  <div className="pointer-events-auto w-full max-w-sm rounded-xl border border-dashed border-(--border-strong) bg-(--bg-panel)/95 px-6 py-5 text-center shadow-(--shadow-e2)">
+                    <p className="text-sm font-medium text-(--text-primary)">
                       {uploading ? "Opening image…" : "Drop an image to start"}
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+                    <p className="mt-1 text-xs leading-5 text-(--text-muted)">
                       PNG, JPG or WebP becomes the canvas.
                     </p>
                     <button
@@ -2616,12 +2623,12 @@ export function EditorShell() {
                       disabled={uploading}
                       aria-busy={uploading}
                       onClick={() => imageInputRef.current?.click()}
-                      className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-4 text-xs font-medium text-white shadow-[var(--shadow-e1)] hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-md border border-(--accent) bg-(--accent) px-4 text-xs font-medium text-white shadow-(--shadow-e1) hover:border-(--accent-hover) hover:bg-(--accent-hover) disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <ImagePlus className="h-4 w-4" />
                       {uploading ? "Opening…" : "Import image"}
                     </button>
-                    <p className="mt-2 text-xs leading-4 text-[var(--text-muted)]">
+                    <p className="mt-2 text-xs leading-4 text-(--text-muted)">
                       …or drag and drop anywhere. You can also draw with the tools on the left.
                     </p>
                   </div>
@@ -2734,10 +2741,10 @@ export function EditorShell() {
 
       {/* Drop target feedback. Covers the window so a drop is never a miss. */}
       {dropActive ? (
-        <div className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center bg-[var(--scrim)] p-8 backdrop-blur-[2px]">
-          <div className="rounded-2xl border-2 border-dashed border-[var(--accent)] bg-[var(--bg-overlay)] px-10 py-8 text-center shadow-[var(--shadow-e3)]">
-            <p className="text-sm font-medium text-[var(--text-primary)]">Drop to open</p>
-            <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+        <div className="pointer-events-none fixed inset-0 z-70 flex items-center justify-center bg-(--scrim) p-8 backdrop-blur-[2px]">
+          <div className="rounded-2xl border-2 border-dashed border-(--accent) bg-(--bg-overlay) px-10 py-8 text-center shadow-(--shadow-e3)">
+            <p className="text-sm font-medium text-(--text-primary)">Drop to open</p>
+            <p className="mt-1 text-xs leading-5 text-(--text-muted)">
               {isBlankProject(project)
                 ? "The image becomes your canvas."
                 : "The image is placed as a new layer."}
@@ -2793,6 +2800,18 @@ export function EditorShell() {
           onClose={() => setRecentOpen(false)}
           onOpen={(id) => void handleOpenRecent(id)}
           onChanged={refreshRecents}
+        />
+      ) : null}
+      {editHistoryOpen ? (
+        <EditHistoryDialog
+          past={past}
+          future={future}
+          project={project ? { id: project.id, width: project.width, height: project.height } : null}
+          canRedo={future.length > 0}
+          onClose={() => setEditHistoryOpen(false)}
+          onUndo={undo}
+          onRedo={redo}
+          onClear={() => clearEditorHistory()}
         />
       ) : null}
       {historyOpen ? (

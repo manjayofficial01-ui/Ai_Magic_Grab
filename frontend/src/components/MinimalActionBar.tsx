@@ -21,12 +21,12 @@ interface MinimalActionBarProps {
 }
 
 const button =
-  "inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-8 items-center gap-1.5 rounded-md border border-(--border-subtle) bg-(--bg-panel) px-2.5 text-xs font-medium text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary) disabled:cursor-not-allowed disabled:opacity-40";
 
 /* F06: at narrow widths the labels hide, so the 1.24:1 subtle border would
    leave icon-only controls with no visible boundary. Use the 3%+ border. */
 const iconOnlySafe =
-  "border-[var(--border-strong)] sm:border-[var(--border-subtle)]";
+  "border-(--border-strong) sm:border-(--border-subtle)";
 
 export function MinimalActionBar({
   busy,
@@ -44,8 +44,8 @@ export function MinimalActionBar({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3">
-      <span className="hidden min-w-0 flex-1 truncate text-xs text-[var(--text-muted)] md:block">
+    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-(--border-subtle) bg-(--bg-panel) px-3">
+      <span className="hidden min-w-0 flex-1 truncate text-xs text-(--text-muted) md:block">
         {toolHint}
       </span>
       <div className="ml-auto flex items-center gap-1.5 md:ml-0">
@@ -90,7 +90,7 @@ export function MinimalActionBar({
             <div
               role="menu"
               aria-label="3D Smart Layer models"
-              className="absolute right-0 top-9 z-30 w-60 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] p-1 shadow-lg"
+              className="absolute right-0 top-9 z-30 w-60 rounded-md border border-(--border-strong) bg-(--bg-panel) p-1 shadow-lg"
             >
               {SMART3D_ADDABLE_MODELS.map((model) => (
                 <button
@@ -101,10 +101,10 @@ export function MinimalActionBar({
                     setMenuOpen(false);
                     onAddSmart3D(model.id);
                   }}
-                  className="block w-full rounded px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                  className="block w-full rounded px-2 py-1.5 text-left text-xs text-(--text-primary) hover:bg-(--bg-elevated)"
                 >
                   <span className="block font-medium">{model.label}</span>
-                  <span className="block text-[11px] text-[var(--text-muted)]">{model.description}</span>
+                  <span className="block text-[11px] text-(--text-muted)">{model.description}</span>
                 </button>
               ))}
             </div>
@@ -118,7 +118,7 @@ export function MinimalActionBar({
           type="button"
           disabled={busy || disabled}
           onClick={onExtractAll}
-          className={`${button} ${hasLayers ? "border-[var(--border-strong)] text-[var(--text-primary)]" : ""}`}
+          className={`${button} ${hasLayers ? "border-(--border-strong) text-(--text-primary)" : ""}`}
           title="Extract all objects and text"
           aria-label="Extract all objects and text"
         >

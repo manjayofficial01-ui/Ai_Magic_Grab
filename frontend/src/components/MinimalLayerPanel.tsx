@@ -51,7 +51,7 @@ interface MinimalLayerPanelProps {
 }
 
 const iconButton =
-  "inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-25";
+  "inline-flex h-7 w-7 items-center justify-center rounded text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-25";
 
 export function MinimalLayerPanel({
   project,
@@ -97,18 +97,18 @@ export function MinimalLayerPanel({
 
   return (
     <aside
-      className={`${collapsed ? "w-11 sm:w-11" : "w-full sm:w-56"} shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-panel)] ${className}`}
+      className={`${collapsed ? "w-11 sm:w-11" : "w-full sm:w-56"} shrink-0 flex-col border-r border-(--border-subtle) bg-(--bg-panel) ${className}`}
     >
-      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--border-strong)] sm:hidden" />
+      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-(--border-strong) sm:hidden" />
       {collapsed ? (
-        <div className="flex h-11 shrink-0 items-center justify-center border-b border-[var(--border-subtle)]">
+        <div className="flex h-11 shrink-0 items-center justify-center border-b border-(--border-subtle)">
           <button
             type="button"
             onClick={onToggleCollapsed}
             aria-label="Expand layers panel"
             aria-expanded={false}
             title="Show layers panel"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </button>
@@ -116,9 +116,9 @@ export function MinimalLayerPanel({
       ) : null}
       {!collapsed ? (
         <>
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] px-3">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-(--border-subtle) px-3">
         <span className="text-xs font-medium">Layers</span>
-        <span className="font-mono text-xs text-[var(--text-muted)]">{count}</span>
+        <span className="font-mono text-xs text-(--text-muted)">{count}</span>
         <div className="ml-auto flex items-center gap-0.5">
           {selectedLayerIds.length > 1 ? (
             <>
@@ -128,7 +128,7 @@ export function MinimalLayerPanel({
               <button
                 type="button"
                 onClick={onMerge}
-                className="h-6 rounded bg-[var(--accent)] px-2 text-xs font-medium text-white"
+                className="h-6 rounded bg-(--accent) px-2 text-xs font-medium text-white"
               >
                 Merge
               </button>
@@ -175,7 +175,7 @@ export function MinimalLayerPanel({
           technology and from the keyboard. */}
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2" role="list" aria-label="Layers">
         {ordered.length === 0 ? (
-          <p className="px-2 py-6 text-center text-xs text-[var(--text-muted)]">No layers yet.</p>
+          <p className="px-2 py-6 text-center text-xs text-(--text-muted)">No layers yet.</p>
         ) : null}
 
         {ordered.map((id, index) => {
@@ -209,22 +209,22 @@ export function MinimalLayerPanel({
               }}
               className={`group flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 ${
                 selected
-                  ? "border-[var(--accent)] bg-[var(--bg-elevated)]"
-                  : "border-transparent bg-[var(--bg-canvas)] hover:bg-[var(--bg-elevated)]"
+                  ? "border-(--accent) bg-(--bg-elevated)"
+                  : "border-transparent bg-(--bg-canvas) hover:bg-(--bg-elevated)"
               } ${draggedId === id ? "opacity-40" : ""}`}
             >
-              <div className="checkerboard-bg flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--border-subtle)]">
+              <div className="checkerboard-bg flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-(--border-subtle)">
                 {object ? (
                   <AssetThumb assetRef={object.imageUrl} className="max-h-full max-w-full object-contain" />
                 ) : (
-                  <Type className="h-4 w-4 text-[var(--text-secondary)]" />
+                  <Type className="h-4 w-4 text-(--text-secondary)" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className={`truncate text-xs ${selected ? "font-medium" : ""}`}>
                   {text ? text.text || text.name : layer.name}
                 </div>
-                <div className="truncate text-xs leading-4 text-[var(--text-muted)]">
+                <div className="truncate text-xs leading-4 text-(--text-muted)">
                   {text ? text.fontFamily : `${Math.round(layer.width)}×${Math.round(layer.height)}`}
                 </div>
               </div>
@@ -243,7 +243,7 @@ export function MinimalLayerPanel({
                 <button type="button" onClick={(e) => { e.stopPropagation(); onToggleLock(id); }} title={layer.locked ? "Unlock" : "Lock"} aria-label={`${layer.locked ? "Unlock" : "Lock"} ${layer.name}`} className={iconButton}>
                   {layer.locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
                 </button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(id); }} title="Delete" aria-label={`Delete ${layer.name}`} className={`${iconButton} hover:text-[var(--danger)]`}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(id); }} title="Delete" aria-label={`Delete ${layer.name}`} className={`${iconButton} hover:text-(--danger)`}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -258,11 +258,11 @@ export function MinimalLayerPanel({
           onClick={(event) => rowClick("background", event)}
           className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 ${
             selectedLayerIds.includes("background")
-              ? "border-[var(--accent)] bg-[var(--bg-elevated)]"
-              : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+              ? "border-(--accent) bg-(--bg-elevated)"
+              : "border-(--border-subtle) bg-(--bg-canvas)"
           }`}
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--border-subtle)]">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-(--border-subtle)">
             <AssetThumb
               assetRef={project.background.cleanPlateUrl || project.background.imageUrl}
               className="h-full w-full object-cover"
@@ -270,7 +270,7 @@ export function MinimalLayerPanel({
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs">Background</div>
-            <div className="flex items-center gap-1 text-xs leading-4 text-[var(--text-muted)]">
+            <div className="flex items-center gap-1 text-xs leading-4 text-(--text-muted)">
               <ImageIcon className="h-2.5 w-2.5" /> Base
             </div>
           </div>

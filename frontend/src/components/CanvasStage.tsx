@@ -18,7 +18,7 @@ import type Konva from "konva";
 import { resolveAssetUrl } from "@/lib/assetStore";
 import { ensureWebFontLoaded } from "@/lib/fonts";
 import { createTintedCanvas } from "@/lib/tint";
-import { renderSmart3D } from "@/lib/smart3d/engine";
+import { getSmart3DLiveCanvas, renderSmart3D } from "@/lib/smart3d/engine";
 import { localPointToNdc, pickSmart3DPart } from "@/lib/smart3d/raycast";
 import { clearWarpCache, renderWarpedText, translateWarp, warpSize } from "@/lib/warp";
 import { computeSmartSnapping, type DragSnap, type RectBounds, type SnapOutcome } from "@/lib/snapGuides";
@@ -443,25 +443,29 @@ function KonvaObjectNode({
   onPickPart?: (localX: number, localY: number) => void;
 }) {
   const img = useCorsImage(layer.imageUrl);
+  const liveCanvas = layer.smart3d
+    ? getSmart3DLiveCanvas(layer.smart3d, layer.width, layer.height)
+    : null;
+  const sourceImage = liveCanvas ?? img;
   const hasTone =
     (layer.brightness ?? 0) !== 0 ||
     (layer.contrast ?? 0) !== 0 ||
     (layer.saturation ?? 0) !== 0;
   const tinted = useMemo(
     () =>
-      img && ((layer.tint && layer.tintStrength > 0) || hasTone)
-        ? createTintedCanvas(img, layer.tint, layer.tintStrength ?? 0.8, {
+      sourceImage && ((layer.tint && layer.tintStrength > 0) || hasTone)
+        ? createTintedCanvas(sourceImage, layer.tint, layer.tintStrength ?? 0.8, {
             brightness: layer.brightness,
             contrast: layer.contrast,
             saturation: layer.saturation,
           })
         : null,
-    [img, layer.tint, layer.tintStrength, layer.brightness, layer.contrast, layer.saturation, hasTone]
+    [sourceImage, layer.tint, layer.tintStrength, layer.brightness, layer.contrast, layer.saturation, hasTone]
   );
   return (
     <KonvaImage
       ref={(node) => registerNode(layer.id, node)}
-      image={tinted ?? img ?? undefined}
+      image={tinted ?? sourceImage ?? undefined}
       globalCompositeOperation={layer.blendMode || "source-over"}
       x={layer.x}
       y={layer.y}
@@ -2135,7 +2139,7 @@ export function CanvasStage({
         <div
           ref={brushCursorRef}
           aria-hidden="true"
-          className="pointer-events-none absolute z-20 rounded-full border border-white opacity-0 shadow-[var(--shadow-focus-ring)]"
+          className="pointer-events-none absolute z-20 rounded-full border border-white opacity-0 shadow-(--shadow-focus-ring)"
           style={{
             width: Math.max(
               6,
@@ -2148,14 +2152,14 @@ export function CanvasStage({
             transform: "translate(-50%, -50%)",
           }}
         >
-          <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--bg-overlay)] px-1 py-0.5 font-mono text-xs leading-none text-[var(--text-primary)] shadow-[var(--shadow-e2)]">
+          <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-(--bg-overlay) px-1 py-0.5 font-mono text-xs leading-none text-(--text-primary) shadow-(--shadow-e2)">
             {paintMode !== "off" ? brushSize : grabBrushSize} px
           </span>
         </div>
       ) : null}
 
       {toolMode === "brush_grab" && !selectionMaskUrl ? (
-        <div className="absolute bottom-10 left-3 z-30 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-overlay)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-e2)]">
+        <div className="absolute bottom-10 left-3 z-30 flex flex-wrap items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-overlay) px-2.5 py-1.5 text-xs text-(--text-primary) shadow-(--shadow-e2)">
           <span className="font-medium">Brush</span>
           <input
             type="range"
@@ -2164,10 +2168,10 @@ export function CanvasStage({
             step={2}
             value={grabBrushSize}
             onChange={(event) => setGrabBrushSize(Number(event.target.value))}
-            className="w-28 accent-[var(--accent)]"
+            className="w-28 accent-(--accent)"
             aria-label="Brush Grab size in pixels"
           />
-          <span className="w-12 text-right font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+          <span className="w-12 text-right font-mono text-xs tabular-nums text-(--text-secondary)">
             {grabBrushSize} px
           </span>
         </div>
@@ -2177,20 +2181,20 @@ export function CanvasStage({
         <div
           ref={selectionBar.barRef}
           style={floatingBarStyle(selectionBar.pos, "min(600px, calc(100% - 16px))")}
-          className={`absolute z-30 rounded-xl border border-[var(--accent-border)]/50 bg-[var(--bg-overlay)] px-3 py-2 text-xs text-[var(--text-primary)] shadow-[var(--shadow-e3)] ${
-            selectionBar.docked ? "bottom-11 left-2 right-2 mx-auto max-w-[600px]" : ""
+          className={`absolute z-30 rounded-xl border border-(--accent-border)/50 bg-(--bg-overlay) px-3 py-2 text-xs text-(--text-primary) shadow-(--shadow-e3) ${
+            selectionBar.docked ? "bottom-11 left-2 right-2 mx-auto max-w-150" : ""
           }`}
         >
           <div className="flex flex-wrap items-center gap-2">
             <DragHandle {...selectionBar.dragHandleProps} label="selection toolbar" />            <span className="font-medium">{selectionLabel || "Object"}</span>
-            <span className="text-[var(--text-secondary)]">
+            <span className="text-(--text-secondary)">
               {Math.round(Math.max(0, Math.min(1, selectionConfidence)) * 100)}% match
             </span>
-                          <span className="hidden text-[var(--text-secondary)] lg:inline">
+                          <span className="hidden text-(--text-secondary) lg:inline">
                 · Is this the object you want?
               </span>
             <div className="ml-auto flex items-center gap-1.5">
-              <span className="text-[var(--text-secondary)]">Colour</span>
+              <span className="text-(--text-secondary)">Colour</span>
               {["#22c55e", "#38bdf8", "#f59e0b", "#e879f9"].map((colour) => (
                 <button
                   key={colour}
@@ -2201,7 +2205,7 @@ export function CanvasStage({
                   className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 ${
                     selectionColor === colour
                       ? "border-white"
-                      : "border-[var(--border-subtle)]"
+                      : "border-(--border-subtle)"
                   }`}
                   style={{ backgroundColor: colour }}
                 />
@@ -2216,8 +2220,8 @@ export function CanvasStage({
               onClick={() => setPaintMode(paintMode === "add" ? "off" : "add")}
               className={`min-h-7 rounded-md border px-2 text-xs font-medium ${
                 paintMode === "add"
-                  ? "border-[var(--accent-border)] bg-[var(--accent)] text-white"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                  ? "border-(--accent-border) bg-(--accent) text-white"
+                  : "border-(--border-subtle) bg-(--bg-elevated) text-(--text-secondary)"
               }`}
             >
               Add
@@ -2228,15 +2232,15 @@ export function CanvasStage({
               onClick={() => setPaintMode(paintMode === "remove" ? "off" : "remove")}
               className={`min-h-7 rounded-md border px-2 text-xs font-medium ${
                 paintMode === "remove"
-                  ? "border-[var(--accent-border)] bg-[var(--accent)] text-white"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                  ? "border-(--accent-border) bg-(--accent) text-white"
+                  : "border-(--border-subtle) bg-(--bg-elevated) text-(--text-secondary)"
               }`}
             >
               Remove
             </button>
-            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+            <label className="flex items-center gap-1.5 text-xs text-(--text-secondary)">
               Brush
-              <span className="font-mono text-xs tabular-nums text-[var(--text-primary)]">
+              <span className="font-mono text-xs tabular-nums text-(--text-primary)">
                 {brushSize}px
               </span>
               <input
@@ -2246,11 +2250,11 @@ export function CanvasStage({
                 step={2}
                 value={brushSize}
                 onChange={(event) => setBrushSize(Number(event.target.value))}
-                className="w-20 accent-[var(--accent)]"
+                className="w-20 accent-(--accent)"
                 aria-label="Brush size in pixels"
               />
             </label>
-            <span className="min-w-0 flex-1 truncate text-xs text-[var(--text-secondary)]">
+            <span className="min-w-0 flex-1 truncate text-xs text-(--text-secondary)">
               {paintMode === "off"
                 ? "Paint over the image to refine the area"
                 : paintMode === "add"
@@ -2260,14 +2264,14 @@ export function CanvasStage({
             <button
               type="button"
               onClick={() => onCancelSelection?.()}
-              className="min-h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="min-h-7 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-2.5 text-xs font-medium text-(--text-secondary) hover:text-(--text-primary)"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={() => onCommitSelection?.()}
-              className="min-h-7 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+              className="min-h-7 rounded-md bg-(--accent) px-3 text-xs font-medium text-white hover:bg-(--accent-hover)"
             >
               Grab object
             </button>
@@ -2278,7 +2282,7 @@ export function CanvasStage({
       {selectionBusy ? (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-11 left-2 right-2 z-30 mx-auto w-max max-w-[600px] rounded-full border border-[var(--accent-border)]/50 bg-[var(--bg-overlay)] px-3 py-1 text-center text-xs text-[var(--text-secondary)] shadow-[var(--shadow-e2)]"
+          className="pointer-events-none absolute bottom-11 left-2 right-2 z-30 mx-auto w-max max-w-150 rounded-full border border-(--accent-border)/50 bg-(--bg-overlay) px-3 py-1 text-center text-xs text-(--text-secondary) shadow-(--shadow-e2)"
         >
           Finding the object area…
         </div>
@@ -2335,7 +2339,7 @@ export function CanvasStage({
             transform: `rotate(${editingTextLayer.rotation}deg)`,
             transformOrigin: "top left",
           }}
-          className="z-30 resize-none rounded border border-[var(--accent-border)] bg-[var(--bg-overlay)] p-0.5"
+          className="z-30 resize-none rounded border border-(--accent-border) bg-(--bg-overlay) p-0.5"
         />
       ) : null}
 

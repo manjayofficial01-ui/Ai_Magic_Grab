@@ -30,16 +30,16 @@ export function MinimalStatusBanner({
 
   if (job.error) {
     return (
-      <div role="alert" className="pointer-events-auto absolute left-1/2 top-3 z-30 flex w-max max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--bg-panel)] px-3 py-2 text-xs shadow-[var(--shadow-e2)]">
-        <AlertCircle className="h-4 w-4 shrink-0 text-[var(--danger)]" />
-        <span className="truncate text-[var(--text-primary)]">{job.error}</span>
+      <div role="alert" className="pointer-events-auto absolute left-1/2 top-3 z-30 flex w-max max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-lg border border-(--danger)/40 bg-(--bg-panel) px-3 py-2 text-xs shadow-(--shadow-e2)">
+        <AlertCircle className="h-4 w-4 shrink-0 text-(--danger)" />
+        <span className="truncate text-(--text-primary)">{job.error}</span>
         {onDismissError ? (
           <button
             type="button"
             onClick={onDismissError}
             aria-label="Dismiss error"
             title="Dismiss"
-            className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
           >
             <X className="h-4 w-4" />
           </button>
@@ -49,16 +49,16 @@ export function MinimalStatusBanner({
   }
 
   return (
-    <div role="status" aria-live="polite" className="pointer-events-auto absolute left-1/2 top-3 z-30 flex w-max max-w-[90%] -translate-x-1/2 items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs shadow-[var(--shadow-e2)]">
-      <Loader2 className="h-4 w-4 animate-spin text-[var(--text-secondary)]" />
-      <span className="max-w-64 truncate text-[var(--text-primary)]">{job.message || "Working…"}</span>
-      <span className="font-mono text-xs text-[var(--text-muted)]">{job.progress}%</span>
+    <div role="status" aria-live="polite" className="pointer-events-auto absolute left-1/2 top-3 z-30 flex w-max max-w-[90%] -translate-x-1/2 items-center gap-3 rounded-lg border border-(--border-subtle) bg-(--bg-panel) px-3 py-2 text-xs shadow-(--shadow-e2)">
+      <Loader2 className="h-4 w-4 animate-spin text-(--text-secondary)" />
+      <span className="max-w-64 truncate text-(--text-primary)">{job.message || "Working…"}</span>
+      <span className="font-mono text-xs text-(--text-muted)">{job.progress}%</span>
       {onCancel ? (
         <button
           type="button"
           onClick={onCancel}
           disabled={cancelling}
-          className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+          className="text-xs text-(--text-secondary) hover:text-(--text-primary) disabled:opacity-40"
         >
           {cancelling ? "Stopping" : "Stop"}
         </button>

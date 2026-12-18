@@ -141,7 +141,7 @@ async function copyText(value: string): Promise<boolean> {
 }
 
 const chipClass =
-  "inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-40";
+  "inline-flex h-7 items-center gap-1.5 rounded-md border border-(--border-subtle) bg-(--bg-panel) px-2 text-xs text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary) disabled:opacity-40";
 
 export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: ColorWheelDialogProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -457,19 +457,19 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
   return (
     // Modeless tool window: no scrim, no modal focus trap. Clicks outside the
     // window reach the canvas, so objects can be selected while it stays open.
-    <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className="pointer-events-none fixed inset-0 z-60 flex items-center justify-center p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-labelledby="colorwheel-title"
         tabIndex={-1}
         style={windowPos ? { left: windowPos.x, top: windowPos.y } : undefined}
-        className={`pointer-events-auto flex max-h-[86vh] w-full max-w-[520px] flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] shadow-[var(--shadow-e3)] ${
+        className={`pointer-events-auto flex max-h-[86vh] w-full max-w-130 flex-col overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-overlay) shadow-(--shadow-e3) ${
           windowPos ? "absolute left-0 top-0" : ""
         }`}
       >
         {/* Header — the grip moves the whole window; double-click re-centres it. */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-(--border-subtle) px-3 py-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <DragHandle
               label="Color Wheel window"
@@ -479,21 +479,21 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               onPointerCancel={onWindowDragUp}
               onDoubleClick={() => setWindowPos(null)}
             />
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-(--accent) text-white">
               <Palette className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <h2 id="colorwheel-title" className="truncate text-sm font-bold text-[var(--text-primary)]">
-                Color Wheel <span className="font-normal text-[var(--text-muted)]">· Plugin</span>
+              <h2 id="colorwheel-title" className="truncate text-sm font-bold text-(--text-primary)">
+                Color Wheel <span className="font-normal text-(--text-muted)">· Plugin</span>
               </h2>
-              <p className="truncate text-xs text-[var(--text-muted)]">
+              <p className="truncate text-xs text-(--text-muted)">
                 Pick, harmonise, check and export colors.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {notice ? (
-              <span aria-live="polite" className="rounded-md bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-secondary)]">
+              <span aria-live="polite" className="rounded-md bg-(--bg-elevated) px-2 py-1 text-xs text-(--text-secondary)">
                 {notice}
               </span>
             ) : null}
@@ -501,7 +501,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               type="button"
               onClick={onClose}
               aria-label="Close Color Wheel"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
             >
               <X className="h-4 w-4" />
             </button>
@@ -512,7 +512,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
           {/* Left: wheel + inputs — both columns stretch to the same height. */}
           <div className="flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto pr-0.5">
             <div
-              className="relative mx-auto aspect-square w-full max-w-[190px] touch-none rounded-full border border-[var(--border-subtle)] shadow-[var(--shadow-e2)]"
+              className="relative mx-auto aspect-square w-full max-w-47.5 touch-none rounded-full border border-(--border-subtle) shadow-(--shadow-e2)"
               style={{ width: WHEEL_SIZE, height: WHEEL_SIZE }}
             >
               <canvas
@@ -542,19 +542,19 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     : hsl.s;
                   setFromHsl(nextH, nextS, lightness);
                 }}
-                className="h-full w-full cursor-crosshair rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="h-full w-full cursor-crosshair rounded-full outline-none focus-visible:ring-2 focus-visible:ring-(--accent)"
                 style={{ width: WHEEL_SIZE, height: WHEEL_SIZE }}
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[var(--shadow-focus-ring)]"
+                className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-(--shadow-focus-ring)"
                 style={{ left: cursorX, top: cursorY, backgroundColor: hex }}
               />
             </div>
 
             {/* Base color entry */}
             <div className="flex items-center gap-1.5">
-              <label className="relative h-8 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md border border-[var(--border-strong)]">
+              <label className="relative h-8 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md border border-(--border-strong)">
                 <span className="absolute inset-0" style={{ backgroundColor: hex }} />
                 <input
                   type="color"
@@ -567,8 +567,8 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
               </label>
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2">
-                <span className="text-xs text-[var(--text-muted)]">#</span>
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-(--border-subtle) bg-(--bg-panel) px-2">
+                <span className="text-xs text-(--text-muted)">#</span>
                 <input
                   value={hexDraft}
                   onChange={(event) => setHexDraft(event.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6))}
@@ -584,7 +584,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                   }}
                   aria-label="Hex value"
                   spellCheck={false}
-                  className="h-8 min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-[var(--text-primary)] outline-none"
+                  className="h-8 min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-(--text-primary) outline-none"
                 />
               </div>
               <button
@@ -609,14 +609,14 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
             </div>
 
             {/* HSL sliders */}
-            <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2.5">
+            <div className="space-y-2 rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2.5">
               {[
                 { label: "Hue", value: Math.round(hsl.h), max: 360, suffix: "°", update: (v: number) => setFromHsl(v, hsl.s, lightness) },
                 { label: "Saturation", value: Math.round(hsl.s), max: 100, suffix: "%", update: (v: number) => setFromHsl(hsl.h, v, lightness) },
                 { label: "Lightness", value: Math.round(lightness), max: 100, suffix: "%", update: (v: number) => setFromHsl(hsl.h, hsl.s, v) },
               ].map((slider) => (
                 <label key={slider.label} className="block">
-                  <span className="mb-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                  <span className="mb-1 flex items-center justify-between text-xs text-(--text-secondary)">
                     <span>{slider.label}</span>
                     <span className="font-mono">{slider.value}{slider.suffix}</span>
                   </span>
@@ -626,19 +626,19 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     max={slider.max}
                     value={slider.value}
                     onChange={(event) => slider.update(Number(event.target.value))}
-                    className="h-1.5 w-full cursor-pointer accent-[var(--accent)]"
+                    className="h-1.5 w-full cursor-pointer accent-(--accent)"
                   />
                 </label>
               ))}
-              <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
+              <div className="flex items-center justify-between border-t border-(--border-subtle) pt-2 text-xs text-(--text-muted)">
                 <span>{baseGrade.grade === "AA18" ? "AA large text" : baseGrade.grade} · {baseGrade.ratio}:1 on {baseGrade.on}</span>
                 <span title="Contrast against white / black">W {contrastWhite} · B {contrastBlack}</span>
               </div>
             </div>
 
             {/* Harmony modes — directly under the sliders that drive them. */}
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2.5">
-              <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2.5">
+              <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
                 Harmony
               </span>
               <div className="grid grid-cols-2 gap-1">
@@ -649,10 +649,10 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     onClick={() => setMode(item.id)}
                     title={item.hint}
                     aria-pressed={mode === item.id}
-                    className={`flex h-[26px] items-center truncate rounded-md px-1.5 text-left text-xs ${
+                    className={`flex h-6.5 items-center truncate rounded-md px-1.5 text-left text-xs ${
                       mode === item.id
-                        ? "bg-[var(--accent)] text-white"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                        ? "bg-(--accent) text-white"
+                        : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
                     }`}
                   >
                     {item.label}
@@ -661,7 +661,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               </div>
               {mode === "custom" ? (
                 <label className="mt-2 block">
-                  <span className="mb-1 flex justify-between text-xs text-[var(--text-secondary)]">
+                  <span className="mb-1 flex justify-between text-xs text-(--text-secondary)">
                     <span>Angle</span><span className="font-mono">{customAngle}°</span>
                   </span>
                   <input
@@ -670,7 +670,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     max={120}
                     value={customAngle}
                     onChange={(event) => setCustomAngle(Number(event.target.value))}
-                    className="h-1.5 w-full cursor-pointer accent-[var(--accent)]"
+                    className="h-1.5 w-full cursor-pointer accent-(--accent)"
                   />
                 </label>
               ) : null}
@@ -678,8 +678,8 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
 
             {/* Recent colors */}
             {history.length > 0 ? (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2">
-                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2">
+                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
                   <History className="h-4 w-4" /> Recent
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -690,7 +690,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                       onClick={() => { commitColor(color); setLightness(hexToHsl(color).l); }}
                       title={color.toUpperCase()}
                       aria-label={`Use ${color.toUpperCase()}`}
-                      className="h-5 w-5 rounded border border-[var(--border-subtle)]"
+                      className="h-5 w-5 rounded border border-(--border-subtle)"
                       style={{ backgroundColor: color }}
                     />
                   ))}
@@ -701,9 +701,9 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
 
           {/* Right: formats + palette tabs */}
           <div className="flex min-h-0 min-w-0 flex-col gap-2.5">
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2.5">
+            <div className="rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2.5">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">
                   Formats — click to copy
                 </span>
                 <div className="relative">
@@ -720,7 +720,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     <div
                       role="menu"
                       aria-label="Palette export format"
-                      className="absolute right-0 top-8 z-10 w-48 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-overlay)] p-1 shadow-[var(--shadow-e3)]"
+                      className="absolute right-0 top-8 z-10 w-48 rounded-lg border border-(--border-subtle) bg-(--bg-overlay) p-1 shadow-(--shadow-e3)"
                     >
                       {EXPORT_FORMATS.map((item) => (
                         <button
@@ -731,7 +731,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                             setExportOpen(false);
                             void copy(exportPalette(item.id, hex, mode, customAngle), item.label);
                           }}
-                          className="flex h-7 w-full items-center rounded-md px-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                          className="flex h-7 w-full items-center rounded-md px-2 text-left text-xs text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
                         >
                           {item.label}
                         </button>
@@ -747,17 +747,17 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     type="button"
                     onClick={() => void copy(format.value, format.label)}
                     title={`Copy ${format.label}: ${format.value}`}
-                    className="flex min-w-0 flex-col items-start rounded-md border border-[var(--border-subtle)] bg-[var(--bg-overlay)] px-2 py-1 text-left hover:border-[var(--accent)]"
+                    className="flex min-w-0 flex-col items-start rounded-md border border-(--border-subtle) bg-(--bg-overlay) px-2 py-1 text-left hover:border-(--accent)"
                   >
-                    <span className="text-xs font-medium uppercase tracking-widerr text-[var(--text-muted)]">{format.label}</span>
-                    <span className="max-w-full truncate font-mono text-xs text-[var(--text-primary)]">{format.value}</span>
+                    <span className="text-xs font-medium uppercase tracking-widerr text-(--text-muted)">{format.label}</span>
+                    <span className="max-w-full truncate font-mono text-xs text-(--text-primary)">{format.value}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)]">
-              <div className="flex shrink-0 items-center justify-between gap-1 border-b border-[var(--border-subtle)] px-2 py-1.5">
+            <div className="flex min-h-0 flex-col rounded-lg border border-(--border-subtle) bg-(--bg-panel)">
+              <div className="flex shrink-0 items-center justify-between gap-1 border-b border-(--border-subtle) px-2 py-1.5">
                 <div className="flex items-center gap-0.5">
                   {([
                     { id: "palette", label: "Palette" },
@@ -772,8 +772,8 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                       title={item.id === "saved" ? `${saved.length} saved palette(s)` : item.label}
                       className={`inline-flex h-7 items-center rounded-md px-1.5 text-xs ${
                         tab === item.id
-                          ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          ? "bg-(--bg-elevated) text-(--text-primary)"
+                          : "text-(--text-muted) hover:text-(--text-primary)"
                       }`}
                     >
                       {item.label}
@@ -786,14 +786,14 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     onChange={(event) => setCvd(event.target.value as CvdMode)}
                     aria-label="Color vision simulation"
                     title="Color vision simulation"
-                    className="h-6 w-[78px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-overlay)] px-1 text-xs text-[var(--text-secondary)] outline-none"
+                    className="h-6 w-19.5 rounded-md border border-(--border-subtle) bg-(--bg-overlay) px-1 text-xs text-(--text-secondary) outline-none"
                   >
                     {CVD_MODES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
                   </select>
                 ) : null}
               </div>
 
-              <div className="max-h-[300px] overflow-y-auto p-2.5">
+              <div className="max-h-75 overflow-y-auto p-2.5">
                 {tab === "palette" ? (
                   <div className="grid grid-cols-2 gap-1.5">
                     {palette.map((color, index) => {
@@ -803,15 +803,15 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                       return (
                         <div
                           key={`${color}-${index}`}
-                          className="flex min-h-[78px] flex-col justify-between rounded-lg p-1.5"
+                          className="flex min-h-19.5 flex-col justify-between rounded-lg p-1.5"
                           style={{ backgroundColor: display, color: textColor }}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="rounded bg-[var(--overlay-scrim-strong)] px-1 py-0.5 text-xs font-medium">
+                            <span className="rounded bg-(--overlay-scrim-strong) px-1 py-0.5 text-xs font-medium">
                               {badge.grade === "AA18" ? "AA L" : badge.grade} {badge.ratio}:1
                             </span>
                             {color.toLowerCase() === hex.toLowerCase() ? (
-                              <span className="rounded bg-[var(--overlay-scrim-strong)] px-1 py-0.5 text-xs">base</span>
+                              <span className="rounded bg-(--overlay-scrim-strong) px-1 py-0.5 text-xs">base</span>
                             ) : null}
                           </div>
                           <div className="space-y-1.5">
@@ -826,14 +826,14 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                               <button
                                 type="button"
                                 onClick={() => { commitColor(color); setLightness(hexToHsl(color).l); }}
-                                className="flex-1 rounded border border-current/25 px-1 py-0.5 text-xs hover:bg-[var(--overlay-scrim-strong)]"
+                                className="flex-1 rounded border border-current/25 px-1 py-0.5 text-xs hover:bg-(--overlay-scrim-strong)"
                               >
                                 Use
                               </button>
                               <button
                                 type="button"
                                 onClick={() => apply(color)}
-                                className="flex-1 rounded border border-current/25 px-1 py-0.5 text-xs hover:bg-[var(--overlay-scrim-strong)]"
+                                className="flex-1 rounded border border-current/25 px-1 py-0.5 text-xs hover:bg-(--overlay-scrim-strong)"
                               >
                                 Apply
                               </button>
@@ -866,20 +866,20 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                 {tab === "saved" ? (
                   <div className="space-y-2">
                     {saved.length === 0 ? (
-                      <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                      <p className="py-8 text-center text-xs text-(--text-muted)">
                         No saved palettes yet. Build a harmony and choose Save palette.
                       </p>
                     ) : (
                       saved.map((item) => (
-                        <div key={item.id} className="flex items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-overlay)] p-2">
+                        <div key={item.id} className="flex items-center gap-3 rounded-lg border border-(--border-subtle) bg-(--bg-overlay) p-2">
                           <div className="flex shrink-0 gap-0.5">
                             {item.colors.slice(0, 6).map((color, index) => (
                               <span key={`${color}-${index}`} className="h-8 w-4 first:rounded-l last:rounded-r" style={{ backgroundColor: color }} />
                             ))}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-medium text-[var(--text-primary)]">{item.name}</div>
-                            <div className="truncate font-mono text-xs text-[var(--text-muted)]">
+                            <div className="truncate text-xs font-medium text-(--text-primary)">{item.name}</div>
+                            <div className="truncate font-mono text-xs text-(--text-muted)">
                               {item.colors.map((color) => color.toUpperCase()).join(" · ")}
                             </div>
                           </div>
@@ -919,13 +919,13 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-(--border-subtle) bg-(--bg-panel) px-3 py-2">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => void copy(formatStrings(hex).find((item) => item.label === "HEX")?.value ?? hex, "HEX")}
               title="Copy HEX"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-(--border-subtle) px-2 text-xs text-(--text-secondary) hover:text-(--text-primary)"
             >
               <Clipboard className="h-4 w-4" /> Copy
             </button>
@@ -933,7 +933,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               type="button"
               onClick={savePalette}
               title="Save palette to library"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-(--border-subtle) px-2 text-xs text-(--text-secondary) hover:text-(--text-primary)"
             >
               <Save className="h-4 w-4" /> Save
             </button>
@@ -942,13 +942,13 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               onClick={() => { setFromHsl(210, 66, 50); setMode("analogous"); setCvd("none"); }}
               title="Reset to default color"
               aria-label="Reset color"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-(--text-muted) hover:text-(--text-primary)"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="max-w-[74px] truncate text-xs text-[var(--text-muted)]" title={`${selectionCount} layer(s) selected`}>
+            <span className="max-w-18.5 truncate text-xs text-(--text-muted)" title={`${selectionCount} layer(s) selected`}>
               {selectionCount > 0 ? `${selectionCount} selected` : "No selection"}
             </span>
             <button
@@ -956,7 +956,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               onClick={() => setApplyTarget((target) => (target === "fill" ? "stroke" : "fill"))}
               title={`Applying to ${applyTarget} — click to swap`}
               aria-label={`Apply target: ${applyTarget}. Click to swap fill and stroke.`}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-(--border-subtle) px-1.5 text-xs text-(--text-secondary) hover:text-(--text-primary)"
             >
               <ArrowLeftRight className="h-4 w-4" />
               <span className="capitalize">{applyTarget}</span>
@@ -966,7 +966,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
               onClick={() => apply(hex)}
               disabled={selectionCount === 0 || !onApplyColor}
               title={`Apply ${applyTarget} colour to selected layers`}
-              className="inline-flex h-7 items-center gap-1 rounded-md bg-[var(--accent)] px-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-(--accent) px-2 text-xs font-medium text-white hover:bg-(--accent-hover) disabled:opacity-40"
             >
               <Check className="h-4 w-4" /> Apply
             </button>

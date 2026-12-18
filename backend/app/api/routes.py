@@ -29,6 +29,8 @@ from app.schemas.project import (
     ProjectDocument,
     ReInpaintRequest,
     RemoveBackgroundRequest,
+    Sand3DValidateRequest,
+    Sand3DValidateResponse,
     ScopedEditRequest,
     SelectionPreviewRequest,
     SelectionPreviewResponse,
@@ -51,8 +53,10 @@ from app.services.ai_provider import (
     test_connection,
 )
 from app.services.inpainting import inpainting_status
+from app.services.dust_views import prepare_dust_view_png
 from app.services.mcp import MCPManager
 from app.services.pipeline import JobExpiredError, PipelineOrchestrator
+from app.services.sand3d_policy import check_sand3d_program
 from app.services.unflatten import (
     StageExpiredError,
     StageStaleError,
@@ -776,6 +780,41 @@ async def call_mcp_tool(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+
+@router.post("/smart3d/validate-program", response_model=Sand3DValidateResponse)
+async def validate_sand3d_program(req: Sand3DValidateRequest) -> Sand3DValidateResponse:
+    verdict = check_sand3d_program(req.source)
+    return Sand3DValidateResponse(
+        ok=verdict.ok,
+        errors=verdict.errors,
+        warnings=verdict.warnings,
+        imports=verdict.imports,
+        form=verdict.form,
+        nodeCount=verdict.node_count,
+    )
+
+
+@router.post("/smart3d/prepare-view")
+async def prepare_smart3d_view(
+    file: UploadFile = File(...),
+    preserve_resolution: bool = Form(default=False),
+) -> Response:
+    data = await file.read()
+    try:
+        png_bytes, width, height = prepare_dust_view_png(
+            data, preserve_resolution=preserve_resolution
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={
+            "X-Dust-View-Width": str(width),
+            "X-Dust-View-Height": str(height),
+        },
+    )
 
 
 @router.get("/assets/{asset_key:path}")

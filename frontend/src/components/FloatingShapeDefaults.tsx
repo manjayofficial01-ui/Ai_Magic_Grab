@@ -11,10 +11,10 @@ import type { ShapeDescriptor } from "@/types/project";
 export const SHAPE_TOOLS = ["rectangle", "ellipse", "triangle", "star"] as const;
 
 const barClass =
-  "absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-overlay)] px-2 py-1.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-e3)]";
+  "absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-xl border border-(--border-subtle) bg-(--bg-overlay) px-2 py-1.5 text-xs text-(--text-primary) shadow-(--shadow-e3)";
 const buttonClass =
-  "inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40";
-const microLabel = "text-xs text-[var(--text-muted)]";
+  "inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:pointer-events-none disabled:opacity-40";
+const microLabel = "text-xs text-(--text-muted)";
 
 function Stepper({
   label,
@@ -92,7 +92,7 @@ export function FloatingShapeDefaults({
       className={floatingBarClass(bar.pos, barClass)}
     >
       <DragHandle {...bar.dragHandleProps} label="Next shape style" />
-      <span className="shrink-0 px-1 text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+      <span className="shrink-0 px-1 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
         Next shape
       </span>
       <span className="flex items-center gap-1">
