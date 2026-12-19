@@ -12,6 +12,7 @@ import { HelpDialog } from "@/components/HelpDialog";
 import { HotspotDock } from "@/components/HotspotDock";
 import { MinimalActionBar } from "@/components/MinimalActionBar";
 import { MinimalInspector } from "@/components/MinimalInspector";
+import { BackgroundVariationsStrip } from "@/components/BackgroundVariationsStrip";
 import { PositionPanel, type LayerBounds } from "@/components/PositionPanel";
 import { FloatingPositionPanel } from "@/components/FloatingPositionPanel";
 import { FloatingShapeDefaults, SHAPE_TOOLS } from "@/components/FloatingShapeDefaults";
@@ -52,6 +53,7 @@ import {
   JobCancelledError,
   mergeLayers,
   pollJobUntilDone,
+  perspectiveScale,
   placeSurfaceText,
   previewDetectObjects,
   previewSelection,
@@ -60,6 +62,9 @@ import {
   rerunExtractionStep,
   saveProject,
   scanHotspots,
+  applyBackgroundVariation,
+  applyShadowLayer,
+  harmonizeLayer,
   startAutoDetectObjects,
   startExtractAll,
   startGrabObject,
@@ -71,7 +76,9 @@ import {
   isLocalBackendMode,
   validateImageFileClient,
   type DetectedPreviewBox,
+  type HarmonizeLayerRequest,
   type SelectionPreviewResult,
+  type ShadowLayerRequest,
   type StepParamEdits,
 } from "@/lib/api";
 import { trapDialogFocus } from "@/lib/dialogFocus";
@@ -316,6 +323,7 @@ export function EditorShell() {
     moveLayerOrder,
     setDilationRadius,
     setInpaintMode,
+    setQualityMode,
     undo,
     redo,
     clearEditorHistory,
@@ -354,6 +362,20 @@ export function EditorShell() {
   );
   const [selectionBusy, setSelectionBusy] = useState(false);
   const selectionPromptRef = useRef<SelectionPrompt | null>(null);
+  // Ranked selection candidates (report §12.5): Tab cycles the shown mask without
+  // re-running the segmentation.
+  const selectionPreviewRef = useRef<SelectionPreviewResult | null>(null);
+  const candidateIndexRef = useRef(0);
+  const [shadowBusy, setShadowBusy] = useState(false);
+  const [harmonizeBusy, setHarmonizeBusy] = useState(false);
+  const [depthBusy, setDepthBusy] = useState(false);
+  const [variationsBusy, setVariationsBusy] = useState(false);
+  const [variationsDismissed, setVariationsDismissed] = useState(false);
+  // A new plate revision brings new ranked candidates: show the strip again.
+  const plateRevision = project?.background.plateRevision ?? 0;
+  useEffect(() => {
+    setVariationsDismissed(false);
+  }, [plateRevision]);
   const [batchOpen, setBatchOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
@@ -691,6 +713,7 @@ export function EditorShell() {
       const document = await uploadProjectImage(file);
       document.dilationRadius = preferences.defaultDilationRadius;
       document.inpaintMode = preferences.defaultInpaintMode;
+      document.qualityMode = preferences.defaultQualityMode;
       setProject(document, false);
       setMaskLock(null);
       setSelectedLayerId(null);
@@ -976,6 +999,25 @@ export function EditorShell() {
       if (event.key === "?") {
         event.preventDefault();
         setHelpOpen(true);
+        return;
+      }
+      if (event.key === "Tab" && (selectionPreviewRef.current?.candidates.length ?? 0) > 1) {
+        // Report §12.5: cycle the ranked candidate masks instead of forcing one guess.
+        event.preventDefault();
+        const preview = selectionPreviewRef.current;
+        if (!preview) return;
+        const nextIndex = (candidateIndexRef.current + 1) % preview.candidates.length;
+        candidateIndexRef.current = nextIndex;
+        const next = preview.candidates[nextIndex];
+        const updated = {
+          ...preview,
+          maskPng: next.maskPng,
+          label: next.label,
+          confidence: next.score,
+          selectedIndex: nextIndex,
+        };
+        selectionPreviewRef.current = updated;
+        setSelectionPreview(updated);
         return;
       }
       if (event.key === "Escape") {
@@ -1449,6 +1491,8 @@ export function EditorShell() {
         maskPng: maskLock?.dataUrl,
       });
       selectionPromptRef.current = prompt;
+      selectionPreviewRef.current = result;
+      candidateIndexRef.current = 0;
       setSelectionPreview(result);
     } catch (error) {
       setSelectionPreview(null);
@@ -1476,13 +1520,16 @@ export function EditorShell() {
   };
 
   const handleSelectionMaskChange = (maskDataUrl: string) => {
-    setSelectionPreview((current) =>
-      current ? { ...current, maskPng: maskDataUrl } : current
-    );
+    const next = selectionPreviewRef.current
+      ? { ...selectionPreviewRef.current, maskPng: maskDataUrl }
+      : null;
+    selectionPreviewRef.current = next;
+    setSelectionPreview(next);
   };
 
   const handleCancelSelection = () => {
     setSelectionPreview(null);
+    selectionPreviewRef.current = null;
     selectionPromptRef.current = null;
   };
 
@@ -1505,6 +1552,91 @@ export function EditorShell() {
         }),
       true
     );
+  };
+
+  /** Report §16: create/restyle/remove the object's synthetic shadow layer. */
+  const handleApplyShadow = async (params: ShadowLayerRequest) => {
+    setShadowBusy(true);
+    try {
+      const updated = await applyShadowLayer(project.id, params);
+      setProject(updated, true);
+      setToast({ kind: "success", message: params.remove ? "Shadow removed." : "Shadow updated." });
+    } catch (error) {
+      setToast({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Could not update the shadow.",
+      });
+    } finally {
+      setShadowBusy(false);
+    }
+  };
+
+  /** Report §16.5: reversible scene tone match on a cutout (original preserved). */
+  const handleHarmonize = async (params: HarmonizeLayerRequest) => {
+    setHarmonizeBusy(true);
+    try {
+      const updated = await harmonizeLayer(project.id, params);
+      setProject(updated, true);
+      setToast({
+        kind: "success",
+        message: params.remove ? "Lighting match reverted." : "Lighting matched to the scene.",
+      });
+    } catch (error) {
+      setToast({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Could not match the lighting.",
+      });
+    } finally {
+      setHarmonizeBusy(false);
+    }
+  };
+
+  /** Report §15.5: suggest a depth-matched scale for the object where it sits now. */
+  const handleMatchDepth = async (layerId: string) => {
+    const obj = project.objects.find((item) => item.id === layerId);
+    if (!obj) return;
+    const sourceX = obj.originalBbox.x + obj.originalBbox.width / 2;
+    const sourceY = obj.originalBbox.y + obj.originalBbox.height / 2;
+    const destX = obj.x + (obj.width * (obj.scaleX || 1)) / 2;
+    const destY = obj.y + (obj.height * (obj.scaleY || 1)) / 2;
+    setDepthBusy(true);
+    try {
+      const result = await perspectiveScale(
+        project.id,
+        { x: sourceX, y: sourceY },
+        { x: destX, y: destY }
+      );
+      const clamped = Math.min(3, Math.max(0.3, result.suggestedScale));
+      updateObjectLayer(obj.id, { scaleX: clamped, scaleY: clamped }, true);
+      setToast({
+        kind: "success",
+        message: `Scale set to ${Math.round(clamped * 100)}% — ${result.note}`,
+      });
+    } catch (error) {
+      setToast({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Could not estimate a depth scale.",
+      });
+    } finally {
+      setDepthBusy(false);
+    }
+  };
+
+  /** Report §14.9: switch the plate to a ranked alternative reconstruction. */
+  const handleApplyVariation = async (variationId: string) => {
+    setVariationsBusy(true);
+    try {
+      const updated = await applyBackgroundVariation(project.id, variationId);
+      setProject(updated, true);
+      setToast({ kind: "success", message: "Background switched." });
+    } catch (error) {
+      setToast({
+        kind: "error",
+        message: error instanceof Error ? error.message : "Could not switch the background.",
+      });
+    } finally {
+      setVariationsBusy(false);
+    }
   };
 
   const handleGrabTextBox = (box: BoxPrompt) => {
@@ -2255,10 +2387,17 @@ export function EditorShell() {
       onUpdateBackground={(patch) => updateBackground(patch, true)}
       onChangeDilation={setDilationRadius}
       onChangeInpaintMode={setInpaintMode}
+      onChangeQualityMode={setQualityMode}
       onReInpaint={handleReInpaint}
       onRemoveBackground={handleRemoveBackground}
       onRemoveObjectBackground={() => void handleRemoveObjectBackground()}
       objectBgBusy={objectBgBusy}
+      onApplyShadow={(params) => void handleApplyShadow(params)}
+      shadowBusy={shadowBusy}
+      onHarmonize={(params) => void handleHarmonize(params)}
+      harmonizeBusy={harmonizeBusy}
+      onMatchDepth={(id) => void handleMatchDepth(id)}
+      depthBusy={depthBusy}
       maskLockName={maskLock?.name ?? null}
       onMaskLockChange={(file) => void handleMaskLockChange(file)}
       onCloseDrawer={() => setMobileDrawer("none")}
@@ -2692,6 +2831,14 @@ export function EditorShell() {
                   confirmState || commandsOpen || prefsOpen || helpOpen || batchOpen || preflightOpen || aiOpen || mcpOpen || historyOpen || unflattenOpen
                 )}
               />
+              {(project.background.variations?.length ?? 0) > 0 && !variationsDismissed ? (
+                <BackgroundVariationsStrip
+                  variations={project.background.variations}
+                  busy={variationsBusy || jobProgress.active}
+                  onApply={(id) => void handleApplyVariation(id)}
+                  onDismiss={() => setVariationsDismissed(true)}
+                />
+              ) : null}
               {shapeDefaultsVisible ? (
                 <FloatingShapeDefaults
                   hostRef={canvasHostRef}

@@ -23,7 +23,7 @@ import {
 } from "@/lib/preferences";
 import type { ExportFormat } from "@/lib/export";
 import type { ToolMode } from "@/store/editorStore";
-import type { InpaintMode } from "@/types/project";
+import type { InpaintMode, QualityMode } from "@/types/project";
 
 interface PreferencesDialogProps {
   preferences: AppPreferences;
@@ -298,6 +298,26 @@ export function PreferencesDialog({
                       {engine.label}
                     </option>
                   ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-(--text-secondary)" htmlFor="pref-quality">
+                  Default Extraction Quality
+                </label>
+                <select
+                  id="pref-quality"
+                  value={preferences.defaultQualityMode}
+                  onChange={(event) =>
+                    onChange({
+                      ...preferences,
+                      defaultQualityMode: event.target.value as QualityMode,
+                    })
+                  }
+                  className="min-h-8 w-full rounded-md border border-(--border-strong) bg-(--bg-canvas) px-2.5 text-xs text-(--text-primary)"
+                >
+                  <option value="instant">Instant — fastest, plain feather</option>
+                  <option value="balanced">Balanced — refined edges + shadow</option>
+                  <option value="ultra">Ultra — colour recovery, best edges</option>
                 </select>
               </div>
               <div>

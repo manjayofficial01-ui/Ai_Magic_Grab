@@ -7,6 +7,7 @@ import type {
   ObjectLayer,
   PipelineStage,
   ProjectDocument,
+  QualityMode,
   ShapeDescriptor,
   ShapeKind,
   TextLayer,
@@ -204,6 +205,8 @@ interface EditorState {
   reorderLayerRelative: (id: string, direction: "front" | "back" | "forward" | "backward") => void;
   setDilationRadius: (radius: number) => void;
   setInpaintMode: (mode: InpaintMode) => void;
+  /** Extraction quality ladder (report §20.2): instant | balanced | ultra. */
+  setQualityMode: (mode: QualityMode) => void;
 
   undo: () => void;
   redo: () => void;
@@ -777,6 +780,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       if (!state.project) return state;
       const next = cloneDoc(state.project);
       next.inpaintMode = mode;
+      return { project: next };
+    }),
+
+  setQualityMode: (mode) =>
+    set((state) => {
+      if (!state.project) return state;
+      const next = cloneDoc(state.project);
+      next.qualityMode = mode;
       return { project: next };
     }),
 

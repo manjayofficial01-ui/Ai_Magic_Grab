@@ -46,7 +46,14 @@ import {
   uploadLocalFont,
   type LocalFont,
 } from "@/lib/localFonts";
-import type { ObjectLayer, TextLayer } from "@/types/project";
+import type {
+  HarmonizeLayerRequest,
+  LayerHarmonizationParams,
+  LayerShadowParams,
+  ObjectLayer,
+  ShadowLayerRequest,
+  TextLayer,
+} from "@/types/project";
 
 interface MinimalInspectorProps extends InspectorPanelProps {
   /**
@@ -62,6 +69,15 @@ interface MinimalInspectorProps extends InspectorPanelProps {
   onToggleLock?: (id: string) => void;
   onToggleVisibility?: (id: string) => void;
   onDelete?: (id: string) => void;
+  /** Create/restyle the object's synthetic shadow (report §16). Backend round-trip. */
+  onApplyShadow?: (params: ShadowLayerRequest) => void;
+  shadowBusy?: boolean;
+  /** Apply or revert a reversible scene tone match (report §16.5). */
+  onHarmonize?: (params: HarmonizeLayerRequest) => void;
+  harmonizeBusy?: boolean;
+  /** Suggest a depth-matched scale for the object at its current position (report §15.5). */
+  onMatchDepth?: (id: string) => void;
+  depthBusy?: boolean;
 }
 
 /* Sentinel option in the font menu that opens the local font file picker. */
@@ -490,6 +506,158 @@ function LayerActionsRow({
   );
 }
 
+/**
+ * Contact-shadow controls (report §16). The shadow is regenerated server-side from
+ * the layer's mask, so slider edits stay local until "Apply shadow" sends the whole
+ * parameter set — dragging would otherwise fire a backend synthesis per pixel step.
+ */
+function ShadowControls({
+  layerId,
+  shadow,
+  busy,
+  onApply,
+}: {
+  layerId: string;
+  shadow: LayerShadowParams | null;
+  busy: boolean;
+  onApply: (params: ShadowLayerRequest) => void;
+}) {
+  const [direction, setDirection] = useState(shadow?.directionDeg ?? 90);
+  const [softness, setSoftness] = useState(shadow?.softnessPx ?? 12);
+  const [strength, setStrength] = useState(shadow?.strength ?? 0.8);
+  const exists = Boolean(shadow);
+  return (
+    <>
+      <SliderField
+        label="Direction"
+        value={direction}
+        min={0}
+        max={360}
+        step={5}
+        defaultValue={90}
+        unit="°"
+        hint="0° casts right, 90° casts down"
+        onChange={setDirection}
+      />
+      <SliderField
+        label="Softness"
+        value={softness}
+        min={0}
+        max={80}
+        step={1}
+        defaultValue={12}
+        unit="px"
+        hint="Edge blur of the shadow"
+        onChange={setSoftness}
+      />
+      <SliderField
+        label="Strength"
+        value={strength}
+        min={0}
+        max={1}
+        step={0.05}
+        defaultValue={0.8}
+        hint="Peak opacity of the shadow"
+        onChange={setStrength}
+      />
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            onApply({
+              layerId,
+              directionDeg: direction,
+              softnessPx: softness,
+              strength,
+            })
+          }
+          className={`${smallButton} flex-1`}
+        >
+          {busy ? "Working…" : exists ? "Apply shadow" : "Add shadow"}
+        </button>
+        {exists ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onApply({ layerId, remove: true })}
+            className={smallButton}
+          >
+            Remove
+          </button>
+        ) : null}
+      </div>
+      {shadow ? (
+        <p className="text-xs leading-4 text-(--text-muted)">
+          {shadow.source === "synthetic_contact"
+            ? "Contact shadow on the detected support surface."
+            : "Estimated cast shadow (the object appears to float)."}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Reversible lighting harmonization controls (report §16.5). The original cutout
+ * stays stored on the server, so Apply replaces the shown pixels and Revert brings
+ * the pristine cutout back without stacking edits.
+ */
+function HarmonizeControls({
+  layerId,
+  harmonization,
+  busy,
+  onApply,
+}: {
+  layerId: string;
+  harmonization: LayerHarmonizationParams | null;
+  busy: boolean;
+  onApply: (params: HarmonizeLayerRequest) => void;
+}) {
+  const [strength, setStrength] = useState(harmonization?.strength ?? 0.35);
+  const exists = Boolean(harmonization);
+  return (
+    <>
+      <SliderField
+        label="Tone match"
+        value={strength}
+        min={0}
+        max={1}
+        step={0.05}
+        defaultValue={0.35}
+        hint="Blend toward the scene's light and colour"
+        onChange={setStrength}
+      />
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onApply({ layerId, strength })}
+          className={`${smallButton} flex-1`}
+        >
+          {busy ? "Working…" : exists ? "Update match" : "Match scene lighting"}
+        </button>
+        {exists ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onApply({ layerId, remove: true })}
+            className={smallButton}
+          >
+            Revert
+          </button>
+        ) : null}
+      </div>
+      {harmonization ? (
+        <p className="text-xs leading-4 text-(--text-muted)">
+          Reversible LAB tone match ({Math.round(harmonization.strength * 100)}%). The
+          original cutout is preserved for Revert.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function MinimalInspector(props: MinimalInspectorProps) {
   const [advanced, setAdvanced] = useState(false);
   const {
@@ -510,6 +678,12 @@ export function MinimalInspector(props: MinimalInspectorProps) {
     onToggleLock,
     onToggleVisibility,
     onDelete,
+    onApplyShadow,
+    shadowBusy = false,
+    onHarmonize,
+    harmonizeBusy = false,
+    onMatchDepth,
+    depthBusy = false,
     className = "",
   } = props;
   const [dimensionsLinked, setDimensionsLinked] = useState(false);
@@ -839,6 +1013,48 @@ export function MinimalInspector(props: MinimalInspectorProps) {
                 {objectBgBusy ? "Removing…" : "Remove object background"}
               </button>
             </Section>
+
+            {/* Report §16: shadow lives on its own layer and tone matching is
+                reversible; §15.5: depth-matched scale suggestion. Only real
+                cutouts qualify — vector shapes have no mask to cast a shadow from. */}
+            {!object.shape && (onApplyShadow || onHarmonize || onMatchDepth) ? (
+              <Section title="Shadow, light & depth">
+                {onApplyShadow ? (
+                  <ShadowControls
+                    key={`shadow-${object.id}`}
+                    layerId={object.id}
+                    shadow={object.shadow ?? null}
+                    busy={shadowBusy}
+                    onApply={onApplyShadow}
+                  />
+                ) : null}
+                {onHarmonize ? (
+                  <HarmonizeControls
+                    key={`harmonize-${object.id}`}
+                    layerId={object.id}
+                    harmonization={object.harmonization ?? null}
+                    busy={harmonizeBusy}
+                    onApply={onHarmonize}
+                  />
+                ) : null}
+                {onMatchDepth ? (
+                  <button
+                    type="button"
+                    disabled={depthBusy}
+                    onClick={() => onMatchDepth(object.id)}
+                    className={`${smallButton} w-full`}
+                  >
+                    {depthBusy ? "Estimating…" : "Match scene depth here"}
+                  </button>
+                ) : null}
+                {object.relativeDepth != null ? (
+                  <p className="text-xs leading-4 text-(--text-muted)">
+                    Relative depth ≈ {Math.round(object.relativeDepth * 100)}% — a tonal
+                    estimate for ordering, not a measured distance.
+                  </p>
+                ) : null}
+              </Section>
+            ) : null}
 
             {object.smart3d ? (
               <Smart3DPanel

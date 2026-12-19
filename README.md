@@ -142,7 +142,9 @@ All captures are from v1.10.1 and show the application viewport only — no brow
 - **Whole-object selection** — clicking a mango selects the whole mango silhouette, not a colour patch. A selected object can have its own crop background removed without changing the clean plate.
 - **Object detection design** — the click path is `prompt seed → pre-computed silhouette candidates → GrabCut region growing → hole fill / NMS`. Candidates come from border-background difference and contours, so one click resolves against the complete object. For hair or transparent objects, use a SAM provider and a matting backend.
 - **Hard-mask lock** — upload a PNG mask at the exact project size on grab-object. White pixels may change, black pixels are protected; a size mismatch or all-black mask is rejected with HTTP 400.
-- **Hover detection preview** — in Click Grab mode, auto-detected candidates render as dashed overlays with a solid highlight under the pointer before you commit.
+- **Hover detection preview** - in Click Grab mode, auto-detected candidates render as dashed overlays with a solid highlight under the pointer before you commit.
+- **Extraction quality ladder** - choose **Instant**, **Balanced** (default) or **Ultra** as a default in Preferences or per project in the Inspector. Balanced and Ultra refine cutout edges with an adaptive trimap and guided filter; Ultra also recovers foreground edge colour, while Instant keeps the fast legacy matte. A hard-mask lock still clips refinement output so protected pixels never leak.
+- **Ranked selection candidates** - an ambiguous click returns scored candidate masks with a dominance/prompt-match breakdown; press **Tab** to cycle candidates before committing the grab.
 - **Object hotspots** — scan the image to get a white circle on each detected object, placed at the furthest interior point of its mask with a minimum gap to avoid clutter. Click a circle to add an object chip, dismiss a missed pin, or click with the Hotspot tool to add one. **Scoped edit** cuts only the selected pins into layers and rebuilds only those pixels; each edit records a mask, layer IDs, instruction and previous edit ID so turns can be chained.
 
 ### Text & fonts
@@ -155,13 +157,15 @@ All captures are from v1.10.1 and show the application viewport only — no brow
 
 ### Background & compositing
 
-- **Background reconstruction (`InpaintingService`)** — configurable mask dilation radius (default 10px) with pluggable FLUX.1 Fill (Replicate/Fal.ai), LaMa and OpenCV Telea clean-plate inpainting. LaMa is the default: the 209 MB `big_lama_fp32.onnx` model is loaded once at startup, runs on-device via ONNX Runtime and is auto-downloaded from a SHA-256-pinned URL on first use. An engine picker lists all four engines with an explanation and degrades to Telea instead of failing.
-- **LaMa is the default engine** — Auto grab, Grab text, Erase and Background reconstruction all use it. A custom model can be supplied with `LAMA_MODEL_PATH`.
+- **Background reconstruction (`InpaintingService`)** - configurable mask dilation radius (default 10px) with pluggable FLUX.1 Fill (Replicate/Fal.ai), LaMa and OpenCV Telea clean-plate inpainting. LaMa is the default: the 209 MB `big_lama_fp32.onnx` model is loaded once at startup, runs on-device via ONNX Runtime and is auto-downloaded from a SHA-256-pinned URL on first use. An engine picker lists all four engines with an explanation and degrades to Telea instead of failing.
+- **Reconstruction routing & ranked variations** - when automatic routing is on, the hole's surroundings pick the best available engine instead of always using the configured one, and ranked alternative clean plates stay on the background so the editor can switch candidates with one click. Pixels outside the repair region are preserved.
+- **Synthetic shadows & reversible tone match** - grabbed objects get a separate, full-frame contact/cast shadow asset rendered beneath the cutout (and exported in PNG/WebP/JPG, SVG and PSD). Direction, softness and strength can be restyled or removed without touching the object's pixels. Tone matching blends a cutout's LAB statistics toward its current background and stays reversible because the pristine cutout is preserved.
+- **LaMa is the default engine** - Auto grab, Grab text, Erase and Background reconstruction all use it. A custom model can be supplied with `LAMA_MODEL_PATH`.
 - **One-click background remove/replace** — auto-detects foreground subjects into layers and swaps the background to white or transparent in a single action.
 - **Magic eraser (`discardLayer`)** — click an object to erase it from the background and inpaint the region without creating a layer.
 - **Non-destructive compositing** — six blend modes plus brightness/contrast/saturation sliders on object layers, with WebP export. Source cutout pixels and alpha are never modified.
 - **Object recolor** — tint any extracted object to a brand HEX with adjustable strength. The tint is render-time only; source cutout pixels and alpha stay unchanged in the document, PSD and SVG.
-- **Depth estimate** — a local tonal depth and surface-normal preview for each project; every response notes it is an estimate, not a measured depth map.
+- **Depth estimate** - a local tonal depth and surface-normal preview for each project, plus per-object relative depth and a depth-aware scale suggestion between two scene points. Every response notes it is a tonal estimate, not a measured depth map.
 
 ### Editor & export
 
@@ -322,6 +326,13 @@ All settings are read from `.env` (see `.env.example` for the full, documented l
 | `SAM2_PROVIDER` | `opencv` | `opencv`, `replicate`, `huggingface`, `local` |
 | `OCR_PROVIDER` | `onnx` | `onnx` (bundled PP-OCRv4, reads real text), `paddle` (PaddleOCR when installed) or `opencv` (region labels only) |
 | `FONT_MATCH_PROVIDER` | `google_fallback` | `google_fallback`, `whatfontis`, `mixfont` |
+| `SHADOW_DETECTION` | `true` | Preserve an existing soft cast shadow with the grabbed cutout |
+| `SHADOW_MAX_OFFSET` | `48` | Max px reach of the attached-shadow scan |
+| `DEFAULT_QUALITY_MODE` | `balanced` | Extraction ladder: `instant`, `balanced` (guided trimap/edge refinement) or `ultra` (+ foreground colour recovery) |
+| `SEGMENTATION_REFINEMENT` | `guided` | `off` keeps the legacy matte; `guided` refines cutout edges (report §13) |
+| `INPAINT_AUTO_ROUTE` | `true` | Classify the hole's surroundings and route to the best inpainting engine automatically |
+| `INPAINT_VARIATIONS` | `true` | Keep ranked alternative reconstructions on the background for one-click switching |
+| `SHADOW_SYNTHESIS` | `true` | Generate a separate synthetic contact/cast shadow asset for grabbed objects |
 | `INPAINT_PROVIDER` | `lama` | `lama`, `flux_erase`, `flux_fill`, `telea` |
 | `LAMA_MODEL_PATH` | _(auto)_ | Custom path to the LaMa ONNX model |
 | `STORAGE_BACKEND` | `local` | `local` or `s3` (R2-compatible) |

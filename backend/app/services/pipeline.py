@@ -17,6 +17,7 @@ from app.config import Settings
 from app.schemas.project import (
     AutoDetectObjectsRequest,
     BackgroundLayer,
+    BackgroundVariation,
     BatchItemStatus,
     BatchStatusResponse,
     BoundingBox,
@@ -32,8 +33,12 @@ from app.schemas.project import (
     HotspotScanResponse,
     InpaintMode,
     JobStatusResponse,
+    LayerHarmonizationParams,
+    LayerShadowParams,
     ObjectBackgroundRequest,
     ObjectLayer,
+    PerspectiveScaleRequest,
+    PerspectiveScaleResponse,
     PipelineStage,
     PointPrompt,
     PolygonPoint,
@@ -42,8 +47,11 @@ from app.schemas.project import (
     RemoveBackgroundRequest,
     ScopedEdit,
     ScopedEditRequest,
+    SelectionCandidate,
     SelectionPreviewRequest,
     SelectionPreviewResponse,
+    HarmonizeLayerRequest,
+    ShadowLayerRequest,
     StrokePrompt,
     SurfaceTextRequest,
     TextLayer,
@@ -51,7 +59,12 @@ from app.schemas.project import (
     TextWarp,
 )
 from app.services.grounding import TextDetectionService, build_text_detection_service
-from app.services.depth import DEPTH_NOTE, estimate_depth_and_normals
+from app.services.depth import (
+    DEPTH_NOTE,
+    estimate_depth_and_normals,
+    estimate_relative_depth_map,
+    suggest_perspective_scale,
+)
 from app.services.font_match import FontMatchService, build_font_match_service
 from app.services.hotspots import (
     HOTSPOT_NOTE,
@@ -66,7 +79,16 @@ from app.services.hotspots import (
 )
 from app.services.ocr import OCRDetection, build_text_mask, estimate_text_attributes
 from app.services.inpainting import OpenCVMaskDilator, build_inpainting_service
-from app.services.object_refine import remove_background_from_png
+from app.services.matting import refine_cutout
+from app.services.object_refine import detect_region_candidates, remove_background_from_png
+from app.services.reconstruction import (
+    analyze_context_ring,
+    enforce_protected_pixels,
+    plan_reconstruction,
+    rank_reconstructions,
+)
+from app.services.shadows import harmonize_lighting, synthesize_shadow
+from app.services.selection import rank_candidates
 from app.services.ocr import OCRService, build_ocr_service
 from app.services.segmentation import SegmentationResult, SegmentationService, build_segmentation_service
 from app.services.storage import StorageService
@@ -101,6 +123,19 @@ def _now() -> datetime:
 def _versioned_url(url: str) -> str:
     sep = "&" if "?" in url else "?"
     return f"{url}{sep}v={int(time.time() * 1000)}"
+
+
+def _engine_from_plan(recommended: str, settings: Settings) -> InpaintMode:
+    """Map a reconstruction plan's engine recommendation (report §14.5) to an
+    available InpaintMode. Hosted engines need a key and never run offline; they
+    degrade to the local LaMa model like every other cloud path."""
+    if recommended == "telea":
+        return InpaintMode.TELEA
+    if recommended == "hosted":
+        if settings.bfl_api_key and not settings.use_offline_engine:
+            return InpaintMode.FLUX_ERASE
+        return InpaintMode.LAMA
+    return InpaintMode.LAMA
 
 
 TEXT_MASK_HALO_PAD = 2
@@ -450,6 +485,7 @@ class PipelineOrchestrator:
             status=PipelineStage.READY,
             dilationRadius=self.settings.default_dilation_radius,
             inpaintMode=InpaintMode(self.settings.inpaint_provider),
+            qualityMode=self.settings.default_quality_mode,
         )
         await self._save_project(doc)
         return doc
@@ -506,6 +542,8 @@ class PipelineOrchestrator:
         extraction_prompt: str | None = None,
         merged_layer_ids: list[str] | None = None,
         mask_constraint: np.ndarray | None = None,
+        quality_mode: str = "balanced",
+        generate_shadow: bool = False,
     ) -> ObjectLayer:
         layer_id = f"obj_{uuid.uuid4().hex[:8]}"
 
@@ -540,8 +578,28 @@ class PipelineOrchestrator:
         # keeps the object pixels and makes the surrounding background transparent, and
         # its tight mask replaces the loose requested region for the plate rebuild: a
         # generous grab region must not wipe out a patch of its own background.
+        #
+        # Report §13 integration: `balanced`/`ultra` run the adaptive-trimap + guided
+        # filter refinement (matting.refine_cutout) in place of the raw colour matte;
+        # `ultra` also recovers edge colours. `instant` keeps the cheap legacy path.
+        matte_pipeline = None
+        if self.settings.segmentation_refinement == "guided" and quality_mode != "instant":
+            requested_quality = quality_mode
+
+            def matte_pipeline(
+                img: np.ndarray, msk: np.ndarray, extra: np.ndarray | None
+            ) -> tuple[np.ndarray, np.ndarray, str]:
+                alpha, colour, note, _report = refine_cutout(img, msk, quality=requested_quality)
+                if extra is not None:
+                    alpha = np.maximum(alpha, extra).astype(np.uint8)
+                if mask_constraint is not None:
+                    # Hard mask lock: black pixels in the lock are protected, so the
+                    # trimap's 3px support growth must never leak outside the white area.
+                    alpha = cv2.bitwise_and(alpha, mask_constraint)
+                return alpha, colour, note
+
         cutout_png, bbox, tight_mask = await asyncio.to_thread(
-            extract_rgba_cutout, image_bgr, cutout_mask, True, extra_alpha, True, True
+            extract_rgba_cutout, image_bgr, cutout_mask, True, extra_alpha, True, True, matte_pipeline
         )
         if mask_constraint is not None:
             tight_mask = cv2.bitwise_and(tight_mask, mask_constraint)
@@ -560,6 +618,37 @@ class PipelineOrchestrator:
             content_type="image/png",
         )
         name = custom_name or (seg.label if seg.label != "Object" else f"Object {index_hint}")
+
+        # Report §15.4: store the object's mean tonal relative depth so the editor can
+        # offer depth-aware ordering and scale hints. Tonal estimate only — never a
+        # measured distance.
+        relative_depth: float | None = None
+        if quality_mode != "instant":
+            try:
+                depth_map = await asyncio.to_thread(estimate_relative_depth_map, image_bgr)
+                solid_for_depth = np.where(mask_for_layer > 0, 255, 0).astype(np.uint8)
+                if int(np.count_nonzero(solid_for_depth)) >= 25:
+                    relative_depth = round(float(depth_map[solid_for_depth > 0].mean()), 4)
+            except Exception:
+                relative_depth = None
+
+        # Report §16.3/16.4: synthesize a contact/cast shadow as its OWN asset
+        # (never baked into the cutout). Skipped when a real cast shadow was already
+        # carried in `extra_alpha` — one shadow, not two.
+        shadow_url: str | None = None
+        shadow_params: LayerShadowParams | None = None
+        if (
+            generate_shadow
+            and self.settings.shadow_synthesis
+            and quality_mode != "instant"
+            and extra_alpha is None
+        ):
+            shadow_asset = await self._build_shadow_asset(
+                project_id, image_bgr, mask_for_layer
+            )
+            if shadow_asset is not None:
+                shadow_url, shadow_params = shadow_asset
+
         return ObjectLayer(
             id=layer_id,
             name=name,
@@ -581,7 +670,52 @@ class PipelineOrchestrator:
             sourceLayerId=source_layer_id,
             extractionPrompt=extraction_prompt,
             mergedLayerIds=merged_layer_ids or [],
+            relativeDepth=relative_depth,
+            shadowUrl=shadow_url,
+            shadow=shadow_params,
         )
+
+    async def _build_shadow_asset(
+        self,
+        project_id: str,
+        image_bgr: np.ndarray,
+        object_mask: np.ndarray,
+    ) -> tuple[str, LayerShadowParams] | None:
+        """Synthesize one contact/cast shadow asset for a freshly grabbed object.
+
+        The shadow is a full-frame BGRA asset attached to the object
+        (``shadowUrl``) and rendered beneath it in the object's transformed local
+        space; it is never baked into the cutout pixels, so the user can restyle
+        or remove it without touching the object (report §16.1). The full frame is
+        kept so cast shading can extend past the cutout crop box. Returns ``None``
+        when no usable shadow could be generated.
+        """
+        try:
+            result = await asyncio.to_thread(synthesize_shadow, image_bgr, object_mask)
+        except Exception:
+            return None
+        alpha = result.rgba[:, :, 3]
+        if int(np.count_nonzero(alpha)) < 200:
+            return None
+        shadow_id = f"shd_{uuid.uuid4().hex[:8]}"
+        png = await asyncio.to_thread(encode_png, result.rgba)
+        url = await self.storage.put_bytes(
+            f"projects/{project_id}/shadows/{shadow_id}.png",
+            png,
+            content_type="image/png",
+        )
+        params = LayerShadowParams(
+            directionDeg=round(float(result.params.direction_deg), 2),
+            softnessPx=round(float(result.params.softness_px), 2),
+            strength=round(float(result.params.strength), 3),
+            supportY=(
+                round(float(result.params.support_y), 2)
+                if result.params.support_y is not None
+                else None
+            ),
+            source=result.params.source,
+        )
+        return url, params
 
     async def _rebuild_clean_plate(
         self,
@@ -649,13 +783,88 @@ class PipelineOrchestrator:
             project.background.combined_mask_url = None
             project.background.image_url = project.original_image_url
             project.background.plate_revision = 0
+            project.background.variations = []
             return
 
         combined = await asyncio.to_thread(combine_masks, masks, (h, w))
+        hole_px = int(np.count_nonzero(combined))
+
+        # Report §14.5 — automatic engine routing. `AUTO` classifies the hole's
+        # surroundings (context ring texture/lines/complexity) and picks the engine;
+        # the setting only decides whether AUTO is honoured.
+        stats = None
+        if inpaint_mode == InpaintMode.AUTO:
+            if self.settings.inpaint_auto_route:
+                stats = await asyncio.to_thread(analyze_context_ring, image_bgr, combined)
+                plan = await asyncio.to_thread(plan_reconstruction, stats, hole_px, int(h * w))
+                effective_mode = _engine_from_plan(plan.recommended_engine, self.settings)
+            else:
+                effective_mode = InpaintMode.LAMA
+        else:
+            effective_mode = inpaint_mode
+
         inpainter = build_inpainting_service(self.settings, effective_mode)
         # Masks were already dilated per layer above (text holes clamped to their
         # own line), so the engine must not expand them a second time.
         clean_bgr, dilated_mask = await inpainter.inpaint(image_bgr, combined, 0)
+        # Report §14.10 — protected-pixel compositing: outside the approved hole the
+        # original pixels are restored explicitly, whatever the engine did inside.
+        clean_bgr = await asyncio.to_thread(enforce_protected_pixels, image_bgr, clean_bgr, combined)
+
+        # Report §14.9 — ranked background variations: run the affordable alternative
+        # engines on the same hole, score every candidate from image evidence, keep the
+        # winner as the plate and store the runners-up for one-click switching.
+        project.background.variations = []
+        candidates: list[tuple[str, np.ndarray]] = [(effective_mode.value, clean_bgr)]
+        if (
+            self.settings.inpaint_variations
+            and not fill_only
+            and stats is None
+            and effective_mode in (InpaintMode.LAMA, InpaintMode.TELEA)
+            and hole_px * 4 < h * w
+        ):
+            stats = await asyncio.to_thread(analyze_context_ring, image_bgr, combined)
+        if self.settings.inpaint_variations and not fill_only and stats is not None:
+            alternates = [
+                mode
+                for mode in (InpaintMode.TELEA, InpaintMode.LAMA)
+                if mode != effective_mode
+            ]
+            for alt in alternates:
+                try:
+                    alt_service = build_inpainting_service(self.settings, alt)
+                    alt_bgr, _ = await alt_service.inpaint(image_bgr, combined, 0)
+                    alt_bgr = await asyncio.to_thread(
+                        enforce_protected_pixels, image_bgr, alt_bgr, combined
+                    )
+                    candidates.append((alt.value, alt_bgr))
+                except Exception:
+                    continue
+            if len(candidates) >= 2:
+                candidate_images = {name: image for name, image in candidates}
+                ranked = await asyncio.to_thread(
+                    rank_reconstructions, image_bgr, candidates, combined, stats
+                )
+                best = ranked[0]
+                best_bgr = candidate_images[best.engine]
+                if best.engine != effective_mode.value:
+                    clean_bgr = best_bgr
+                for item in ranked[1:3]:
+                    var_png = await asyncio.to_thread(encode_png, candidate_images[item.engine])
+                    var_url = await self.storage.put_bytes(
+                        f"projects/{project.id}/variations/{uuid.uuid4().hex[:8]}.png",
+                        var_png,
+                        content_type="image/png",
+                    )
+                    project.background.variations.append(
+                        BackgroundVariation(
+                            id=f"var_{uuid.uuid4().hex[:8]}",
+                            imageUrl=_versioned_url(var_url),
+                            engine=item.engine,
+                            score=round(float(item.score), 3),
+                            note=item.note,
+                        )
+                    )
 
         clean_png = await asyncio.to_thread(encode_png, clean_bgr)
         dilated_png = await asyncio.to_thread(encode_mask_png, dilated_mask)
@@ -930,6 +1139,8 @@ class PipelineOrchestrator:
                 index_hint=len(proj.objects) + 1,
                 source_layer_id=source_id,
                 mask_constraint=mask_lock,
+                quality_mode=proj.quality_mode,
+                generate_shadow=req.generate_shadow,
             )
             proj.objects.append(layer)
             proj.layer_order.append(layer.id)
@@ -1190,6 +1401,7 @@ class PipelineOrchestrator:
                     index_hint=len(proj.objects) + 1,
                     source_layer_id="background",
                     extraction_prompt=req.instruction.strip() or None,
+                    quality_mode=proj.quality_mode,
                 )
                 proj.objects.append(layer)
                 proj.layer_order.append(layer.id)
@@ -1322,6 +1534,7 @@ class PipelineOrchestrator:
 
         mask_png = await asyncio.to_thread(encode_mask_png, mask)
         data_url = "data:image/png;base64," + base64.b64encode(mask_png).decode("ascii")
+        candidates = await self._selection_candidates(image_bgr, req, mask, seg)
         return SelectionPreviewResponse(
             mask_png=data_url,
             label=seg.label,
@@ -1329,7 +1542,331 @@ class PipelineOrchestrator:
             area=int(np.count_nonzero(mask)),
             bbox=BoundingBox(x=float(x_min), y=float(y_min), width=float(width), height=float(height)),
             note="Check the painted area. Paint to add or remove pixels, then grab.",
+            candidates=candidates,
+            selectedIndex=0,
         )
+
+    async def _selection_candidates(
+        self,
+        image_bgr: np.ndarray,
+        req: SelectionPreviewRequest,
+        primary_mask: np.ndarray,
+        seg: SegmentationResult,
+    ) -> list[SelectionCandidate]:
+        """Rank alternative interpretations of the same prompt (report §12.5).
+
+        A click on a person's jacket may legitimately mean the jacket, the whole
+        person, or a clothing group. Region proposals that overlap the primary mask
+        are scored with the weighted candidate score and returned ranked, so the UI
+        can cycle (Tab) instead of forcing one guess. Failures degrade to the single
+        primary proposal — the preview must never fail because of this enrichment.
+        """
+        try:
+            point: tuple[float, float] | None = None
+            if req.point is not None:
+                point = (req.point.x, req.point.y)
+            elif req.points:
+                point = (req.points[0].x, req.points[0].y)
+            elif req.box is not None:
+                point = (req.box.x + req.box.width / 2.0, req.box.y + req.box.height / 2.0)
+
+            depth_map = await asyncio.to_thread(estimate_relative_depth_map, image_bgr)
+            region_masks = await asyncio.to_thread(detect_region_candidates, image_bgr, 20)
+
+            primary_area = max(1, int(np.count_nonzero(primary_mask)))
+            primary_sum = primary_mask.astype(np.float32) / 255.0
+            results: list[SegmentationResult] = [
+                SegmentationResult(
+                    mask=primary_mask,
+                    confidence=float(seg.confidence),
+                    prompt_summary=seg.prompt_summary,
+                    label=seg.label,
+                )
+            ]
+            seen_boxes: list[tuple[int, int, int, int]] = []
+            for candidate_mask in region_masks:
+                binary = np.where(candidate_mask > 127, 255, 0).astype(np.uint8)
+                area = int(np.count_nonzero(binary))
+                if area < 200 or area < 0.2 * primary_area:
+                    continue
+                inter = float((binary.astype(np.float32) / 255.0 * primary_sum).sum())
+                union = float(area + primary_area - inter)
+                iou = inter / max(1.0, union)
+                if iou < 0.12 or iou > 0.985:
+                    continue
+                ys, xs = np.where(binary > 0)
+                box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+                if any(
+                    abs(box[0] - b[0]) <= 4
+                    and abs(box[1] - b[1]) <= 4
+                    and abs(box[2] - b[2]) <= 4
+                    and abs(box[3] - b[3]) <= 4
+                    for b in seen_boxes
+                ):
+                    continue
+                seen_boxes.append(box)
+                results.append(
+                    SegmentationResult(
+                        mask=binary,
+                        confidence=0.5,
+                        prompt_summary=seg.prompt_summary,
+                        label="Alternative region",
+                    )
+                )
+                if len(results) >= 4:
+                    break
+
+            ranked = await asyncio.to_thread(
+                rank_candidates,
+                image_bgr,
+                results,
+                seg.prompt_summary or "",
+                point,
+                depth_map,
+            )
+            candidates: list[SelectionCandidate] = []
+            for rank_index, item in enumerate(ranked[:3]):
+                binary = np.where(item.result.mask > 127, 255, 0).astype(np.uint8)
+                ys, xs = np.where(binary > 0)
+                if len(xs) == 0:
+                    continue
+                cand_png = await asyncio.to_thread(encode_mask_png, binary)
+                cand_url = "data:image/png;base64," + base64.b64encode(cand_png).decode("ascii")
+                candidates.append(
+                    SelectionCandidate(
+                        maskPng=cand_url,
+                        score=round(float(item.score), 4),
+                        factors={name: round(float(value), 4) for name, value in item.factors.items()},
+                        area=int(np.count_nonzero(binary)),
+                        bbox=BoundingBox(
+                            x=float(xs.min()),
+                            y=float(ys.min()),
+                            width=float(int(xs.max()) + 1 - int(xs.min())),
+                            height=float(int(ys.max()) + 1 - int(ys.min())),
+                        ),
+                        label=seg.label if rank_index == 0 else f"Alternative {rank_index}",
+                        note=(
+                            "Best match for your click."
+                            if rank_index == 0
+                            else "Press Tab to cycle alternative selections."
+                        ),
+                    )
+                )
+            return candidates
+        except Exception:
+            return []
+
+    async def apply_shadow_layer(
+        self, project_id: str, req: ShadowLayerRequest
+    ) -> ProjectDocument:
+        """Create, restyle or remove the synthetic shadow of one object layer.
+
+        The shadow is regenerated from the layer's mask with the requested direction,
+        softness and strength (report §16.4: the user can always correct it). The
+        object's own pixels are never modified — the shadow is a separate asset.
+        """
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            layer = next(
+                (item for item in project.objects if item.id == req.layer_id), None
+            )
+            if layer is None:
+                raise FileNotFoundError(f"Object layer '{req.layer_id}' not found.")
+
+            if req.remove:
+                layer.shadow_url = None
+                layer.shadow = None
+                await self._save_project(project)
+                return project
+
+            image_bgr = await self._load_original_bgr(project.id)
+            mask_bytes = await self.storage.get_bytes(self._asset_key(layer.mask_url))
+            mask = await asyncio.to_thread(
+                decode_mask_bytes, mask_bytes, (project.height, project.width)
+            )
+            if int(np.count_nonzero(mask)) < 25:
+                raise ValueError("That layer has no usable mask to cast a shadow from.")
+
+            kwargs: dict[str, Any] = {}
+            if req.direction_deg is not None:
+                kwargs["direction_deg"] = req.direction_deg
+            if req.softness_px is not None:
+                kwargs["softness_px"] = req.softness_px
+            if req.strength is not None:
+                kwargs["strength"] = req.strength
+            try:
+                result = await asyncio.to_thread(synthesize_shadow, image_bgr, mask, **kwargs)
+            except Exception as exc:
+                raise ValueError(f"Shadow synthesis failed: {exc}") from exc
+            alpha = result.rgba[:, :, 3]
+            if int(np.count_nonzero(alpha)) < 200:
+                raise ValueError("No shadow could be synthesized for this layer.")
+
+            png = await asyncio.to_thread(encode_png, result.rgba)
+            shadow_id = f"shd_{uuid.uuid4().hex[:8]}"
+            url = await self.storage.put_bytes(
+                f"projects/{project_id}/shadows/{shadow_id}.png",
+                png,
+                content_type="image/png",
+            )
+            layer.shadow_url = _versioned_url(url)
+            layer.shadow = LayerShadowParams(
+                directionDeg=round(float(result.params.direction_deg), 2),
+                softnessPx=round(float(result.params.softness_px), 2),
+                strength=round(float(result.params.strength), 3),
+                supportY=(
+                    round(float(result.params.support_y), 2)
+                    if result.params.support_y is not None
+                    else None
+                ),
+                source=result.params.source,
+            )
+            await self._save_project(project)
+            return project
+
+    async def harmonize_layer(
+        self, project_id: str, req: HarmonizeLayerRequest
+    ) -> ProjectDocument:
+        """Apply, update or revert a reversible scene tone match (report §16.5).
+
+        The LAB mean/std of the cutout is blended toward the current background
+        under its original crop box. The pristine cutout stays stored in
+        ``originalImageUrl`` so Revert (or strength 0) restores it exactly and a
+        second match never stacks on the first. Alpha is never touched.
+        """
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            layer = next(
+                (item for item in project.objects if item.id == req.layer_id), None
+            )
+            if layer is None:
+                raise FileNotFoundError(f"Object layer '{req.layer_id}' not found.")
+
+            if req.remove or req.strength <= 0.0:
+                if layer.original_image_url:
+                    layer.image_url = layer.original_image_url
+                layer.original_image_url = None
+                layer.harmonization = None
+                await self._save_project(project)
+                return project
+
+            if not layer.image_url:
+                raise ValueError("That layer has no raster cutout to tone-match.")
+
+            pristine_url = layer.original_image_url or layer.image_url
+            raw = await self.storage.get_bytes(self._asset_key(pristine_url))
+            cutout = await asyncio.to_thread(
+                cv2.imdecode, np.frombuffer(raw, np.uint8), cv2.IMREAD_UNCHANGED
+            )
+            if cutout is None:
+                raise ValueError("The layer cutout could not be decoded.")
+            if cutout.ndim == 2:
+                cutout = await asyncio.to_thread(cv2.cvtColor, cutout, cv2.COLOR_GRAY2BGRA)
+            elif cutout.shape[2] == 3:
+                cutout = await asyncio.to_thread(cv2.cvtColor, cutout, cv2.COLOR_BGR2BGRA)
+            elif cutout.shape[2] >= 4:
+                cutout = np.ascontiguousarray(cutout[:, :, :4])
+            else:
+                raise ValueError("The layer cutout has an unsupported channel count.")
+
+            bg_url = (
+                project.background.clean_plate_url
+                or project.background.image_url
+                or project.original_image_url
+            )
+            try:
+                background_bgr = await self._load_image_url(bg_url)
+            except Exception:
+                background_bgr = await self._load_original_bgr(project.id)
+
+            bbox = layer.original_bbox
+            bbox_xyxy = (
+                int(round(bbox.x)),
+                int(round(bbox.y)),
+                int(round(bbox.x + bbox.width)),
+                int(round(bbox.y + bbox.height)),
+            )
+            matched = await asyncio.to_thread(
+                harmonize_lighting,
+                cutout,
+                background_bgr,
+                bbox_xyxy,
+                float(req.strength),
+            )
+            png = await asyncio.to_thread(encode_png, matched)
+            url = await self.storage.put_bytes(
+                f"projects/{project_id}/objects/{layer.id}_harmonized_{uuid.uuid4().hex[:6]}.png",
+                png,
+                content_type="image/png",
+            )
+            if layer.original_image_url is None:
+                layer.original_image_url = layer.image_url
+            layer.image_url = _versioned_url(url)
+            layer.harmonization = LayerHarmonizationParams(
+                strength=round(float(req.strength), 3),
+                note="Reversible LAB tone match toward the current background (report §16.5).",
+            )
+            await self._save_project(project)
+            return project
+
+    async def perspective_scale(
+        self, project_id: str, req: PerspectiveScaleRequest
+    ) -> PerspectiveScaleResponse:
+        """Depth-aware scale suggestion between two scene points (report §15.5).
+
+        Relative tonal depth is uncalibrated, so the ratio is clamped and the note
+        says it is a suggestion — honest terminology, never a measured distance.
+        """
+        project = await self.get_project(project_id)
+        image_bgr = await self._load_original_bgr(project.id)
+        suggested, source_depth, dest_depth = await asyncio.to_thread(
+            suggest_perspective_scale,
+            image_bgr,
+            (req.source_point.x, req.source_point.y),
+            (req.dest_point.x, req.dest_point.y),
+        )
+        return PerspectiveScaleResponse(
+            suggestedScale=round(float(suggested), 4),
+            sourceDepth=round(float(source_depth), 4),
+            destDepth=round(float(dest_depth), 4),
+            note=(
+                "Estimated from tonal relative depth (not a calibrated measurement). "
+                "Apply as a starting point and adjust to taste."
+            ),
+        )
+
+    async def apply_background_variation(
+        self, project_id: str, variation_id: str
+    ) -> ProjectDocument:
+        """Switch the plate to one of the ranked alternative reconstructions."""
+        async with self._lock_for(project_id):
+            project = await self.get_project(project_id)
+            variation = next(
+                (item for item in project.background.variations if item.id == variation_id),
+                None,
+            )
+            if variation is None:
+                raise FileNotFoundError(f"Background variation '{variation_id}' not found.")
+            previous = project.background.clean_plate_url or project.background.image_url
+            # The canvas and exports prefer `cleanPlateUrl`, so both fields must move.
+            project.background.image_url = variation.image_url
+            project.background.clean_plate_url = variation.image_url
+            # The applied candidate leaves the variations strip; the plate it replaced
+            # becomes the alternative, so the user can always switch back.
+            project.background.variations = [
+                BackgroundVariation(
+                    id=f"var_{uuid.uuid4().hex[:8]}",
+                    imageUrl=previous,
+                    engine="previous plate",
+                    score=0.0,
+                    note="The plate that was shown before this switch.",
+                )
+            ] + [
+                item for item in project.background.variations if item.id != variation_id
+            ]
+            project.background.plate_revision += 1
+            await self._save_project(project)
+            return project
 
     async def start_remove_background(
         self, project_id: str, req: RemoveBackgroundRequest
@@ -1361,6 +1898,7 @@ class PipelineOrchestrator:
                     seg,
                     custom_name=seg.label,
                     index_hint=start_index + idx - 1,
+                    quality_mode=proj.quality_mode,
                 )
                 proj.objects.append(layer)
                 proj.layer_order.append(layer.id)
@@ -1412,6 +1950,7 @@ class PipelineOrchestrator:
                     seg,
                     custom_name=seg.label,
                     index_hint=len(proj.objects) + idx,
+                    quality_mode=proj.quality_mode,
                 )
                 proj.objects.append(layer)
                 proj.layer_order.append(layer.id)
@@ -1500,6 +2039,7 @@ class PipelineOrchestrator:
                 index_hint=len(proj.objects) + 1,
                 source_layer_id="background",
                 extraction_prompt=prompt,
+                quality_mode=proj.quality_mode,
             )
             proj.objects.append(layer)
             proj.layer_order.append(layer.id)
@@ -1767,7 +2307,12 @@ class PipelineOrchestrator:
             proj.objects = []
             for idx, seg in enumerate(results, start=1):
                 layer = await self._build_object_layer(
-                    proj.id, image_bgr, seg, custom_name=seg.label, index_hint=idx
+                    proj.id,
+                    image_bgr,
+                    seg,
+                    custom_name=seg.label,
+                    index_hint=idx,
+                    quality_mode=proj.quality_mode,
                 )
                 proj.objects.append(layer)
                 proj.layer_order.append(layer.id)

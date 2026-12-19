@@ -51,6 +51,23 @@ class Settings(BaseSettings):
     # Reach ring half-size in px; capped so the dilation kernel cannot exhaust memory.
     shadow_max_offset: int = Field(default=48, ge=0, le=256)
 
+    # --- Research integration (2026-12-19): report-driven upgrades ---------------
+    # Extraction quality ladder mapped to CPU tiers (report §20.2):
+    # instant  = cheap geometry feather, no guided filtering;
+    # balanced = colour matte + adaptive-trimap guided-filter refinement (default);
+    # ultra    = + foreground colour recovery and a fine second refinement pass.
+    default_quality_mode: Literal["instant", "balanced", "ultra"] = "balanced"
+    # Guided-filter matting refinement (report §13): "off" keeps the legacy matte.
+    segmentation_refinement: Literal["off", "guided"] = "guided"
+    # Automatic reconstruction routing (report §14.5): classify the hole's
+    # surroundings and pick the engine instead of always using the configured one.
+    inpaint_auto_route: bool = True
+    # Keep ranked alternative reconstructions on the background (report §14.9) so
+    # the UI can switch between candidate plates with one click.
+    inpaint_variations: bool = True
+    # Synthetic contact/cast shadow generation for grabbed objects (§16.3/16.4).
+    shadow_synthesis: bool = True
+
     storage_backend: Literal["local", "s3"] = "local"
     local_storage_dir: str = "./storage"
 

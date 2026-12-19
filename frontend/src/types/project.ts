@@ -7,7 +7,33 @@ export type PipelineStage =
   | "ready"
   | "error";
 
-export type InpaintMode = "telea" | "lama" | "flux_erase" | "flux_fill";
+export type InpaintMode = "telea" | "lama" | "flux_erase" | "flux_fill" | "auto";
+
+export type QualityMode = "instant" | "balanced" | "ultra";
+
+/** One ranked alternative background reconstruction (report §14.9). */
+export interface BackgroundVariation {
+  id: string;
+  imageUrl: string;
+  engine: string;
+  score: number;
+  note: string;
+}
+
+/** Synthetic shadow parameters (report §16.3/16.4); 0° casts right, 90° down. */
+export interface LayerShadowParams {
+  directionDeg: number;
+  softnessPx: number;
+  strength: number;
+  supportY: number | null;
+  source: "synthetic_contact" | "estimated_cast";
+}
+
+/** Reversible tone match of a cutout toward its scene (report §16.5). */
+export interface LayerHarmonizationParams {
+  strength: number;
+  note: string;
+}
 
 export interface PolygonPoint {
   x: number;
@@ -71,6 +97,8 @@ export interface BackgroundLayer {
   plateRevision: number;
   /** Regions erased without a layer; they stay removed on every plate rebuild. */
   erasedMaskUrls: string[];
+  /** Ranked alternative reconstructions of the plate; click to switch (report §14.9). */
+  variations: BackgroundVariation[];
   visible: boolean;
   opacity: number;
 }
@@ -231,6 +259,16 @@ export interface ObjectLayer {
   mergedLayerIds?: string[];
   /** Set for vector shapes created by the editor toolbar. */
   shape?: ShapeDescriptor | null;
+  /** Separate synthetic shadow asset rendered beneath the object (report §16.1). */
+  shadowUrl?: string | null;
+  /** Shadow parameters; null when the layer has no synthetic shadow. */
+  shadow?: LayerShadowParams | null;
+  /** Pristine cutout kept while a reversible tone match replaces `imageUrl` (report §16.5). */
+  originalImageUrl?: string | null;
+  /** Present when a reversible lighting/tone match is applied to this object. */
+  harmonization?: LayerHarmonizationParams | null;
+  /** Mean tonal relative depth (0..1, higher = closer) at extraction time (report §15.4). */
+  relativeDepth?: number | null;
   /** Set for 3D Smart Layers rendered from a procedural Three.js factory. */
   smart3d?: Smart3DLayerData | null;
   /** How this object entered the document. */
@@ -343,6 +381,49 @@ export interface OcrGrabDetection {
   confidence: number;
 }
 
+/** One ranked alternative selection mask (report §12.4/12.5); Tab cycles them. */
+export interface SelectionCandidate {
+  maskPng: string;
+  score: number;
+  factors: Record<string, number>;
+  area: number;
+  bbox: BoundingBox;
+  label: string;
+  note: string;
+}
+
+export interface SelectionPreviewResponse {
+  maskPng: string;
+  label: string;
+  confidence: number;
+  area: number;
+  bbox: BoundingBox;
+  note: string;
+  candidates: SelectionCandidate[];
+  selectedIndex: number;
+}
+
+export interface PerspectiveScaleResponse {
+  suggestedScale: number;
+  sourceDepth: number;
+  destDepth: number;
+  note: string;
+}
+
+export interface ShadowLayerRequest {
+  layerId: string;
+  directionDeg?: number | null;
+  softnessPx?: number | null;
+  strength?: number | null;
+  remove?: boolean;
+}
+
+export interface HarmonizeLayerRequest {
+  layerId: string;
+  strength?: number;
+  remove?: boolean;
+}
+
 export interface ProjectDocument {
   id: string;
   version: 1;
@@ -359,6 +440,8 @@ export interface ProjectDocument {
   errorMessage: string | null;
   dilationRadius: number;
   inpaintMode: InpaintMode;
+  /** Extraction quality ladder (report §20.2): instant | balanced | ultra. */
+  qualityMode: QualityMode;
   hotspots: Hotspot[];
   scopedEdits: ScopedEdit[];
   /** Older saved projects have no typed step history. */

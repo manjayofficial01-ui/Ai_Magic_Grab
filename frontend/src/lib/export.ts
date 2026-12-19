@@ -272,7 +272,8 @@ function drawTextToContext(
 function drawObjectToContext(
   ctx: CanvasRenderingContext2D,
   layer: ObjectLayer,
-  image: HTMLImageElement
+  image: HTMLImageElement,
+  shadow?: HTMLImageElement | null
 ): void {
   const hasTone =
     (layer.brightness ?? 0) !== 0 ||
@@ -296,6 +297,14 @@ function drawObjectToContext(
     ctx.rotate((layer.rotation * Math.PI) / 180);
   }
   ctx.scale(layer.scaleX, layer.scaleY);
+  // Report §16: the synthetic shadow is a full-frame BGRA asset. Map it back to
+  // the object's local origin via `originalBbox` so soft cast shading can extend
+  // beyond the cutout crop box.
+  if (shadow) {
+    const originX = layer.originalBbox?.x ?? layer.x;
+    const originY = layer.originalBbox?.y ?? layer.y;
+    ctx.drawImage(shadow, -originX, -originY, shadow.naturalWidth, shadow.naturalHeight);
+  }
   ctx.drawImage(source, 0, 0, layer.width, layer.height);
   ctx.restore();
 }
@@ -385,7 +394,8 @@ export async function exportFlattenedImage(
         drawShapeToContext(ctx, obj);
       } else if (obj.imageUrl) {
         const img = await loadImage(obj.imageUrl);
-        drawObjectToContext(ctx, obj, img);
+        const shadow = await loadImageOrNull(obj.shadowUrl);
+        drawObjectToContext(ctx, obj, img, shadow);
       }
       continue;
     }
@@ -505,8 +515,18 @@ export async function exportSvg(project: ProjectDocument): Promise<void> {
       });
       const href = tinted.toDataURL("image/png");
       const hidden = obj.visible ? "" : ' display="none"';
+      const shadowOriginX = -(obj.originalBbox?.x ?? obj.x);
+      const shadowOriginY = -(obj.originalBbox?.y ?? obj.y);
+      const shadowEl = obj.shadowUrl
+        ? await imageToDataUrl(obj.shadowUrl)
+            .then(
+              (shadowHref) =>
+                `<image href="${shadowHref}" x="${safeNumber(shadowOriginX)}" y="${safeNumber(shadowOriginY)}" width="${safeNumber(project.width)}" height="${safeNumber(project.height)}" preserveAspectRatio="none"/>`
+            )
+            .catch(() => "")
+        : "";
       parts.push(
-        `<g id="${escapeXml(obj.id)}" data-name="${escapeXml(obj.name)}" data-raster="true" opacity="${safeNumber(obj.opacity, 1)}" style="mix-blend-mode:${SVG_BLEND_MODES[blendFor(obj.blendMode)]}" transform="translate(${safeNumber(obj.x)} ${safeNumber(obj.y)}) rotate(${safeNumber(obj.rotation)}) scale(${safeNumber(obj.scaleX, 1)} ${safeNumber(obj.scaleY, 1)})"${hidden}><image href="${href}" x="0" y="0" width="${safeNumber(obj.width)}" height="${safeNumber(obj.height)}" preserveAspectRatio="none"/></g>`
+        `<g id="${escapeXml(obj.id)}" data-name="${escapeXml(obj.name)}" data-raster="true" opacity="${safeNumber(obj.opacity, 1)}" style="mix-blend-mode:${SVG_BLEND_MODES[blendFor(obj.blendMode)]}" transform="translate(${safeNumber(obj.x)} ${safeNumber(obj.y)}) rotate(${safeNumber(obj.rotation)}) scale(${safeNumber(obj.scaleX, 1)} ${safeNumber(obj.scaleY, 1)})"${hidden}>${shadowEl}<image href="${href}" x="0" y="0" width="${safeNumber(obj.width)}" height="${safeNumber(obj.height)}" preserveAspectRatio="none"/></g>`
       );
       continue;
     }
@@ -582,10 +602,18 @@ export async function exportLayeredPsd(project: ProjectDocument): Promise<void> 
               })
             : img;
         if (lctx) {
+          lctx.save();
           lctx.translate(obj.x, obj.y);
           if (obj.rotation !== 0) lctx.rotate((obj.rotation * Math.PI) / 180);
           lctx.scale(obj.scaleX, obj.scaleY);
+          const shadow = await loadImageOrNull(obj.shadowUrl);
+          if (shadow) {
+            const originX = obj.originalBbox?.x ?? obj.x;
+            const originY = obj.originalBbox?.y ?? obj.y;
+            lctx.drawImage(shadow, -originX, -originY, shadow.naturalWidth, shadow.naturalHeight);
+          }
           lctx.drawImage(source, 0, 0, obj.width, obj.height);
+          lctx.restore();
         }
       }
       children.push({

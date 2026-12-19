@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 import binascii
 import io
-from typing import Iterable
+from typing import Callable, Iterable
 
 import cv2
 import numpy as np
@@ -491,12 +491,21 @@ def extract_rgba_cutout(
     extra_alpha: np.ndarray | None = None,
     matte: bool = True,
     return_mask: bool = False,
+    matte_pipeline: Callable[
+        [np.ndarray, np.ndarray, np.ndarray | None], tuple[np.ndarray, np.ndarray, str]
+    ]
+    | None = None,
 ) -> tuple[bytes, BoundingBox] | tuple[bytes, BoundingBox, np.ndarray]:
     """Extract a tight RGBA PNG cutout at exact original coordinates from a binary mask.
 
     `matte` runs `build_object_matte`, so a region that is bigger than the object (a
     box, a lasso, a grown click region) yields a cutout of the object only: its
     background stays transparent.
+
+    `matte_pipeline` replaces the default matte builder when supplied — it receives
+    `(image_bgr, binary_mask, extra_alpha)` and must return `(alpha uint8, colour BGR,
+    note)`. The research integration uses it to run the adaptive-trimap guided-filter
+    refinement (app.services.matting) without changing this function's contract.
 
     `extra_alpha` is a full-size soft-alpha plane (e.g. an attached cast shadow) composited
     into the cutout so the exported layer keeps shadows with soft edges.
@@ -512,7 +521,10 @@ def extract_rgba_cutout(
     alpha_full: np.ndarray | None = None
     colour_bgr = image_bgr
     if matte:
-        alpha_full, colour_bgr, _note = build_object_matte(image_bgr, binary, extra_alpha)
+        if matte_pipeline is not None:
+            alpha_full, colour_bgr, _note = matte_pipeline(image_bgr, binary, extra_alpha)
+        else:
+            alpha_full, colour_bgr, _note = build_object_matte(image_bgr, binary, extra_alpha)
         support = np.where(alpha_full > 3, 255, 0).astype(np.uint8)
         if int(np.count_nonzero(support)) < 25:
             support = binary

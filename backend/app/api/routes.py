@@ -18,6 +18,7 @@ from app.schemas.project import (
     FullExtractRequest,
     GrabObjectRequest,
     GrabTextRequest,
+    HarmonizeLayerRequest,
     HotspotPointRequest,
     HotspotScanRequest,
     HotspotScanResponse,
@@ -26,6 +27,8 @@ from app.schemas.project import (
     MCPToolCallRequest,
     MergeLayersRequest,
     ObjectBackgroundRequest,
+    PerspectiveScaleRequest,
+    PerspectiveScaleResponse,
     ProjectDocument,
     ReInpaintRequest,
     RemoveBackgroundRequest,
@@ -34,6 +37,7 @@ from app.schemas.project import (
     ScopedEditRequest,
     SelectionPreviewRequest,
     SelectionPreviewResponse,
+    ShadowLayerRequest,
     SmartContextRequest,
     SurfaceTextRequest,
     TextSelectRequest,
@@ -218,6 +222,72 @@ async def preview_selection(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post(
+    "/projects/{project_id}/shadow",
+    response_model=ProjectDocument,
+)
+async def apply_shadow_layer(
+    project_id: str,
+    req: ShadowLayerRequest,
+    orchestrator: PipelineOrchestrator = Depends(get_orchestrator),
+) -> ProjectDocument:
+    try:
+        return await orchestrator.apply_shadow_layer(project_id, req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post(
+    "/projects/{project_id}/harmonize",
+    response_model=ProjectDocument,
+)
+async def harmonize_layer(
+    project_id: str,
+    req: HarmonizeLayerRequest,
+    orchestrator: PipelineOrchestrator = Depends(get_orchestrator),
+) -> ProjectDocument:
+    try:
+        return await orchestrator.harmonize_layer(project_id, req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post(
+    "/projects/{project_id}/perspective-scale",
+    response_model=PerspectiveScaleResponse,
+)
+async def perspective_scale(
+    project_id: str,
+    req: PerspectiveScaleRequest,
+    orchestrator: PipelineOrchestrator = Depends(get_orchestrator),
+) -> PerspectiveScaleResponse:
+    try:
+        return await orchestrator.perspective_scale(project_id, req)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post(
+    "/projects/{project_id}/background-variations/{variation_id}/apply",
+    response_model=ProjectDocument,
+)
+async def apply_background_variation(
+    project_id: str,
+    variation_id: str,
+    orchestrator: PipelineOrchestrator = Depends(get_orchestrator),
+) -> ProjectDocument:
+    try:
+        return await orchestrator.apply_background_variation(project_id, variation_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.post(

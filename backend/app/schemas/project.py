@@ -22,6 +22,56 @@ class InpaintMode(str, Enum):
     LAMA = "lama"
     FLUX_ERASE = "flux_erase"
     FLUX_FILL = "flux_fill"
+    # Automatic routing: the pipeline classifies the hole's surroundings (report §14.5)
+    # and picks the engine — OpenCV for tiny defects, LaMa for texture, hosted generative
+    # for complex semantic scenes when a key is configured.
+    AUTO = "auto"
+
+
+class BackgroundVariation(BaseModel):
+    """One ranked alternative reconstruction of the background plate (report §14.9).
+
+    The plate uses the best-scoring candidate; the runners-up stay on the document so
+    the user can switch reconstructions with one click instead of re-running a model.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    image_url: str = Field(alias="imageUrl")
+    engine: str
+    score: float = Field(ge=0.0, le=1.0)
+    note: str = ""
+
+
+class LayerShadowParams(BaseModel):
+    """Synthetic shadow parameters (report §16.3/16.4).
+
+    `direction_deg` is the shadow offset direction in image coordinates (x right,
+    y down): 0° casts right, 90° casts down. The shadow is a separate renderable
+    asset under the object, never baked into the object's own pixels.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    direction_deg: float = Field(default=90.0, alias="directionDeg")
+    softness_px: float = Field(default=12.0, ge=0.0, le=200.0, alias="softnessPx")
+    strength: float = Field(default=0.8, ge=0.0, le=1.0)
+    support_y: float | None = Field(default=None, alias="supportY")
+    source: Literal["synthetic_contact", "estimated_cast"] = "synthetic_contact"
+
+
+class LayerHarmonizationParams(BaseModel):
+    """Reversible scene tone match applied to a cutout (report §16.5).
+
+    The original cutout asset is preserved on ``ObjectLayer.original_image_url``
+    so the match can always be reverted or re-applied without stacking edits.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    strength: float = Field(default=0.35, ge=0.0, le=1.0)
+    note: str = ""
 
 
 class PolygonPoint(BaseModel):
@@ -95,6 +145,9 @@ class BackgroundLayer(BaseModel):
     plate_revision: int = Field(default=0, ge=0, alias="plateRevision")
     # Regions erased without a layer. They stay removed on every plate rebuild.
     erased_mask_urls: list[str] = Field(default_factory=list, alias="erasedMaskUrls")
+    # Ranked alternative reconstructions of the plate (report §14.9). `imageUrl` holds
+    # the winner; runners-up live here for one-click background switching.
+    variations: list[BackgroundVariation] = Field(default_factory=list)
     visible: bool = True
     opacity: float = Field(default=1.0, ge=0.0, le=1.0)
 
@@ -197,6 +250,19 @@ class ObjectLayer(BaseModel):
     source_layer_id: str | None = Field(default=None, alias="sourceLayerId")
     extraction_prompt: str | None = Field(default=None, alias="extractionPrompt")
     merged_layer_ids: list[str] = Field(default_factory=list, alias="mergedLayerIds")
+    # Separate shadow layer asset (report §16.1): a full-frame BGRA image that darkens
+    # the background under/behind this object. Kept apart from the cutout so shadow,
+    # object and background stay independently editable/reversible.
+    shadow_url: str | None = Field(default=None, alias="shadowUrl")
+    shadow: LayerShadowParams | None = None
+    # Reversible tone match (report §16.5): `original_image_url` keeps the pristine
+    # cutout while `image_url` carries the harmonized copy.
+    original_image_url: str | None = Field(default=None, alias="originalImageUrl")
+    harmonization: LayerHarmonizationParams | None = None
+    # Mean tonal relative depth (0..1, closer = higher) over the object mask at
+    # extraction time (report §15.4). An estimate for ordering/scale hints, never a
+    # measured distance.
+    relative_depth: float | None = Field(default=None, ge=0.0, le=1.0, alias="relativeDepth")
     # 3D Smart Layer: procedural Three.js model state. None for ordinary cutouts.
     smart3d: Smart3DLayerData | None = None
 
@@ -367,6 +433,12 @@ class ProjectDocument(BaseModel):
     error_message: str | None = Field(default=None, alias="errorMessage")
     dilation_radius: int = Field(default=10, ge=0, le=64, alias="dilationRadius")
     inpaint_mode: InpaintMode = Field(default=InpaintMode.LAMA, alias="inpaintMode")
+    # Extraction quality ladder (report §20.2 hardware tiers, mapped to CPU):
+    # instant = cheapest path, balanced = matte + guided refinement (default),
+    # ultra = + foreground colour recovery and a fine second pass.
+    quality_mode: Literal["instant", "balanced", "ultra"] = Field(
+        default="balanced", alias="qualityMode"
+    )
     hotspots: list[Hotspot] = Field(default_factory=list)
     scoped_edits: list[ScopedEdit] = Field(default_factory=list, alias="scopedEdits")
     steps: list[ExtractionStepRecord] = Field(default_factory=list, alias="steps")
@@ -415,6 +487,51 @@ class GrabObjectRequest(BaseModel):
     # Hard-mask lock: white pixels may change, black pixels are protected. PNG data URL
     # at the exact project size. The selection is intersected with this mask.
     mask_png: str | None = Field(default=None, alias="maskPng", max_length=12_000_000)
+    # Synthetic contact/cast shadow layer generation (report §16). Enabled by default;
+    # the shadow is a separate layer asset, never baked into the cutout.
+    generate_shadow: bool = Field(default=True, alias="generateShadow")
+
+
+class ShadowLayerRequest(BaseModel):
+    """Create, restyle or remove the synthetic shadow of one object layer."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    layer_id: str = Field(alias="layerId")
+    direction_deg: float | None = Field(default=None, ge=-360.0, le=360.0, alias="directionDeg")
+    softness_px: float | None = Field(default=None, ge=0.0, le=200.0, alias="softnessPx")
+    strength: float | None = Field(default=None, ge=0.0, le=1.0)
+    remove: bool = False
+
+
+class HarmonizeLayerRequest(BaseModel):
+    """Apply or revert a reversible scene tone match on one object layer."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    layer_id: str = Field(alias="layerId")
+    strength: float = Field(default=0.35, ge=0.0, le=1.0)
+    remove: bool = False
+
+
+class PerspectiveScaleRequest(BaseModel):
+    """Ask for a depth-aware scale suggestion between two scene points (report §15.5)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    source_point: PolygonPoint = Field(alias="sourcePoint")
+    dest_point: PolygonPoint = Field(alias="destPoint")
+
+
+class PerspectiveScaleResponse(BaseModel):
+    """The suggested scale with the tonal-depth evidence and an honest caveat."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    suggested_scale: float = Field(alias="suggestedScale", ge=0.05, le=20.0)
+    source_depth: float = Field(alias="sourceDepth")
+    dest_depth: float = Field(alias="destDepth")
+    note: str = ""
 
 
 class AutoDetectObjectsRequest(BaseModel):
@@ -510,6 +627,25 @@ class SelectionPreviewRequest(BaseModel):
     mask_png: str | None = Field(default=None, alias="maskPng", max_length=12_000_000)
 
 
+class SelectionCandidate(BaseModel):
+    """One ranked alternative selection mask (report §12.4/§12.5).
+
+    When several masks plausibly match the user's click (a jacket, the whole person,
+    a clothing group), all are returned ranked by the weighted candidate score so the
+    UI can cycle between them instead of forcing one guess.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    mask_png: str = Field(alias="maskPng")
+    score: float = Field(ge=0.0, le=1.0)
+    factors: dict[str, float] = Field(default_factory=dict)
+    area: int = 0
+    bbox: BoundingBox
+    label: str = "Object"
+    note: str = ""
+
+
 class SelectionPreviewResponse(BaseModel):
     """The proposed object area, so the user can confirm it before the grab."""
 
@@ -521,6 +657,10 @@ class SelectionPreviewResponse(BaseModel):
     area: int = 0
     bbox: BoundingBox
     note: str = ""
+    # Ranked alternatives (first entry = the primary proposal). Empty for prompts that
+    # cannot produce alternatives; `selectedIndex` always points at the shown one.
+    candidates: list[SelectionCandidate] = Field(default_factory=list)
+    selected_index: int = Field(default=0, ge=0, alias="selectedIndex")
 
 
 class RemoveBackgroundRequest(BaseModel):

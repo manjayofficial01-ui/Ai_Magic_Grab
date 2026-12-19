@@ -1,7 +1,7 @@
 import type { ExportFormat } from "@/lib/export";
 import { isInpaintMode } from "@/lib/inpaintEngines";
 import type { ToolMode } from "@/store/editorStore";
-import type { InpaintMode, PrintGuidePreset } from "@/types/project";
+import type { InpaintMode, PrintGuidePreset, QualityMode } from "@/types/project";
 
 export const PREFS_STORAGE_KEY = "layercraft.prefs.v1";
 
@@ -93,6 +93,8 @@ export interface AppPreferences {
   toolShortcuts: Record<ToolMode, string>;
   defaultDilationRadius: number;
   defaultInpaintMode: InpaintMode;
+  /** Extraction quality ladder (report §20.2): instant | balanced | ultra. */
+  defaultQualityMode: QualityMode;
   defaultExportFormat: ExportFormat;
   showCanvasGrid: boolean;
   /** Non-printing canvas guide preset used for editorial / print layouts. */
@@ -114,6 +116,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   toolShortcuts: { ...DEFAULT_TOOL_SHORTCUTS },
   defaultDilationRadius: 10,
   defaultInpaintMode: "lama",
+  defaultQualityMode: "balanced",
   defaultExportFormat: "png",
   showCanvasGrid: false,
   printGuide: "none",
@@ -234,6 +237,12 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     toolShortcuts,
     defaultDilationRadius: radius,
     defaultInpaintMode: inpaint,
+    defaultQualityMode:
+      obj.defaultQualityMode === "instant" ||
+      obj.defaultQualityMode === "balanced" ||
+      obj.defaultQualityMode === "ultra"
+        ? obj.defaultQualityMode
+        : DEFAULT_PREFERENCES.defaultQualityMode,
     defaultExportFormat: exportFmt,
     // v1 documents stored an inert default (false) written by whole-object saves;
     // the effective behavior was always-on, so legacy loads materialize true. v2

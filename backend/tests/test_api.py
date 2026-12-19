@@ -905,3 +905,147 @@ def test_grab_text_client_empty_detections_reports_not_found(client: TestClient)
     job = _poll_job(client, resp.json()["jobId"])
     assert job["stage"] == "error"
     assert "No text found in the selected area" in (job.get("error") or "")
+
+
+# --------------------------------------------------------------------------- #
+# Report §16 integration: synthetic shadow asset + reversible harmonization.
+# --------------------------------------------------------------------------- #
+def test_grab_object_attaches_full_frame_synthetic_shadow(client: TestClient) -> None:
+    project_id = _upload_poster(client)
+    resp = client.post(
+        f"/api/projects/{project_id}/grab-object",
+        json={"point": {"x": 150, "y": 230, "label": 1}, "generateShadow": True},
+    )
+    assert resp.status_code == 202
+    job = _poll_job(client, resp.json()["jobId"])
+    assert job["stage"] == "ready"
+    project = job["project"]
+    assert len(project["objects"]) == 1
+    obj = project["objects"][0]
+
+    # The shadow is its own asset, never baked into the cutout pixels.
+    assert obj.get("shadowUrl")
+    assert obj.get("shadow") is not None
+    assert obj["shadow"]["source"] in ("synthetic_contact", "estimated_cast")
+    shadow_url = obj["shadowUrl"].replace("http://testserver", "")
+    shadow = cv2.imdecode(
+        np.frombuffer(client.get(shadow_url).content, dtype=np.uint8),
+        cv2.IMREAD_UNCHANGED,
+    )
+    assert shadow is not None and shadow.shape[2] == 4
+    assert shadow.shape[:2] == (480, 640)  # full-frame asset, not cropped to bbox
+
+    # Soft cast shading extends past the object's crop box (it must survive export).
+    alpha = shadow[:, :, 3]
+    bbox = obj["originalBbox"]
+    x0, y0 = int(round(bbox["x"])), int(round(bbox["y"]))
+    x1, y1 = int(round(bbox["x"] + bbox["width"])), int(round(bbox["y"] + bbox["height"]))
+    outside = alpha.copy()
+    outside[max(0, y0) : min(480, y1), max(0, x0) : min(640, x1)] = 0
+    assert int(outside.max()) > 0
+    assert int(np.count_nonzero(outside)) >= 200
+
+
+def test_shadow_endpoint_restyles_and_removes_shadow(client: TestClient) -> None:
+    project_id = _upload_poster(client)
+    grab = client.post(
+        f"/api/projects/{project_id}/grab-object",
+        json={"point": {"x": 150, "y": 230, "label": 1}},
+    )
+    job = _poll_job(client, grab.json()["jobId"])
+    assert job["stage"] == "ready"
+    layer_id = job["project"]["objects"][0]["id"]
+
+    resp = client.post(
+        f"/api/projects/{project_id}/shadow",
+        json={
+            "layerId": layer_id,
+            "directionDeg": 0,
+            "softnessPx": 3,
+            "strength": 0.9,
+        },
+    )
+    assert resp.status_code == 200
+    obj = resp.json()["objects"][0]
+    assert obj["shadowUrl"]
+    assert abs(obj["shadow"]["directionDeg"]) < 1e-6
+    assert obj["shadow"]["softnessPx"] == 3.0
+    assert obj["shadow"]["strength"] == 0.9
+
+    removed = client.post(
+        f"/api/projects/{project_id}/shadow",
+        json={"layerId": layer_id, "remove": True},
+    )
+    assert removed.status_code == 200
+    obj = removed.json()["objects"][0]
+    assert obj["shadowUrl"] is None
+    assert obj["shadow"] is None
+
+    missing = client.post(
+        f"/api/projects/{project_id}/shadow",
+        json={"layerId": "obj_missing", "remove": True},
+    )
+    assert missing.status_code == 404
+
+
+def test_harmonize_endpoint_is_reversible_and_never_stacks(client: TestClient) -> None:
+    project_id = _upload_poster(client)
+    grab = client.post(
+        f"/api/projects/{project_id}/grab-object",
+        json={"point": {"x": 150, "y": 230, "label": 1}},
+    )
+    job = _poll_job(client, grab.json()["jobId"])
+    assert job["stage"] == "ready"
+    obj = job["project"]["objects"][0]
+    layer_id = obj["id"]
+    original_image_url = obj["imageUrl"]
+
+    def fetch_rgba(url: str) -> np.ndarray:
+        asset = url.replace("http://testserver", "")
+        image = cv2.imdecode(
+            np.frombuffer(client.get(asset).content, dtype=np.uint8),
+            cv2.IMREAD_UNCHANGED,
+        )
+        assert image is not None and image.shape[2] == 4
+        return image
+
+    pristine = fetch_rgba(original_image_url)
+
+    first = client.post(
+        f"/api/projects/{project_id}/harmonize",
+        json={"layerId": layer_id, "strength": 0.4},
+    )
+    assert first.status_code == 200
+    obj1 = first.json()["objects"][0]
+    assert obj1["harmonization"] is not None
+    assert obj1["originalImageUrl"] == original_image_url
+    assert obj1["imageUrl"] != original_image_url
+    matched = fetch_rgba(obj1["imageUrl"])
+    assert np.array_equal(matched[:, :, 3], pristine[:, :, 3])  # alpha untouched
+    assert not np.array_equal(matched[:, :, :3], pristine[:, :, :3])
+
+    # Re-applying derives from the pristine cutout, never from the first match.
+    second = client.post(
+        f"/api/projects/{project_id}/harmonize",
+        json={"layerId": layer_id, "strength": 0.8},
+    )
+    assert second.status_code == 200
+    obj2 = second.json()["objects"][0]
+    assert obj2["originalImageUrl"] == original_image_url
+    assert abs(obj2["harmonization"]["strength"] - 0.8) < 1e-6
+
+    reverted = client.post(
+        f"/api/projects/{project_id}/harmonize",
+        json={"layerId": layer_id, "remove": True},
+    )
+    assert reverted.status_code == 200
+    obj3 = reverted.json()["objects"][0]
+    assert obj3["imageUrl"] == original_image_url
+    assert obj3["originalImageUrl"] is None
+    assert obj3["harmonization"] is None
+
+    missing = client.post(
+        f"/api/projects/{project_id}/harmonize",
+        json={"layerId": "obj_missing"},
+    )
+    assert missing.status_code == 404

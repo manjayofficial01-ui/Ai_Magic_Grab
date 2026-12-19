@@ -10,6 +10,7 @@ export type InpaintEngineMap = Partial<Record<InpaintMode, InpaintEngineStatus>>
 
 /** Best first. The order is the recommendation a new user reads. */
 export const INPAINT_ENGINES: ReadonlyArray<{ id: InpaintMode; label: string }> = [
+  { id: "auto", label: "Auto — route by scene (recommended)" },
   { id: "lama", label: "LaMa (AI, on-device)" },
   { id: "flux_erase", label: "FLUX Erase (generative, cloud)" },
   { id: "flux_fill", label: "FLUX.1 Fill (prompted, cloud)" },
@@ -32,6 +33,8 @@ export function describeInpaintEngine(
 ): string {
   const status = engines[mode];
   switch (mode) {
+    case "auto":
+      return "The backend inspects the pixels around the gap first: tiny defects get the instant OpenCV fill, plain areas get LaMa, repeated textures and architecture get the strongest local pass, and complex scenes use a cloud engine when a key is configured. You keep the same control as a manual pick — ranked alternatives land in the background strip either way.";
     case "lama": {
       if (status && !status.available) return `${status.detail} Grabs still work, with the OpenCV Telea fill.`;
       const margin = dilationRadius === 0 ? " At 0 px the object's edge pixels border the gap, so the fill can take their colour; 4 px or more fills cleaner." : "";

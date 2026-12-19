@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Circle as KonvaCircle,
   Ellipse,
@@ -424,6 +424,42 @@ function KonvaShapeNode({
   );
 }
 
+/**
+ * Synthetic shadow asset (report §16.1/§16.3): a full-frame BGRA image rendered
+ * beneath the object with the same transform so it moves, rotates and scales
+ * with the layer. Kept OUTSIDE the object's registered node so it is never
+ * picked, transformed or measured as part of the cutout's bounds; the
+ * `originalBbox` offset maps the full-frame shadow back to the object's local
+ * origin (allowing soft contact/cast shading past the crop box).
+ */
+function KonvaShadowNode({ layer }: { layer: ObjectLayer }) {
+  const shadowImg = useCorsImage(layer.shadowUrl ?? null);
+  if (!shadowImg) return null;
+  const originX = layer.originalBbox?.x ?? layer.x;
+  const originY = layer.originalBbox?.y ?? layer.y;
+  return (
+    <Group
+      x={layer.x}
+      y={layer.y}
+      scaleX={layer.scaleX}
+      scaleY={layer.scaleY}
+      rotation={layer.rotation}
+      opacity={layer.opacity}
+      visible={layer.visible}
+      listening={false}
+    >
+      <KonvaImage
+        image={shadowImg}
+        x={-originX}
+        y={-originY}
+        width={shadowImg.naturalWidth}
+        height={shadowImg.naturalHeight}
+        listening={false}
+      />
+    </Group>
+  );
+}
+
 function KonvaObjectNode({
   layer,
   draggable,
@@ -463,14 +499,10 @@ function KonvaObjectNode({
     [sourceImage, layer.tint, layer.tintStrength, layer.brightness, layer.contrast, layer.saturation, hasTone]
   );
   return (
-    <KonvaImage
+    <Group
       ref={(node) => registerNode(layer.id, node)}
-      image={tinted ?? sourceImage ?? undefined}
-      globalCompositeOperation={layer.blendMode || "source-over"}
       x={layer.x}
       y={layer.y}
-      width={layer.width}
-      height={layer.height}
       scaleX={layer.scaleX}
       scaleY={layer.scaleY}
       rotation={layer.rotation}
@@ -524,7 +556,16 @@ function KonvaObjectNode({
           rotation: node.rotation(),
         });
       }}
-    />
+    >
+      <KonvaImage
+        image={tinted ?? sourceImage ?? undefined}
+        globalCompositeOperation={layer.blendMode || "source-over"}
+        x={0}
+        y={0}
+        width={layer.width}
+        height={layer.height}
+      />
+    </Group>
   );
 }
 
@@ -1573,18 +1614,22 @@ export function CanvasStage({
                     );
                   }
                   return (
-                    <KonvaObjectNode
-                      key={obj.id}
-                      layer={obj}
-                      draggable={toolMode === "select"}
-                      onSelect={(modifiers) => onSelectLayer(obj.id, modifiers)}
-                      onChange={(patch) => onUpdateObject(obj.id, patch, true)}
-                      registerNode={registerNode}
-                      snap={dragSnap}
-                      onPickPart={
-                        obj.smart3d ? (localX, localY) => handlePickSmart3DPart(obj, localX, localY) : undefined
-                      }
-                    />
+                    <Fragment key={obj.id}>
+                      {obj.shadowUrl ? <KonvaShadowNode layer={obj} /> : null}
+                      <KonvaObjectNode
+                        layer={obj}
+                        draggable={toolMode === "select"}
+                        onSelect={(modifiers) => onSelectLayer(obj.id, modifiers)}
+                        onChange={(patch) => onUpdateObject(obj.id, patch, true)}
+                        registerNode={registerNode}
+                        snap={dragSnap}
+                        onPickPart={
+                          obj.smart3d
+                            ? (localX, localY) => handlePickSmart3DPart(obj, localX, localY)
+                            : undefined
+                        }
+                      />
+                    </Fragment>
                   );
                 }
 

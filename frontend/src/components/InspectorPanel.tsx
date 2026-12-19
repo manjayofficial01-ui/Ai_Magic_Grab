@@ -48,6 +48,7 @@ import type {
   ObjectLayer,
   PrintFinish,
   ProjectDocument,
+  QualityMode,
   SurfaceTopology,
   TextLayer,
   TextWarp,
@@ -70,6 +71,8 @@ export interface InspectorPanelProps {
   onUpdateBackground: (patch: { opacity?: number }) => void;
   onChangeDilation: (radius: number) => void;
   onChangeInpaintMode: (mode: InpaintMode) => void;
+  /** Extraction quality ladder (report §20.2): instant | balanced | ultra. */
+  onChangeQualityMode?: (mode: QualityMode) => void;
   onReInpaint: () => void;
   onRemoveBackground: (replacement: "white" | "transparent") => void;
   onRemoveObjectBackground: () => void;
@@ -176,6 +179,7 @@ export function InspectorPanel({
   onUpdateBackground,
   onChangeDilation,
   onChangeInpaintMode,
+  onChangeQualityMode,
   onReInpaint,
   onRemoveBackground,
   onRemoveObjectBackground,
@@ -1452,6 +1456,31 @@ export function InspectorPanel({
                 Expands object and text masks to remove drop shadows and edge halos.
               </p>
             </div>
+
+            {onChangeQualityMode ? (
+              <div>
+                <label className={labelClass} htmlFor="quality-mode">
+                  Extraction Quality
+                </label>
+                <select
+                  id="quality-mode"
+                  value={project.qualityMode ?? "balanced"}
+                  onChange={(event) => onChangeQualityMode(event.target.value as QualityMode)}
+                  className={fieldClass}
+                >
+                  <option value="instant">Instant — fastest, plain feather</option>
+                  <option value="balanced">Balanced — refined edges + shadow (recommended)</option>
+                  <option value="ultra">Ultra — colour recovery, best edges</option>
+                </select>
+                <p className={`${mutedClass} mt-1.5`}>
+                  {project.qualityMode === "instant"
+                    ? "Cheapest path: a feathered geometric edge with no guided-filter matting, no synthetic shadow and no depth estimate."
+                    : project.qualityMode === "ultra"
+                      ? "Adds foreground colour recovery on soft edges and a second guided refinement pass, plus a synthetic contact/cast shadow asset. Slowest grab."
+                      : "Adaptive trimap + guided-filter edge refinement and a separate synthetic contact/cast shadow asset you can restyle or remove."}
+                </p>
+              </div>
+            ) : null}
 
             <div>
               <label className={labelClass} htmlFor="inpainter-engine">

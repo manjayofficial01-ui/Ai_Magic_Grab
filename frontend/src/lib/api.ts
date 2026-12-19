@@ -8,13 +8,19 @@ import type {
   InpaintMode,
   JobStatusResponse,
   OcrGrabDetection,
+  PerspectiveScaleResponse,
   PointPrompt,
   PolygonPrompt,
+  HarmonizeLayerRequest,
   ProjectDocument,
+  SelectionCandidate,
+  ShadowLayerRequest,
   UnflattenCapabilities,
   UnflattenStageResponse,
 } from "@/types/project";
 import type { InpaintEngineMap } from "@/lib/inpaintEngines";
+
+export type { HarmonizeLayerRequest, ShadowLayerRequest };
 import { createLocalProjectFromFile } from "@/lib/localProject";
 
 declare global {
@@ -292,6 +298,8 @@ export async function startGrabObject(
     discardLayer?: boolean;
     dilationRadius?: number;
     inpaintMode?: InpaintMode;
+    /** Synthetic contact/cast shadow layer generation (report §16). */
+    generateShadow?: boolean;
     /** PNG data URL at the project size: white may change, black is protected. */
     maskPng?: string;
   }
@@ -350,6 +358,9 @@ export interface SelectionPreviewResult {
   area: number;
   bbox: { x: number; y: number; width: number; height: number };
   note: string;
+  /** Ranked alternatives (report §12.5); first entry is the shown proposal. */
+  candidates: SelectionCandidate[];
+  selectedIndex: number;
 }
 
 /** Show the object area a grab would use, so the user can refine it first. */
@@ -381,6 +392,58 @@ export async function previewDetectObjects(
   });
   const data = await handleResponse<{ boxes?: DetectedPreviewBox[] }>(resp);
   return data.boxes ?? [];
+}
+
+/** Create, restyle or remove the synthetic shadow of one object layer (report §16). */
+export async function applyShadowLayer(
+  projectId: string,
+  params: ShadowLayerRequest
+): Promise<ProjectDocument> {
+  const resp = await fetch(`${getApiBaseUrl()}/api/projects/${projectId}/shadow`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return handleResponse<ProjectDocument>(resp);
+}
+
+/** Reversible tone match of one object toward the scene behind it (report §16.5). */
+export async function harmonizeLayer(
+  projectId: string,
+  params: HarmonizeLayerRequest
+): Promise<ProjectDocument> {
+  const resp = await fetch(`${getApiBaseUrl()}/api/projects/${projectId}/harmonize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  return handleResponse<ProjectDocument>(resp);
+}
+
+/** Depth-aware scale suggestion between two scene points (report §15.5). */
+export async function perspectiveScale(
+  projectId: string,
+  sourcePoint: PointPrompt,
+  destPoint: PointPrompt
+): Promise<PerspectiveScaleResponse> {
+  const resp = await fetch(`${getApiBaseUrl()}/api/projects/${projectId}/perspective-scale`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sourcePoint, destPoint }),
+  });
+  return handleResponse<PerspectiveScaleResponse>(resp);
+}
+
+/** Switch the plate to one of the ranked alternative reconstructions (report §14.9). */
+export async function applyBackgroundVariation(
+  projectId: string,
+  variationId: string
+): Promise<ProjectDocument> {
+  const resp = await fetch(
+    `${getApiBaseUrl()}/api/projects/${projectId}/background-variations/${variationId}/apply`,
+    { method: "POST" }
+  );
+  return handleResponse<ProjectDocument>(resp);
 }
 
 export async function scanHotspots(
