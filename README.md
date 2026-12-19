@@ -5,9 +5,9 @@
 **AI Object & Text Layer Studio — turn any flat image into editable layers.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.14.0-blue.svg)](frontend/package.json)
+[![Version](https://img.shields.io/badge/version-1.15.0-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
-[![WebApp v1.14.0](https://img.shields.io/badge/WebApp-v1.14.0%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
+[![WebApp v1.15.0](https://img.shields.io/badge/WebApp-v1.15.0%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
@@ -24,7 +24,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 > 
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
 > 
-> **WebApp (v1.14.0, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
+> **WebApp (v1.15.0, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
 > 
 > **License:** MIT
 
@@ -236,7 +236,7 @@ Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schem
 
 ### Option A — Windows desktop installer (easiest)
 
-1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.14.0/` if building locally).
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.15.0/` if building locally).
 2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
 3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
 4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
@@ -455,7 +455,7 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 
 ## Web version (identical to Electron)
 
-> **Live v1.14.0:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+> **Live v1.15.0:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
 >
 > **Source:** [`frontend/`](frontend/) — the **exact same static export** bundled into the Electron installer.
 >
@@ -523,6 +523,17 @@ These are the shared viewport-only captures — the interface is identical in bo
 ---
 
 ## Release history
+
+### 1.15.0 — Extraction quality ladder, smart reconstruction, synthetic shadows and depth
+- **Extraction quality ladder.** Choose **Instant**, **Balanced** (default) or **Ultra** in Preferences or per project in the Inspector. Balanced and Ultra refine cutout edges with an adaptive trimap and guided filter; Ultra also recovers foreground edge colour. A hard-mask lock clips refinement output so protected pixels never leak.
+- **Ranked selection candidates.** Ambiguous clicks return scored alternative masks; press **Tab** to cycle candidates before committing the grab.
+- **Automatic reconstruction routing and ranked variations.** The hole's surroundings pick the best available inpainting engine, and ranked alternative clean plates stay on the background so the editor can switch candidates with one click. Pixels outside the repair region are preserved.
+- **Synthetic contact/cast shadows.** Grabbed objects get a separate, full-frame shadow asset rendered beneath the cutout and included in PNG/WebP/JPG, SVG and PSD exports. Direction, softness and strength can be restyled or removed without touching object pixels.
+- **Reversible tone matching.** `POST /api/projects/{id}/harmonize` blends a cutout's LAB statistics toward its background while preserving the pristine cutout, so matches can be updated or reverted without stacking edits.
+- **Depth and perspective scale.** Per-object tonal relative depth and a depth-aware scale suggestion between scene points, labelled as estimates rather than measurements.
+- **New settings**: `DEFAULT_QUALITY_MODE`, `SEGMENTATION_REFINEMENT`, `INPAINT_AUTO_ROUTE`, `INPAINT_VARIATIONS` and `SHADOW_SYNTHESIS` (documented in `.env.example` and the configuration table).
+- **Verified**: backend suite 254 passed; typecheck clean; ESLint on changed frontend files 0 errors; frontend static export, backend bundle and Windows installer rebuilt for this release.
+- The Windows installer is in [`electron/dist-v1.15.0/`](electron/dist-v1.15.0/). The web app badge targets v1.15.0; the live Pages site reports the previous version until these changes are pushed.
 
 ### 1.14.0 — Sand3D engine, 3D export formats and live scene rendering
 - **Sand3D program layer.** The 3D panel now includes a **Sand3D Program** editor with three built-in examples (Desk Lamp, Mounting Bracket, Turntable Assembly) and a Run button. Source is checked by a static policy before anything executes — both in the TypeScript compiler (`sand3dProgram.ts`) and the backend (`sand3d_policy.py`, `POST /api/smart3d/validate-program`) — rejecting `eval`, `os`, `open`, file writes, I/O, dynamic attribute access and sandbox-escape patterns with readable errors. Valid programs compile to editable runtime parts with `sculptRuntime` metadata. This is a pure-JS compiler for short parts scripts, not Blender/`bpy`: `bmesh` booleans and physics simulation are out of scope and labelled as such.

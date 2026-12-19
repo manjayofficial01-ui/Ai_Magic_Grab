@@ -6,7 +6,7 @@ const net = require("net");
 const path = require("path");
 
 const APP_VERSION = require("./package.json").version;
-const APP_BUILD = "2026.12.16";
+const APP_BUILD = "2026.12.19";
 const WINDOW_TITLE = `Ai Magic Grab v${APP_VERSION} · build ${APP_BUILD} — AI Object & Text Layer Studio`;
 
 const MIME_TYPES = {
