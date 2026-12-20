@@ -21,7 +21,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_version: str = "1.15.0"
+    app_version: str = "1.16.0"
     environment: str = "development"
     offline_engine: bool = False
     """Deterministic local OpenCV engine with no fabricated results."""

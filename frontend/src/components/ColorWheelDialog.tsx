@@ -638,7 +638,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
 
             {/* Harmony modes — directly under the sliders that drive them. */}
             <div className="rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2.5">
-              <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+              <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
                 Harmony
               </span>
               <div className="grid grid-cols-2 gap-1">
@@ -679,7 +679,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
             {/* Recent colors */}
             {history.length > 0 ? (
               <div className="rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2">
-                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
                   <History className="h-4 w-4" /> Recent
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -703,7 +703,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
           <div className="flex min-h-0 min-w-0 flex-col gap-2.5">
             <div className="rounded-lg border border-(--border-subtle) bg-(--bg-panel) p-2.5">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+                <span className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
                   Formats — click to copy
                 </span>
                 <div className="relative">
@@ -749,7 +749,7 @@ export function ColorWheelDialog({ onClose, selectionCount, onApplyColor }: Colo
                     title={`Copy ${format.label}: ${format.value}`}
                     className="flex min-w-0 flex-col items-start rounded-md border border-(--border-subtle) bg-(--bg-overlay) px-2 py-1 text-left hover:border-(--accent)"
                   >
-                    <span className="text-xs font-medium uppercase tracking-widerr text-(--text-muted)">{format.label}</span>
+                    <span className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">{format.label}</span>
                     <span className="max-w-full truncate font-mono text-xs text-(--text-primary)">{format.value}</span>
                   </button>
                 ))}

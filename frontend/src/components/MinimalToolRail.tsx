@@ -12,7 +12,7 @@ import {
   Lasso,
   Minus,
   MousePointer2,
-  Move3d,
+  Move,
   Paintbrush,
   PenTool,
   Pipette,
@@ -103,7 +103,7 @@ const MAIN: (ToolMember | ToolGroup)[] = [
   },
   { id: "add-image", activeId: "add-image", label: "Add image", icon: ImagePlus, select: () => {} },
   { id: "style-copy", activeId: "style_copy", label: "Style copy", icon: Pipette, select: (h) => h.capture("style_copy") },
-  { id: "position", activeId: "position", label: "Position", icon: Move3d, select: () => {} },
+  { id: "position", activeId: "position", label: "Position", icon: Move, select: () => {} },
   {
     id: "lasso-tools",
     label: "Lasso tools",
@@ -146,11 +146,17 @@ function GroupTool({
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const holdTimer = useRef<number | null>(null);
   const openedByHold = useRef(false);
 
+  // Keyboard access: ArrowDown opens the family and lands on the first tool;
+  // Escape closes it and returns focus to the trigger.
   useEffect(() => {
     if (!open) return;
+    const first = menuRef.current?.querySelector<HTMLButtonElement>("[role='menuitem']");
+    first?.focus();
     const onPointerDown = (event: MouseEvent) => {
       if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -158,6 +164,7 @@ function GroupTool({
       if (event.key === "Escape") {
         event.stopPropagation();
         setOpen(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -190,10 +197,17 @@ function GroupTool({
   };
 
   return (
-    <div className="relative" ref={wrapRef}>
+    <div className="relative shrink-0" ref={wrapRef}>
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
         onPointerDown={startHold}
         onPointerUp={endHold}
         onPointerLeave={endHold}
@@ -227,6 +241,7 @@ function GroupTool({
       </button>
       {open ? (
         <div
+          ref={menuRef}
           role="menu"
           aria-label={group.label}
           className="absolute left-11 top-0 z-50 flex w-max flex-col gap-0.5 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
@@ -307,11 +322,11 @@ export function MinimalToolRail({
   return (
     <nav
       aria-label="Tools"
-      className="z-30 flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-(--border-subtle) bg-(--bg-panel) py-2"
+      className="amg-rail-scroll z-30 flex w-12 shrink-0 flex-col items-center gap-0.5 overflow-x-hidden overflow-y-auto border-r border-(--border-subtle) bg-(--bg-panel) py-2"
     >
       {CAPTURE.map(renderMember)}
 
-      <div className="my-1 h-px w-6 bg-(--border-subtle)" />
+      <div className="my-1 h-px w-6 shrink-0 bg-(--border-subtle)" />
 
       {MAIN.map((item) =>
         isGroup(item) ? (
@@ -334,7 +349,7 @@ export function MinimalToolRail({
             onClick={() => fileInputRef.current?.click()}
             title={item.label}
             aria-label={item.label}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) max-sm:h-11 max-sm:w-11"
           >
             <ImagePlus className="h-4 w-4" />
           </button>
@@ -347,24 +362,24 @@ export function MinimalToolRail({
             title={item.label}
             aria-label={item.label}
             aria-pressed={positionActive}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:h-11 max-sm:w-11 ${
               positionActive
-                ? "bg-(--bg-elevated) text-(--text-primary)"
+                ? "bg-(--bg-active) text-(--text-primary)"
                 : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
             }`}
           >
-            <Move3d className="h-4 w-4" />
+            <Move className="h-4 w-4" />
           </button>
         ) : (
           renderMember(item)
         )
       )}
 
-      <div className="my-1 h-px w-6 bg-(--border-subtle)" />
+      <div className="my-1 h-px w-6 shrink-0 bg-(--border-subtle)" />
 
       {STANDALONE.map(renderMember)}
 
-      <div className="my-1 h-px w-6 bg-(--border-subtle)" />
+      <div className="my-1 h-px w-6 shrink-0 bg-(--border-subtle)" />
 
       <button
         type="button"
@@ -372,7 +387,7 @@ export function MinimalToolRail({
         onClick={() => onOpenHistory?.()}
         title="Edit history"
         aria-label="Edit history"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-35"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-35 max-sm:h-11 max-sm:w-11"
       >
         <History className="h-4 w-4" />
       </button>

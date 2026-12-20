@@ -137,7 +137,7 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 rounded bg-(--bg-panel) px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+                    <span className="shrink-0 rounded bg-(--bg-panel) px-1.5 py-0.5 text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
                       {item.category}
                     </span>
                     <span className="truncate font-medium">{item.label}</span>

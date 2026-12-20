@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type DragEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +9,7 @@ import {
   History,
   Image as ImageIcon,
   Lock,
+  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -52,6 +53,172 @@ interface MinimalLayerPanelProps {
 
 const iconButton =
   "inline-flex h-7 w-7 items-center justify-center rounded text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-25";
+
+/**
+ * Per-layer actions behind one overflow trigger.
+ *
+ * They used to float over the row on hover/focus: four 28px buttons (112px)
+ * covered the layer name (117px) inside a 207px row, so hovering made the row's
+ * centre activate "Send backward" instead of selecting, and on touch the
+ * cluster was always live. A single in-flow trigger keeps the row's click
+ * target and its label intact at every width and input type.
+ */
+function LayerActionsMenu({
+  layerName,
+  isTop,
+  isBottom,
+  locked,
+  onMove,
+  onToggleLock,
+  onDelete,
+}: {
+  layerName: string;
+  isTop: boolean;
+  isBottom: boolean;
+  locked: boolean;
+  onMove: (direction: "up" | "down") => void;
+  onToggleLock: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const openMenu = () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    // Anchor to the row's trailing edge so the menu stays inside the panel.
+    const row = triggerRef.current?.closest("[role='listitem']")?.getBoundingClientRect() ?? rect;
+    // The list scrolls, so the menu is fixed to the viewport and flips above
+    // the trigger when there is not enough room below.
+    const menuHeight = 150;
+    const below = rect.bottom + 4;
+    const top =
+      below + menuHeight > window.innerHeight - 8
+        ? Math.max(8, rect.top - menuHeight - 4)
+        : below;
+    setPos({ top, right: Math.max(8, window.innerWidth - row.right) });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("[role='menuitem']:not(:disabled)")?.focus();
+    const onPointerDown = (event: globalThis.MouseEvent) => {
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const onDismiss = () => setOpen(false);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onDismiss, true);
+    window.addEventListener("resize", onDismiss);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onDismiss, true);
+      window.removeEventListener("resize", onDismiss);
+    };
+  }, [open]);
+
+  const run = (action: () => void) => {
+    setOpen(false);
+    action();
+  };
+
+  const item = (
+    label: string,
+    icon: ReactNode,
+    action: () => void,
+    disabled = false,
+    danger = false
+  ) => (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={disabled}
+      onClick={(event) => {
+        event.stopPropagation();
+        run(action);
+      }}
+      className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs disabled:opacity-35 ${
+        danger
+          ? "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--danger)"
+          : "text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
+      }`}
+    >
+      <span className="text-(--text-muted)">{icon}</span>
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (open) setOpen(false);
+          else openMenu();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!open) openMenu();
+          }
+        }}
+        aria-label={`Actions for ${layerName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Layer actions"
+        className={iconButton}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open && pos ? (
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label={`Actions for ${layerName}`}
+          style={{ position: "fixed", top: pos.top, right: pos.right }}
+          className="z-50 w-44 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {item(
+            "Bring forward",
+            <ArrowUp className="h-4 w-4" />,
+            () => onMove("up"),
+            isTop
+          )}
+          {item(
+            "Send backward",
+            <ArrowDown className="h-4 w-4" />,
+            () => onMove("down"),
+            isBottom
+          )}
+          {item(
+            locked ? "Unlock" : "Lock",
+            locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />,
+            onToggleLock
+          )}
+          <div className="my-1 h-px bg-(--border-subtle)" />
+          {item("Delete", <Trash2 className="h-4 w-4" />, onDelete, false, true)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function MinimalLayerPanel({
   project,
@@ -175,7 +342,11 @@ export function MinimalLayerPanel({
           technology and from the keyboard. */}
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2" role="list" aria-label="Layers">
         {ordered.length === 0 ? (
-          <p className="px-2 py-6 text-center text-xs text-(--text-muted)">No layers yet.</p>
+          <p className="px-2 py-6 text-center text-xs leading-5 text-(--text-muted)">
+            No editable layers yet.
+            <br />
+            Grab an object or text to add one.
+          </p>
         ) : null}
 
         {ordered.map((id, index) => {
@@ -202,15 +373,18 @@ export function MinimalLayerPanel({
               onDragEnd={() => setDraggedId(null)}
               onClick={(event) => rowClick(id, event)}
               onKeyDown={(event) => {
+                // Only the row itself selects. Key events from the action
+                // buttons inside it must reach those buttons untouched.
+                if (event.target !== event.currentTarget) return;
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
                   onSelect(id, { additive: event.metaKey || event.ctrlKey, range: event.shiftKey });
                 }
               }}
-              className={`group flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 ${
+              className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 ${
                 selected
                   ? "border-(--accent) bg-(--bg-elevated)"
-                  : "border-transparent bg-(--bg-canvas) hover:bg-(--bg-elevated)"
+                  : "border-transparent bg-(--bg-canvas) hover:bg-(--bg-hover)"
               } ${draggedId === id ? "opacity-40" : ""}`}
             >
               <div className="checkerboard-bg flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-(--border-subtle)">
@@ -228,25 +402,28 @@ export function MinimalLayerPanel({
                   {text ? text.fontFamily : `${Math.round(layer.width)}×${Math.round(layer.height)}`}
                 </div>
               </div>
-              {/* Revealed on hover, on keyboard focus, and always on touch devices,
-                  where there is no hover to reveal them. */}
-              <div className="flex max-w-0 shrink-0 items-center overflow-hidden opacity-0 transition-all group-hover:max-w-32 group-hover:opacity-100 group-focus-within:max-w-32 group-focus-within:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100">
-                <button type="button" disabled={isTop} onClick={(e) => { e.stopPropagation(); onMove(id, "up"); }} title="Bring forward" aria-label={`Bring ${layer.name} forward`} className={iconButton}>
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button type="button" disabled={isBottom} onClick={(e) => { e.stopPropagation(); onMove(id, "down"); }} title="Send backward" aria-label={`Send ${layer.name} backward`} className={iconButton}>
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onToggleVisibility(id); }} title={layer.visible ? "Hide" : "Show"} aria-label={`${layer.visible ? "Hide" : "Show"} ${layer.name}`} className={iconButton}>
-                  {layer.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                </button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onToggleLock(id); }} title={layer.locked ? "Unlock" : "Lock"} aria-label={`${layer.locked ? "Unlock" : "Lock"} ${layer.name}`} className={iconButton}>
-                  {layer.locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-                </button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(id); }} title="Delete" aria-label={`Delete ${layer.name}`} className={`${iconButton} hover:text-(--danger)`}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
+              {/* Two in-flow controls at the row's trailing edge: the overflow
+                  menu for object commands and the persistent visibility state.
+                  Neither overlaps the name, so the whole label area stays a
+                  clean selection target on hover, focus and touch. */}
+              <LayerActionsMenu
+                layerName={layer.name}
+                isTop={isTop}
+                isBottom={isBottom}
+                locked={layer.locked}
+                onMove={(direction) => onMove(id, direction)}
+                onToggleLock={() => onToggleLock(id)}
+                onDelete={() => onDelete(id)}
+              />
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onToggleVisibility(id); }}
+                title={layer.visible ? "Hide" : "Show"}
+                aria-label={`${layer.visible ? "Hide" : "Show"} ${layer.name}`}
+                className={`${iconButton} relative z-10 shrink-0 ${layer.visible ? "" : "text-(--text-primary)"}`}
+              >
+                {layer.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+              </button>
             </div>
           );
         })}
@@ -256,6 +433,13 @@ export function MinimalLayerPanel({
           aria-current={selectedLayerIds.includes("background") ? "true" : undefined}
           tabIndex={0}
           onClick={(event) => rowClick("background", event)}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onSelect("background", { additive: event.metaKey || event.ctrlKey, range: event.shiftKey });
+            }
+          }}
           className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 ${
             selectedLayerIds.includes("background")
               ? "border-(--accent) bg-(--bg-elevated)"
@@ -278,6 +462,7 @@ export function MinimalLayerPanel({
             type="button"
             onClick={(event) => { event.stopPropagation(); onToggleVisibility("background"); }}
             title={project.background.visible ? "Hide background" : "Show background"}
+            aria-label={project.background.visible ? "Hide background" : "Show background"}
             className={iconButton}
           >
             {project.background.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}

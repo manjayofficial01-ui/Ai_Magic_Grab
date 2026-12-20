@@ -209,7 +209,7 @@ export function PreferencesDialog({
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
           <section className="space-y-3">
-            <h3 className="text-xs font-medium uppercase tracking-widerr text-(--text-secondary)">
+            <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">
               Accessibility &amp; Shortcuts
             </h3>
             <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-(--border-subtle) bg-(--bg-canvas) p-3">
@@ -258,7 +258,7 @@ export function PreferencesDialog({
           </section>
 
           <section className="space-y-3 border-t border-(--border-subtle) pt-4">
-            <h3 className="text-xs font-medium uppercase tracking-widerr text-(--text-secondary)">
+            <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">
               Editor Defaults
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -359,7 +359,7 @@ export function PreferencesDialog({
 
           <section className="space-y-2 border-t border-(--border-subtle) pt-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-medium uppercase tracking-widerr text-(--text-secondary)">
+              <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">
                 Workspace Panels
               </h3>
               <button
@@ -399,7 +399,7 @@ export function PreferencesDialog({
           </section>
 
           <section className="space-y-2 border-t border-(--border-subtle) pt-4">
-            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widerr text-(--text-secondary)">
+            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">
               <Server className="h-4 w-4 text-(--accent-text)" />
               Backend AI Providers (configured in .env)
             </div>

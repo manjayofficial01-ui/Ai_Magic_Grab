@@ -324,7 +324,7 @@ export function InspectorPanel({
       } ${side === "left" ? "border-r" : "border-l"} ${className}`}
     >
       <div
-        className={`border-b border-(--border-subtle) text-xs font-medium uppercase tracking-widerr text-(--text-secondary) ${
+        className={`border-b border-(--border-subtle) text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary) ${
           collapsed ? "flex flex-col items-center gap-1 px-1 py-2" : "flex items-center justify-between gap-2 px-3 py-2.5"
         }`}
       >

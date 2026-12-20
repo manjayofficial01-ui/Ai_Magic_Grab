@@ -29,7 +29,7 @@ function VariationThumb({
       ) : (
         <div className="h-10 w-full rounded-md bg-(--bg-panel)" />
       )}
-      <span className="w-full truncate text-center text-[10px] leading-3 text-(--text-muted)">
+      <span className="w-full truncate text-center text-xs leading-4 text-(--text-muted)">
         {variation.engine} · {Math.round(variation.score * 100)}%
       </span>
     </button>

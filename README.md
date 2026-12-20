@@ -5,9 +5,9 @@
 **AI Object & Text Layer Studio — turn any flat image into editable layers.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.15.0-blue.svg)](frontend/package.json)
+[![Version](https://img.shields.io/badge/version-1.16.0-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
-[![WebApp v1.15.0](https://img.shields.io/badge/WebApp-v1.15.0%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
+[![WebApp v1.16.0](https://img.shields.io/badge/WebApp-v1.16.0%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
 [![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
@@ -24,7 +24,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 > 
 > **Link:** https://github.com/manjayofficial01-ui/Ai_Magic_Grab.git
 > 
-> **WebApp (v1.15.0, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
+> **WebApp (v1.16.0, current deployment):** https://manjayofficial01-ui.github.io/Ai_Magic_Grab/
 > 
 > **License:** MIT
 
@@ -90,14 +90,6 @@ Upload a flat image (PNG, JPG or WebP, up to 15 MB / 4096 px) and pull its conte
 - **Edit & export** — a full Konva canvas editor with shapes, blend modes, guides, recolor and warped surface text; export flattened PNG/JPG/WebP or layered PSD and editable SVG.
 
 It runs **fully offline** with a bundled YOLO11n detector and deterministic OpenCV engine, or connects to 13+ hosted AI providers for higher-quality segmentation, OCR, detection and inpainting.
-
-### 3D Smart Layers (procedural Three.js)
-
-Select any extracted object and choose **Convert object to 3D** to give it the same 3D controls, or use **Add 3D Smart Layer** to drop a code-only procedural model onto the canvas. Each layer rebuilds from a spec, renders locally through one pooled WebGL renderer, and freezes into a bitmap so the rest of the document stays 2D. Orbit, relight, explode into named parts, recolour individual parts, click a part on the canvas to select it, and export tiled 2×/4× PNGs. Cutout-derived layers can also use the local tonal depth estimate or a supplied side view to vary relief and rim thickness — both are labelled estimates, not scans. Nothing is uploaded and no mesh file is fetched.
-
-On top of that, the **Sand3D** engine layer adds 34 physical material presets (brushed steel, oak, ceramic, glass and more), 8 deterministic procedural textures, `sand3d`-style kinematic joints you can pose, a policy-checked Sand3D program editor that compiles short Python-style part scripts straight to Three.js, and real `.glb` / `.obj` / `.stl` / `trace.json` export of any 3D Smart Layer. Interactive orbit/light/pose drags lease the WebGL scene across frames and fall back to the frozen bitmap when idle, so GPU memory still returns to baseline. See the [Sand3D & Dust transfer dossier](docs/sand3d-comfyui-dust-research-2026-12-18/README.md) for what was ported and what stayed out of scope.
-
-The runtime follows the **img2threejs v2.5.0** contract (`nodes`, `meshes`, `sockets`, `colliders`, `destructionGroups`), with fail-loud registry preflight, a governance policy that accepts real emitted factories, numeric provenance-aware confidence, a shadow catcher, non-destructive selection outlines and GPU-telemetry leak checks. The upstream pipeline itself is agent-driven and is **not** bundled — see the [verification dossier](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md) for exactly what does and does not transfer.
 
 ---
 
@@ -170,7 +162,7 @@ All captures are from v1.10.1 and show the application viewport only — no brow
 ### Editor & export
 
 - **Konva canvas editor** — `react-konva` + Zustand studio with drag, resize, rotate, double-click inline text editing, typography inspector, layer-stack reordering, hide/show/lock toggles and undo/redo history.
-- **Edit History panel** — a Photoshop-style history list names every undoable edit ("Added Shape", "Moved 2 layers", "Edited text", "Adjusted 3D layer"…) with timestamps; click any earlier state to jump back to it, redo forward, or clear the trail.
+- **Edit History panel** — a Photoshop-style history list names every undoable edit ("Added Shape", "Moved 2 layers", "Edited text"…) with timestamps; click any earlier state to jump back to it, redo forward, or clear the trail.
 - **Exports** — flattened PNG/JPG + layered PSD (`ag-psd`), editable SVG (live, selectable `<text>` elements), WebP, PNG 2× for print handoff, and a project archive (`.layercraft.json`).
 - **Batch extraction** — pick up to 20 images or a folder. The backend runs full extraction on each file unattended and reports per-file stage, progress, layer counts and errors; one failure does not stop the run.
 - **Pre-flight & print guides** — traffic-light audit for effective DPI, safe zones and WCAG 2.2 AA contrast with one-click fixes and an export gate; non-printing thirds, 12-column, bleed, tri-fold and parametric book-spine overlays.
@@ -236,7 +228,7 @@ Strict Pydantic schemas and TypeScript interfaces are shared through `docs/schem
 
 ### Option A — Windows desktop installer (easiest)
 
-1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.15.0/` if building locally).
+1. Download the latest `AiMagicGrab-Setup-<version>-x64.exe` from the [Releases](../../releases) page (or from `electron/dist-v1.16.0/` if building locally).
 2. Double-click the installer and follow the NSIS wizard. It is a per-user install; desktop and Start-menu shortcuts are created.
 3. Launch **Ai Magic Grab**. The app starts its own backend and serves the bundled frontend — no separate terminal commands are needed.
 4. The installer is unsigned, so Windows SmartScreen may warn on first run; choose **More info → Run anyway** only if you trust the source.
@@ -455,7 +447,7 @@ Full install, per-IDE configuration, environment variables, the tool reference a
 
 ## Web version (identical to Electron)
 
-> **Live v1.15.0:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
+> **Live v1.16.0:** <https://manjayofficial01-ui.github.io/Ai_Magic_Grab/>
 >
 > **Source:** [`frontend/`](frontend/) — the **exact same static export** bundled into the Electron installer.
 >
@@ -524,6 +516,13 @@ These are the shared viewport-only captures — the interface is identical in bo
 
 ## Release history
 
+### 1.16.0 — Interface composition, accessibility and golden-ratio tools
+- **Gestalt composition pass.** Layer rows no longer let hover/focus actions cover the name or intercept selection — object commands (bring forward, send backward, lock, delete) now live behind a per-row **⋯** menu with keyboard and touch support. The tool rail scrolls on short windows instead of clipping its bottom tools. Below 1024 px a **More commands** sheet restores every command hidden with the desktop bar (undo/redo, guides, rulers, preferences, plugins, help and more) on tablets and phones. *Auto grab* has a distinct icon from *Toggle layers*; *Grab text* shows a pressed state because it is a mode, not a one-shot action; the advanced inspector returns to the compact inspector when closed; and the disabled "Align to selection" row only appears for 2+ selections.
+- **Golden-ratio tools.** A **Golden ratio** canvas guide draws dotted lines at 38.2 % / 61.8 % of both axes with intersection points, and the Color Wheel gains a **Golden angle** harmony (137.5° hue steps). Panel widths, type scale, spacing and fixed export formats were deliberately left content-fit rather than forced to φ.
+- **Five-skill UI repair.** Undo/Redo order, stable layer-row actions, container-query action-bar hint, bottom-centre toasts with auto-dismiss, keyboard access to tool flyouts and the command palette, 12 px minimum type, consistent caps tracking, and WCAG-cleared accent/hover tokens (text ≥ 4.5:1, UI ≥ 3:1).
+- **Canvas bug fixed.** The Konva stage now fills the available editor height (`h-full`); it no longer stays at 640 px when the window grows, and the artboard re-centres correctly.
+- **Verified:** typecheck clean; ESLint 0 errors; frontend static export, backend suite and Windows installer rebuilt for this release; Chromium regression across 320–1440 px with no page errors or horizontal overflow. Audit evidence: `audit-output/ui-audit-2026-12-20/` and `audit-output/gestalt-audit-2026-12-20/`.
+
 ### 1.15.0 — Extraction quality ladder, smart reconstruction, synthetic shadows and depth
 - **Extraction quality ladder.** Choose **Instant**, **Balanced** (default) or **Ultra** in Preferences or per project in the Inspector. Balanced and Ultra refine cutout edges with an adaptive trimap and guided filter; Ultra also recovers foreground edge colour. A hard-mask lock clips refinement output so protected pixels never leak.
 - **Ranked selection candidates.** Ambiguous clicks return scored alternative masks; press **Tab** to cycle candidates before committing the grab.
@@ -535,42 +534,9 @@ These are the shared viewport-only captures — the interface is identical in bo
 - **Verified**: backend suite 254 passed; typecheck clean; ESLint on changed frontend files 0 errors; frontend static export, backend bundle and Windows installer rebuilt for this release.
 - The Windows installer is in [`electron/dist-v1.15.0/`](electron/dist-v1.15.0/). The web app badge targets v1.15.0; the live Pages site reports the previous version until these changes are pushed.
 
-### 1.14.0 — Sand3D engine, 3D export formats and live scene rendering
-- **Sand3D program layer.** The 3D panel now includes a **Sand3D Program** editor with three built-in examples (Desk Lamp, Mounting Bracket, Turntable Assembly) and a Run button. Source is checked by a static policy before anything executes — both in the TypeScript compiler (`sand3dProgram.ts`) and the backend (`sand3d_policy.py`, `POST /api/smart3d/validate-program`) — rejecting `eval`, `os`, `open`, file writes, I/O, dynamic attribute access and sandbox-escape patterns with readable errors. Valid programs compile to editable runtime parts with `sculptRuntime` metadata. This is a pure-JS compiler for short parts scripts, not Blender/`bpy`: `bmesh` booleans and physics simulation are out of scope and labelled as such.
-- **Materials, procedural textures and kinematic joints.** 34 calibrated material presets (brushed steel, oak, ceramic, glass, chrome, fabric…) with bounded RGB channels plus clearcoat and sheen controls; 8 seeded procedural patterns (`perlin`, `ridged`, cells, strands, creases, bubbles, stripes, waves) baked into cached tileable textures; and `sand3d`-style joints (`revolute`, `continuous`, `prismatic`, `free`, with `follows` + `ratio` and float-dust snapping) driven by pose sliders.
-- **Export any 3D Smart Layer** as binary `.glb`, `.obj`, `.stl` or a structural `trace.json` report, with bounded material colours, a neutral fallback material and joint metadata.
-- **Live scene rendering.** Interactive orbit, lighting, explode and pose drags lease the built scene across frames and draw through a zero-copy live canvas cache instead of rebuilding geometry every tick; after a short idle timeout (or on any final/hi-res render) the leased GPU graph is disposed so geometries and textures return to baseline.
-- **Backend view prep.** `POST /api/smart3d/prepare-view` produces white-background, factor-32-resized (≤ 512×512) PNG views for the Dust view contract.
-- **Tailwind v4 token syntax.** UI components migrated to the `bg-(--token)` shorthand; same design tokens, no intended visual change.
-- **Verified**: typecheck clean; Sand3D engine tests 14/14 (policy, materials, patterns, joints, example programs); silhouette tests 15/15; validator 10/10; backend Sand3D/Dust tests 13/13; frontend static export, backend bundle and Windows installer rebuilt for this release.
-- The Windows installer is in [`electron/dist-v1.14.0/`](electron/dist-v1.14.0/). The web app badge targets v1.14.0; the live Pages site reports the previous version until these changes are pushed.
-
-### 1.13.0 — Edit History panel and 3D lighting controls
-- **Edit History panel.** Undo/redo now records a labelled, timestamped state for every edit by diffing the document before and after it ("Added Shape", "Moved 2 layers", "Edited text", "Adjusted 3D layer"…). A new History button in the tool rail (and the "Open Edit History" command) opens a Photoshop-style list where clicking any earlier state undoes back to it, later edits discard the redo trail, and Clear history drops the trail.
-- **Cool fill and back rim lights for 3D Smart Layers.** Alongside the key and ambient light, 3D layers now expose independent fill (cool) and rim (back) intensities in Lighting, persisted per layer with sensible defaults for older documents.
+### 1.13.0 — Edit History panel
+- **Edit History panel.** Undo/redo now records a labelled, timestamped state for every edit by diffing the document before and after it ("Added Shape", "Moved 2 layers", "Edited text"…). A new History button in the tool rail (and the "Open Edit History" command) opens a Photoshop-style list where clicking any earlier state undoes back to it, later edits discard the redo trail, and Clear history drops the trail.
 - The Windows installer is in [`electron/dist-v1.13.0/`](electron/dist-v1.13.0/).
-
-### 1.12.0 — Depth-aware 3D Smart Layers from arbitrary objects
-- **Cutout conversion now accepts extra evidence.** In Properties → Geometry evidence you can apply the app's existing **local depth estimate** or supply a **side-view cutout**. Both are sampled into the layer's diffable spec, so an object keeps its relief after reload with no mesh file and no upload.
-- **Richer geometry, same controls.** The rim is now a variable-depth side wall instead of a uniform slab, and depth drives a shared linear bump texture on the front face. Orbit, relight, explode, pick, recolour and tiled 2×/4× export work unchanged.
-- **Honest by design.** The depth endpoint is a tonal estimate, not a measurement; side-view alignment is manual; hidden surfaces and interior holes are still not reconstructed. The inspector labels which evidence is present and raises rim confidence without claiming a 3D scan. Findings are in the [research dossier](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md#6-depth-aware-25d-conversion-v120).
-- **Verified**: typecheck clean; silhouette/evidence pure tests 15/15; validator 10/10; conversion E2E extended for the new controls; 3D smoke suite still passes.
-- The Windows installer is in [`electron/dist-v1.12.0/`](electron/dist-v1.12.0/). The web app badge targets v1.12.0; the live Pages site still reports the previous version until pushed.
-
-### 1.11.1 — Any object cutout can become a 3D Smart Layer
-- **"Make 3D" works on arbitrary objects, not just the two built-in models.** Select an extracted object or cutout and use **Convert object to 3D** in the action bar (or the command palette). The app traces the object's own alpha silhouette, samples its real colour, and builds an editable three-part model (front / rim / back) at the same canvas position. The original cutout is kept but hidden.
-- **The same 3D controls now work for those objects** — orbit, key light and shadow, coaxial explode, click-to-select parts, recolour, and tiled 2×/4× PNG export. The front face projects the original crop as a texture; the rim and back use sampled colours.
-- **Honest by design.** This is a **2.5D silhouette proxy**, not a photo reconstruction: hidden sides are an extrusion of the visible outline, interior holes are not cut, and the Properties panel says so. Evidence and upstream limits are documented in the [research dossier](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md#5-extending-3d-smart-layers-to-arbitrary-objects-follow-up-research).
-- **Verified end to end**: importing a cutout project → converting → inspecting provenance passed 8/8 browser checks; pure contour tests 10/10 (they caught and fixed two Moore-tracing bugs); existing 3D smoke 11/11 and governance tests 10/10 still pass.
-- The Windows installer is in [`electron/dist-v1.11.1/`](electron/dist-v1.11.1/). The web app badge targets v1.11.1 and deploys on push; the live Pages site still reports the previous version until then.
-
-### 1.11.0 — 3D Smart Layers upgraded to the real img2threejs contract
-- **Verified the upstream spec instead of trusting it.** The supplied integration research was checked claim-by-claim against the actual img2threejs v2.5.0 emitter. Several central claims were wrong: emitted factories take `options`, not `(spec, options)`; `sculptRuntime` also carries `meshes` and `destructionGroups`; there are eight build passes, not seven; and the proposed import allowlist would have rejected every genuine factory. The corrected findings and their source evidence are in [`docs/smart3d-img2threejs-2.5.0-research-2026-12-17/`](docs/smart3d-img2threejs-2.5.0-research-2026-12-17/README.md).
-- **Contract-correct runtime and governance.** New contract adapter accepts both factory shapes, the registry fails loud on duplicate model ids, and the factory validator now permits real emitted imports (`three/examples/jsm/*`, `document.createElement('canvas')`) while keeping eval/network/storage bans behind an explicit reference-texture opt-in.
-- **Better 3D rendering and editing.** Stepped hollow lathe rims, real `Shape.holes` cutouts and `InstancedMesh` repeaters; socket-driven coaxial explode that cannot interpenetrate; an adjustable key light and ground shadow catcher; canvas click-to-select for named parts with a non-destructive outline; tiled 2×/4× PNG export; and GPU telemetry in the inspector.
-- **Provenance is honest.** Catalog models are labelled as hand-authored demo geometry, confidence is derived from numeric evidence rather than asserted, and upstream's unknowns are shown. The agent-driven upstream pipeline is **not** bundled.
-- **Leak fixed during verification.** Per-render shadow maps were accumulating GPU resources; disposal now releases them. Browser smoke: 9/9 checks with VRAM stable at 1 geometry / 1 texture across renders. Governance tests 10/10; backend API tests 26 passed.
-- The Windows installer is in [`electron/dist-v1.11.0/`](electron/dist-v1.11.0/). The web app badge targets v1.11.0 and deploys when these changes are pushed; until then the live Pages site still reports the previous version.
 
 ### 1.10.2 — Unflatten never discards post-stage edits; hosted split marked unverified
 - **Unflatten Apply no longer silently loses work done while a preview is open.** Apply used to replace every text layer with the layers computed when the preview was staged, so a text layer created or edited after staging was discarded with no warning and no undo path. Apply now compares a fingerprint of the fields it would overwrite (texts, objects, layer order, plate URLs and plate revision) against the staged snapshot and **refuses with HTTP 409** — "Your project changed since this preview was created… Nothing was changed. Create a new preview." — instead of overwriting newer edits. The guard runs inside the project lock, covers both text and design modes, and falls back to the stage timestamp for previews written before this change.

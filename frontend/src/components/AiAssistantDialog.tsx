@@ -293,7 +293,7 @@ export function AiAssistantDialog({ projectId, selectedLayerIds, onClose }: AiAs
   const keyOptional = spec ? !spec.keyRequired : false;
   const fieldClass =
     "w-full min-h-10 rounded-md border border-(--border-strong) bg-(--bg-canvas) px-2.5 py-1.5 text-xs text-(--text-primary)";
-  const labelClass = "mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-secondary)";
+  const labelClass = "mb-1 block text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)";
   const ghostButton =
     "inline-flex min-h-8 flex-1 items-center justify-center gap-1 rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-2 text-xs font-medium disabled:opacity-45";
   const needsKey = Boolean(spec?.keyRequired) && !savedEntry?.configured && !apiKey.trim();
@@ -494,7 +494,7 @@ export function AiAssistantDialog({ projectId, selectedLayerIds, onClose }: AiAs
             ) : null}
 
             <div className="rounded-lg border border-(--border-subtle) bg-(--bg-canvas) p-3">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-(--text-secondary)">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">
                 <Sparkles className="h-4 w-4 text-(--accent-text)" /> Smart context
               </div>
               <p className="mb-1 text-xs leading-4 text-(--text-muted)">

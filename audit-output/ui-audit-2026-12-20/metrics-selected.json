@@ -1,0 +1,748 @@
+{
+  "inputs": [
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "More layer properties",
+      "x": 1357,
+      "y": 64,
+      "w": 71,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 items-center gap-1 rounded-md border border-"
+    },
+    {
+      "tag": "SELECT",
+      "type": "select-one",
+      "label": "Font",
+      "x": 1165,
+      "y": 206,
+      "w": 263,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "INPUT",
+      "type": "file",
+      "label": "Import font file",
+      "x": 1164,
+      "y": 237,
+      "w": 1,
+      "h": 1,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "sr-only"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Decrease font size",
+      "x": 1165,
+      "y": 270,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "Font size",
+      "x": 1199,
+      "y": 268,
+      "w": 195,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Increase font size",
+      "x": 1400,
+      "y": 270,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "SELECT",
+      "type": "select-one",
+      "label": "RegularMediumSemibol",
+      "x": 1165,
+      "y": 366,
+      "w": 195,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Bold",
+      "x": 1368,
+      "y": 368,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Italic",
+      "x": 1400,
+      "y": 368,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "INPUT",
+      "type": "color",
+      "label": "Color swatch",
+      "x": 1166,
+      "y": 429,
+      "w": 34,
+      "h": 30,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "absolute inset-0 h-full w-full cursor-pointer opacity-0"
+    },
+    {
+      "tag": "INPUT",
+      "type": "text",
+      "label": "Color hex value",
+      "x": 1207,
+      "y": 428,
+      "w": 183,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "No fill",
+      "x": 1396,
+      "y": 428,
+      "w": 32,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-8 w-8 shrink-0 items-center justify-center rou"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align left",
+      "x": 1165,
+      "y": 502,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align center",
+      "x": 1197,
+      "y": 502,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align right",
+      "x": 1229,
+      "y": 502,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "Letter spacing value",
+      "x": 1357,
+      "y": 540,
+      "w": 56,
+      "h": 24,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-6 w-14 shrink-0 rounded-md border border-(--border-strong)"
+    },
+    {
+      "tag": "INPUT",
+      "type": "range",
+      "label": "Letter spacing",
+      "x": 1165,
+      "y": 568,
+      "w": 263,
+      "h": 16,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "ui-range"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "Line spacing value",
+      "x": 1362,
+      "y": 594,
+      "w": 56,
+      "h": 24,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-6 w-14 shrink-0 rounded-md border border-(--border-strong)"
+    },
+    {
+      "tag": "INPUT",
+      "type": "range",
+      "label": "Line spacing",
+      "x": 1165,
+      "y": 622,
+      "w": 263,
+      "h": 16,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "ui-range"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "X",
+      "x": 1165,
+      "y": 700,
+      "w": 128,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "Y",
+      "x": 1301,
+      "y": 700,
+      "w": 128,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "W",
+      "x": 1165,
+      "y": 760,
+      "w": 128,
+      "h": 32,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-8 w-full rounded-md border border-(--border-strong) bg-(--"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "Rotation value",
+      "x": 1365,
+      "y": 802,
+      "w": 56,
+      "h": 24,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-6 w-14 shrink-0 rounded-md border border-(--border-strong)"
+    },
+    {
+      "tag": "INPUT",
+      "type": "range",
+      "label": "Rotation",
+      "x": 1165,
+      "y": 830,
+      "w": 263,
+      "h": 16,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "ui-range"
+    },
+    {
+      "tag": "INPUT",
+      "type": "number",
+      "label": "Opacity value",
+      "x": 1360,
+      "y": 856,
+      "w": 56,
+      "h": 24,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "h-6 w-14 shrink-0 rounded-md border border-(--border-strong)"
+    },
+    {
+      "tag": "INPUT",
+      "type": "range",
+      "label": "Opacity",
+      "x": 1165,
+      "y": 884,
+      "w": 263,
+      "h": 16,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "ui-range"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align left edges of selection",
+      "x": 1165,
+      "y": 962,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Centre selection horizontally",
+      "x": 1212,
+      "y": 962,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align right edges of selection",
+      "x": 1259,
+      "y": 962,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align top edges of selection",
+      "x": 1306,
+      "y": 962,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Centre selection vertically",
+      "x": 1353,
+      "y": 962,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align bottom edges of selection",
+      "x": 1400,
+      "y": 962,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align left to canvas",
+      "x": 1165,
+      "y": 1018,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align horizontal centre to canvas",
+      "x": 1212,
+      "y": 1018,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align right to canvas",
+      "x": 1259,
+      "y": 1018,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align top to canvas",
+      "x": 1306,
+      "y": 1018,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align vertical centre to canvas",
+      "x": 1353,
+      "y": 1018,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Align bottom to canvas",
+      "x": 1400,
+      "y": 1018,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Bring to front",
+      "x": 1211,
+      "y": 1054,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Send to back",
+      "x": 1243,
+      "y": 1054,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Duplicate layer",
+      "x": 1165,
+      "y": 1124,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Lock layer",
+      "x": 1197,
+      "y": 1124,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Hide layer",
+      "x": 1229,
+      "y": 1124,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    },
+    {
+      "tag": "BUTTON",
+      "type": "button",
+      "label": "Delete layer",
+      "x": 1261,
+      "y": 1124,
+      "w": 28,
+      "h": 28,
+      "fs": "14px",
+      "fw": "400",
+      "cls": "inline-flex h-7 w-7 items-center justify-center rounded-md b"
+    }
+  ],
+  "heads": [
+    {
+      "t": "Text",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Character",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Font",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Size",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Weight",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Color",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "",
+      "fs": "14px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "",
+      "fs": "14px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Paragraph",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Letter spacing",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "px",
+      "fs": "14px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "px",
+      "fs": "12px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Line spacing",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "×",
+      "fs": "14px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "×",
+      "fs": "12px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Transform",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "X",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Y",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "W",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Rotation",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "°",
+      "fs": "14px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "°",
+      "fs": "12px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Opacity",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "%",
+      "fs": "14px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "%",
+      "fs": "12px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Arrange",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    },
+    {
+      "t": "Order",
+      "fs": "12px",
+      "fw": "400",
+      "ls": "normal",
+      "tt": "none"
+    },
+    {
+      "t": "Layer",
+      "fs": "12px",
+      "fw": "500",
+      "ls": "0.6px",
+      "tt": "uppercase"
+    }
+  ],
+  "btnH": {
+    "28": 36,
+    "32": 46
+  },
+  "fsH": {
+    "14px": 11,
+    "12px": 42
+  },
+  "asideBox": {
+    "x": 1152,
+    "y": 56,
+    "w": 288,
+    "h": 844
+  },
+  "scrollW": 287,
+  "clientW": 287,
+  "scrollH": 1064,
+  "clientH": 800
+}

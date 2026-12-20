@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const out = "D:/000000 Lab/Ai_Magic_Grab/audit-output/ui-audit-2026-12-20";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on("pageerror", e => errors.push("pageerror: " + e.message));
+page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: out + "/01-initial-1440.png" });
+console.log("title:", await page.title());
+console.log("errors:", JSON.stringify(errors, null, 2));
+await browser.close();

@@ -16,6 +16,7 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   Palette,
   Plug,
   Redo2,
@@ -89,6 +90,7 @@ const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
 const GUIDES: { id: PrintGuidePreset; label: string }[] = [
   { id: "none", label: "None" },
   { id: "thirds", label: "Thirds" },
+  { id: "golden", label: "Golden ratio" },
   { id: "editorial_12", label: "12-column" },
   { id: "bleed_safe", label: "Bleed / safe" },
   { id: "trifold", label: "Tri-fold" },
@@ -103,7 +105,7 @@ const iconButton =
 
 /** A toggle that is currently on, so the state is readable without a tooltip. */
 const iconButtonActive =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 bg-(--bg-elevated) text-(--text-primary) hover:bg-(--bg-elevated)";
+  "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 bg-(--bg-active) text-(--text-primary) hover:bg-(--bg-active)";
 
 const iconButtonMenu =
   "inline-flex h-8 w-8 items-center justify-center rounded-md max-sm:h-11 max-sm:w-11 text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)";
@@ -118,15 +120,17 @@ const iconButtonMenu =
 function Tip({
   label,
   align = "center",
+  className = "",
   children,
 }: {
   label: string;
   align?: "center" | "end";
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <span
-      className={`relative inline-flex ${align === "end" ? "mcode-tip mcode-tip-end" : "mcode-tip"}`}
+      className={`relative inline-flex ${className} ${align === "end" ? "mcode-tip mcode-tip-end" : "mcode-tip"}`}
       data-tip={label}
     >
       {children}
@@ -172,17 +176,20 @@ export function MinimalTopBar({
   const [exportOpen, setExportOpen] = useState(false);
   const [guidesOpen, setGuidesOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement | null>(null);
   const guidesRef = useRef<HTMLDivElement | null>(null);
   const zoomRef = useRef<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!exportOpen && !guidesOpen && !zoomOpen) return;
+    if (!exportOpen && !guidesOpen && !zoomOpen && !moreOpen) return;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (exportOpen && !exportRef.current?.contains(target)) setExportOpen(false);
       if (guidesOpen && !guidesRef.current?.contains(target)) setGuidesOpen(false);
       if (zoomOpen && !zoomRef.current?.contains(target)) setZoomOpen(false);
+      if (moreOpen && !moreRef.current?.contains(target)) setMoreOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -192,6 +199,7 @@ export function MinimalTopBar({
         setExportOpen(false);
         setGuidesOpen(false);
         setZoomOpen(false);
+        setMoreOpen(false);
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -200,12 +208,17 @@ export function MinimalTopBar({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [exportOpen, guidesOpen, zoomOpen]);
+  }, [exportOpen, guidesOpen, zoomOpen, moreOpen]);
 
-  const runExport = (format: ExportFormat) => {
+  const closeMenus = () => {
     setExportOpen(false);
     setGuidesOpen(false);
     setZoomOpen(false);
+    setMoreOpen(false);
+  };
+
+  const runExport = (format: ExportFormat) => {
+    closeMenus();
     onExport(format);
   };
 
@@ -219,9 +232,7 @@ export function MinimalTopBar({
       type="button"
       role="menuitem"
       onClick={() => {
-        setExportOpen(false);
-        setGuidesOpen(false);
-        setZoomOpen(false);
+        closeMenus();
         action();
       }}
       className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
@@ -230,6 +241,35 @@ export function MinimalTopBar({
       <span className="flex-1 truncate">{label}</span>
       {trailing}
     </button>
+  );
+
+  /** Compact labelled row used by the small-screen command sheet. */
+  const sheetItem = (
+    label: string,
+    icon: ReactNode,
+    action: () => void,
+    options?: { disabled?: boolean; trailing?: ReactNode }
+  ) => (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={options?.disabled}
+      onClick={() => {
+        closeMenus();
+        action();
+      }}
+      className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-(--text-secondary) hover:bg-(--bg-elevated) hover:text-(--text-primary) disabled:opacity-35"
+    >
+      <span className="text-(--text-muted)">{icon}</span>
+      <span className="flex-1 truncate">{label}</span>
+      {options?.trailing}
+    </button>
+  );
+
+  const sheetHeading = (title: string) => (
+    <div className="px-2.5 pb-1 pt-2 text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
+      {title}
+    </div>
   );
 
   const zoomPercent = Math.round(zoom * 100);
@@ -277,14 +317,16 @@ export function MinimalTopBar({
         assistive and settings commands.
       */}
       <div className="hidden min-w-0 flex-1 items-center gap-0.5 lg:flex">
-        <Tip label="Redo (Ctrl+Shift+Z)">
-          <button type="button" className={iconButton} disabled={!canRedo} onClick={onRedo} aria-label="Redo">
-            <Redo2 className="h-4 w-4" />
-          </button>
-        </Tip>
+        {/* Undo sits left of Redo, matching every desktop editor and the
+            Ctrl+Z / Ctrl+Shift+Z pair the tooltips advertise. */}
         <Tip label="Undo (Ctrl+Z)">
           <button type="button" className={iconButton} disabled={!canUndo} onClick={onUndo} aria-label="Undo">
             <Undo2 className="h-4 w-4" />
+          </button>
+        </Tip>
+        <Tip label="Redo (Ctrl+Shift+Z)">
+          <button type="button" className={iconButton} disabled={!canRedo} onClick={onRedo} aria-label="Redo">
+            <Redo2 className="h-4 w-4" />
           </button>
         </Tip>
 
@@ -327,6 +369,7 @@ export function MinimalTopBar({
                 setGuidesOpen((value) => !value);
                 setZoomOpen(false);
                 setExportOpen(false);
+                setMoreOpen(false);
               }}
               aria-label={`Guides, currently ${guideLabel}`}
               aria-haspopup="menu"
@@ -341,7 +384,7 @@ export function MinimalTopBar({
               aria-label="Canvas guides"
               className="absolute left-0 top-10 z-50 w-60 rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
             >
-              <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium uppercase tracking-widerr text-(--text-muted)">
+              <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
                 Guides
               </div>
               <div className="grid grid-cols-2 gap-0.5 px-1">
@@ -429,6 +472,111 @@ export function MinimalTopBar({
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
+        {/*
+          Below lg the command bar above is hidden to protect the workspace.
+          This sheet is its overflow: every command stays reachable with a
+          visible label on tablets and phones, where no keyboard shortcut or
+          hover tooltip can stand in for the missing bar.
+        */}
+        <div className="relative lg:hidden" ref={moreRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen((value) => !value);
+              setGuidesOpen(false);
+              setZoomOpen(false);
+              setExportOpen(false);
+            }}
+            className={iconButton}
+            aria-label="More commands"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+          {moreOpen ? (
+            <div
+              role="menu"
+              aria-label="All commands"
+              className="amg-panel-scroll fixed right-3 top-16 z-50 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-(--border-subtle) bg-(--bg-panel) p-1.5 shadow-(--shadow-e3)"
+            >
+              {sheetHeading("History")}
+              {sheetItem("Undo", <Undo2 className="h-4 w-4" />, onUndo, {
+                disabled: !canUndo,
+                trailing: <span className="text-(--text-muted)">Ctrl+Z</span>,
+              })}
+              {sheetItem("Redo", <Redo2 className="h-4 w-4" />, onRedo, {
+                disabled: !canRedo,
+                trailing: <span className="text-(--text-muted)">Ctrl+Shift+Z</span>,
+              })}
+
+              {sheetHeading("Document & view")}
+              {sheetItem("New project", <FilePlus2 className="h-4 w-4" />, onNewProject)}
+              {sheetItem(showRulers ? "Hide rulers" : "Show rulers", <Ruler className="h-4 w-4" />, onToggleRulers, {
+                trailing: showRulers ? <Check className="h-4 w-4 text-(--accent-text)" /> : undefined,
+              })}
+              {sheetItem(showOriginal ? "Hide original image" : "Compare original image", <Eye className="h-4 w-4" />, onToggleOriginal, {
+                trailing: showOriginal ? <Check className="h-4 w-4 text-(--accent-text)" /> : undefined,
+              })}
+              {sheetItem("Zoom in", <ZoomIn className="h-4 w-4" />, () => onZoomChange(Math.min(4, zoom + 0.15)), {
+                trailing: <span className="text-(--text-muted)">+</span>,
+              })}
+              {sheetItem("Zoom out", <ZoomOut className="h-4 w-4" />, () => onZoomChange(Math.max(0.25, zoom - 0.15)), {
+                trailing: <span className="text-(--text-muted)">−</span>,
+              })}
+              {sheetItem("Reset view — 100%", <RotateCcw className="h-4 w-4" />, onFitView)}
+              {sheetItem(isFullscreen ? "Exit full screen" : "Full screen", isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />, onToggleFullscreen, {
+                trailing: isFullscreen ? <Check className="h-4 w-4 text-(--accent-text)" /> : undefined,
+              })}
+              {sheetItem("Save project archive", <FileJson className="h-4 w-4" />, onSaveArchive)}
+              <div className="px-2.5 pb-1 pt-2 text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
+                Guides — {guideLabel}
+              </div>
+              <div className="grid grid-cols-2 gap-0.5 px-1">
+                {GUIDES.map((guide) => (
+                  <button
+                    key={guide.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={printGuide === guide.id}
+                    onClick={() => {
+                      closeMenus();
+                      onPrintGuideChange(guide.id);
+                    }}
+                    className={`flex h-8 items-center justify-between rounded-md px-2 text-left text-xs ${
+                      printGuide === guide.id
+                        ? "bg-(--bg-elevated) text-(--text-primary)"
+                        : "text-(--text-muted) hover:bg-(--bg-elevated) hover:text-(--text-primary)"
+                    }`}
+                  >
+                    <span className="truncate">{guide.label}</span>
+                    {printGuide === guide.id ? <Check className="h-4 w-4 shrink-0" /> : null}
+                  </button>
+                ))}
+              </div>
+
+              {sheetHeading("Tools")}
+              {sheetItem("Batch extraction", <Images className="h-4 w-4" />, onOpenBatch)}
+              {sheetItem("Pre-flight check", <ShieldCheck className="h-4 w-4" />, onOpenPreflight, {
+                trailing:
+                  preflightIssueCount > 0 ? (
+                    <span className="text-(--text-muted)">{preflightIssueCount}</span>
+                  ) : undefined,
+              })}
+              {sheetItem("Command palette", <Command className="h-4 w-4" />, onOpenCommands, {
+                trailing: <span className="text-(--text-muted)">Ctrl+K</span>,
+              })}
+
+              {sheetHeading("Application")}
+              {sheetItem("AI assistant", <Bot className="h-4 w-4" />, onOpenAI)}
+              {sheetItem("MCP servers", <Plug className="h-4 w-4" />, onOpenMCP)}
+              {sheetItem("Preferences", <Settings className="h-4 w-4" />, onOpenPreferences)}
+              {sheetItem("Color Wheel plugin", <Palette className="h-4 w-4" />, onOpenColorWheel)}
+              {sheetItem("Shortcuts & help", <HelpCircle className="h-4 w-4" />, onOpenHelp)}
+            </div>
+          ) : null}
+        </div>
+
         <button
           type="button"
           onClick={() => onToggleMobileDrawer("layers")}
@@ -488,6 +636,7 @@ export function MinimalTopBar({
                 setZoomOpen((value) => !value);
                 setGuidesOpen(false);
                 setExportOpen(false);
+                setMoreOpen(false);
               }}
               aria-label={`Zoom, currently ${zoomPercent} percent`}
               aria-haspopup="menu"
@@ -539,12 +688,14 @@ export function MinimalTopBar({
           ) : null}
         </div>
 
-        <Tip label="Reset view — 100% and centred" align="end">
+        {/* Below sm the bar only has room for the drawer toggles and Export;
+            these three stay reachable through the desktop command bar. */}
+        <Tip label="Reset view — 100% and centred" align="end" className="max-sm:hidden">
           <button type="button" className={iconButton} onClick={onFitView} aria-label="Reset view">
             <RotateCcw className="h-4 w-4" />
           </button>
         </Tip>
-        <Tip label={isFullscreen ? "Exit full screen (F11)" : "Full screen (F11)"} align="end">
+        <Tip label={isFullscreen ? "Exit full screen (F11)" : "Full screen (F11)"} align="end" className="max-sm:hidden">
           <button
             type="button"
             className={isFullscreen ? iconButtonActive : iconButton}
@@ -555,7 +706,7 @@ export function MinimalTopBar({
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </Tip>
-        <Tip label="Save project archive (Ctrl+S)" align="end">
+        <Tip label="Save project archive (Ctrl+S)" align="end" className="max-sm:hidden">
           <button type="button" className={iconButton} onClick={onSaveArchive} aria-label="Save project archive">
             <FileJson className="h-4 w-4" />
           </button>
@@ -585,6 +736,7 @@ export function MinimalTopBar({
                 setExportOpen((value) => !value);
                 setGuidesOpen(false);
                 setZoomOpen(false);
+                setMoreOpen(false);
               }}
               aria-label="Choose export format"
               aria-haspopup="menu"

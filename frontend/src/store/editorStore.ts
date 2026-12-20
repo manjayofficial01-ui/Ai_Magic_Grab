@@ -284,7 +284,6 @@ function describePatchLabel(patch: Record<string, unknown>, fallback: string): s
   if (keys.includes("fontSize") || keys.includes("fontFamily") || keys.includes("fontWeight")) return "Restyled text";
   if (keys.includes("text")) return "Edited text";
   if (keys.includes("tint") || keys.includes("tintStrength")) return "Tinted layer";
-  if (keys.includes("smart3d")) return "Adjusted 3D layer";
   return fallback;
 }
 
@@ -321,7 +320,6 @@ function describeChange(prev: ProjectDocument, next: ProjectDocument): string {
 
   const kind = (layer: ObjectLayer | TextLayer): string => {
     if (layer.type === "text") return "Text";
-    if (layer.smart3d) return "3D layer";
     if (layer.shape) return "Shape";
     return "Object";
   };
@@ -357,9 +355,6 @@ function describeChange(prev: ProjectDocument, next: ProjectDocument): string {
       }
       if (sample.type === "text" && before.type === "text" && before.text !== sample.text) {
         return "Edited text";
-      }
-      if (sample.type === "object" && before.type === "object" && sample.smart3d && before.smart3d) {
-        return "Adjusted 3D layer";
       }
     }
     return changed.length === 1 ? `Edited ${kind(sample)}` : `Edited ${changed.length} layers`;

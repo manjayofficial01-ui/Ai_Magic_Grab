@@ -40,7 +40,7 @@ export function HotspotDock({
   return (
     <div className="shrink-0 border-t border-(--border-subtle) bg-(--bg-panel) px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-widerr text-(--text-secondary)">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">
           <CircleDot className="h-4 w-4 text-(--accent-text)" />
           Object hotspots
           <span className="rounded bg-(--bg-elevated) px-1.5 py-0.5 font-mono text-xs leading-4.5 text-(--text-muted)">

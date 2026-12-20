@@ -18,13 +18,15 @@ import type Konva from "konva";
 import { resolveAssetUrl } from "@/lib/assetStore";
 import { ensureWebFontLoaded } from "@/lib/fonts";
 import { createTintedCanvas } from "@/lib/tint";
-import { getSmart3DLiveCanvas, renderSmart3D } from "@/lib/smart3d/engine";
-import { localPointToNdc, pickSmart3DPart } from "@/lib/smart3d/raycast";
 import { clearWarpCache, renderWarpedText, translateWarp, warpSize } from "@/lib/warp";
 import { computeSmartSnapping, type DragSnap, type RectBounds, type SnapOutcome } from "@/lib/snapGuides";
 import { DragHandle } from "@/components/DragHandle";
 import { floatingBarStyle, useFloatingBar } from "@/lib/useFloatingBar";
 import type { CanvasGuide, EditorTool, ToolMode } from "@/store/editorStore";
+
+/** Golden-section constants for the canvas guide: 1/φ = 0.618034, 1/φ² = 0.381966. */
+const PHI = (1 + Math.sqrt(5)) / 2;
+const PHI_SQUARED = PHI + 1;
 import { RulerBar } from "@/components/RulerBar";
 import type {
   BoxPrompt,
@@ -467,7 +469,6 @@ function KonvaObjectNode({
   onChange,
   registerNode,
   snap,
-  onPickPart,
 }: {
   layer: ObjectLayer;
   draggable: boolean;
@@ -475,28 +476,22 @@ function KonvaObjectNode({
   onChange: (patch: Partial<ObjectLayer>) => void;
   registerNode: (id: string, node: Konva.Node | null) => void;
   snap?: DragSnap;
-  /** Called with layer-local pixel coordinates when a 3D Smart Layer is clicked. */
-  onPickPart?: (localX: number, localY: number) => void;
 }) {
   const img = useCorsImage(layer.imageUrl);
-  const liveCanvas = layer.smart3d
-    ? getSmart3DLiveCanvas(layer.smart3d, layer.width, layer.height)
-    : null;
-  const sourceImage = liveCanvas ?? img;
   const hasTone =
     (layer.brightness ?? 0) !== 0 ||
     (layer.contrast ?? 0) !== 0 ||
     (layer.saturation ?? 0) !== 0;
   const tinted = useMemo(
     () =>
-      sourceImage && ((layer.tint && layer.tintStrength > 0) || hasTone)
-        ? createTintedCanvas(sourceImage, layer.tint, layer.tintStrength ?? 0.8, {
+      img && ((layer.tint && layer.tintStrength > 0) || hasTone)
+        ? createTintedCanvas(img, layer.tint, layer.tintStrength ?? 0.8, {
             brightness: layer.brightness,
             contrast: layer.contrast,
             saturation: layer.saturation,
           })
         : null,
-    [sourceImage, layer.tint, layer.tintStrength, layer.brightness, layer.contrast, layer.saturation, hasTone]
+    [img, layer.tint, layer.tintStrength, layer.brightness, layer.contrast, layer.saturation, hasTone]
   );
   return (
     <Group
@@ -513,15 +508,6 @@ function KonvaObjectNode({
         if (!draggable) return;
         e.cancelBubble = true;
         onSelect(additiveFromEvent(e.evt));
-        if (onPickPart) {
-          const pointer = e.target.getStage()?.getPointerPosition();
-          if (pointer) {
-            // Invert the node's absolute transform so the hit point is in the
-            // layer's own pixel space, whatever the zoom, rotation or scale.
-            const local = e.target.getAbsoluteTransform().copy().invert().point(pointer);
-            onPickPart(local.x, local.y);
-          }
-        }
       }}
       onTap={(e) => {
         if (!draggable) return;
@@ -558,7 +544,7 @@ function KonvaObjectNode({
       }}
     >
       <KonvaImage
-        image={tinted ?? sourceImage ?? undefined}
+        image={tinted ?? img ?? undefined}
         globalCompositeOperation={layer.blendMode || "source-over"}
         x={0}
         y={0}
@@ -666,6 +652,8 @@ export function CanvasStage({
    */
   const inlineTextDraftRef = useRef("");
   const editingJustOpenedRef = useRef(false);
+  /** True while a freshly created text layer still shows its placeholder copy. */
+  const selectPlaceholderRef = useRef(false);
   const editingTextIdRef = useRef<string | null>(editingTextId);
   editingTextIdRef.current = editingTextId;
   const commitInlineTextRef = useRef<() => void>(() => undefined);
@@ -1097,22 +1085,6 @@ export function CanvasStage({
     return null;
   };
 
-  /**
-   * Two-stage semantic picking for a 3D Smart Layer: convert the clicked
-   * layer-local pixel to NDC, raycast the rebuilt model's runtime, then store
-   * the part id and re-freeze the layer bitmap with the selection outline.
-   */
-  const handlePickSmart3DPart = (obj: ObjectLayer, localX: number, localY: number) => {
-    const data = obj.smart3d;
-    if (!data) return;
-    const { ndcX, ndcY } = localPointToNdc(localX, localY, obj.width, obj.height);
-    const pick = pickSmart3DPart(data, obj.width, obj.height, ndcX, ndcY);
-    if (!pick) return;
-    const next = { ...data, selectedPartId: pick.partId, revision: (data.revision ?? 0) + 1 };
-    const url = renderSmart3D(next, obj.width, obj.height);
-    onUpdateObject(obj.id, { smart3d: next, imageUrl: url ?? obj.imageUrl }, true);
-  };
-
   const handleMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
     const stage = e.target.getStage();
     if (!stage) return;
@@ -1149,6 +1121,11 @@ export function CanvasStage({
     }
 
     if (editorTool !== "select" && insideCanvas && !interactionLocked) {
+      // A new text layer opens its inline textarea during this mousedown. Left
+      // to its default, the browser would then move focus to the clicked canvas
+      // (blurring the textarea immediately) so typing fell through to the
+      // single-key tool shortcuts. Suppress the default focus shift.
+      if (editorTool === "text") e.evt.preventDefault();
       onEditorCreate(
         editorTool,
         Math.max(0, Math.min(project.width, imgPt.x)),
@@ -1451,14 +1428,18 @@ export function CanvasStage({
     const layer = textMapRef.current.get(editingTextId);
     if (layer) setDraft(layer.text);
     editingJustOpenedRef.current = true;
+    // A brand-new layer still carries the placeholder: select it once the draft
+    // has flushed so the first keystroke replaces the copy.
+    selectPlaceholderRef.current = layer?.text === "Your text";
   }, [editingTextId]);
 
   // The inline textarea competes with Konva and other effects for focus, and the
   // autoFocus attribute alone loses that race. Re-focus whenever the editor
-  // (re)opens so the caret lands in the box and typing works immediately.
+  // (re)opens, and re-assert once after the opening pointer event has finished
+  // dispatching — the browser's default mousedown action can still move focus
+  // to <body> after this effect first runs.
   useEffect(() => {
     if (!editingTextId) return;
-    let attempts = 0;
     const focus = () => {
       const area = textareaRef.current;
       if (!area) return false;
@@ -1467,8 +1448,27 @@ export function CanvasStage({
       area.setSelectionRange(end, end);
       return document.activeElement === area;
     };
-    while (attempts < 10 && !focus()) attempts += 1;
+    focus();
+    // Re-run after paint: the draft-seeding state update re-renders the
+    // controlled textarea and collapses any selection made before it flushed.
+    const frame = window.requestAnimationFrame(() => {
+      if (editingTextIdRef.current === editingTextId && document.activeElement !== textareaRef.current) {
+        focus();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [editingTextId]);
+
+  // Select the placeholder of a newly created text layer once the seeded draft
+  // has rendered into the controlled textarea (setting .value resets selection).
+  useEffect(() => {
+    if (!editingTextId || !selectPlaceholderRef.current) return;
+    const area = textareaRef.current;
+    if (!area || area.value !== "Your text") return;
+    selectPlaceholderRef.current = false;
+    area.focus();
+    area.select();
+  }, [editingTextId, inlineTextDraft]);
 
   const commitInlineText = () => {
     // Escape closes the editor; closing it unmounts the textarea, which fires blur.
@@ -1522,7 +1522,10 @@ export function CanvasStage({
 
   return (
     <div
-      className={`relative flex min-h-0 flex-1 flex-col select-none ${cursorClass}`}
+      // h-full matters: the parent is a block, so `flex-1` alone left this root
+      // at the stage's initial 640px height and the Konva surface never grew
+      // with the window (dead canvas below y=640, artboard off-centre).
+      className={`relative flex h-full min-h-0 flex-1 flex-col select-none ${cursorClass}`}
     >
       {showRulers ? (
         <RulerBar
@@ -1623,11 +1626,6 @@ export function CanvasStage({
                         onChange={(patch) => onUpdateObject(obj.id, patch, true)}
                         registerNode={registerNode}
                         snap={dragSnap}
-                        onPickPart={
-                          obj.smart3d
-                            ? (localX, localY) => handlePickSmart3DPart(obj, localX, localY)
-                            : undefined
-                        }
                       />
                     </Fragment>
                   );
@@ -2041,6 +2039,50 @@ export function CanvasStage({
                   dash={[6 / effectiveScale, 4 / effectiveScale]}
                 />
               ))}
+            </Group>
+          ) : null}
+
+          {printGuide === "golden" ? (
+            <Group listening={false}>
+              {/* Golden-section lines: 1/φ² (38.2%) and 1/φ (61.8%) of each
+                  axis from the same edge. Warm dotted stroke so it can never be
+                  mistaken for the blue dashed rule-of-thirds guide. */}
+              {[1 / PHI_SQUARED, 1 / PHI].map((f) => (
+                <KonvaLine
+                  key={`gx-${f}`}
+                  points={[project.width * f, 0, project.width * f, project.height]}
+                  stroke="rgba(217, 160, 40, 0.9)"
+                  strokeWidth={1 / effectiveScale}
+                  dash={[2 / effectiveScale, 4 / effectiveScale]}
+                />
+              ))}
+              {[1 / PHI_SQUARED, 1 / PHI].map((f) => (
+                <KonvaLine
+                  key={`gy-${f}`}
+                  points={[0, project.height * f, project.width, project.height * f]}
+                  stroke="rgba(217, 160, 40, 0.9)"
+                  strokeWidth={1 / effectiveScale}
+                  dash={[2 / effectiveScale, 4 / effectiveScale]}
+                />
+              ))}
+              {[1 / PHI_SQUARED, 1 / PHI].flatMap((fx) =>
+                [1 / PHI_SQUARED, 1 / PHI].map((fy) => (
+                  <KonvaCircle
+                    key={`gp-${fx}-${fy}`}
+                    x={project.width * fx}
+                    y={project.height * fy}
+                    radius={3.5 / effectiveScale}
+                    fill="rgba(217, 160, 40, 0.95)"
+                  />
+                ))
+              )}
+              <KonvaText
+                x={8 / effectiveScale}
+                y={6 / effectiveScale}
+                text="φ 61.8 · 38.2"
+                fontSize={11 / effectiveScale}
+                fill="rgba(180, 125, 15, 0.95)"
+              />
             </Group>
           ) : null}
 

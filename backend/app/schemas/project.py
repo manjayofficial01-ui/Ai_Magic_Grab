@@ -152,70 +152,6 @@ class BackgroundLayer(BaseModel):
     opacity: float = Field(default=1.0, ge=0.0, le=1.0)
 
 
-class Smart3DPartOverride(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    visible: bool | None = None
-    color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
-    roughness: float | None = Field(default=None, ge=0.0, le=1.0)
-    metalness: float | None = Field(default=None, ge=0.0, le=1.0)
-    material_preset: str | None = Field(default=None, alias="materialPreset")
-    coat: float | None = Field(default=None, ge=0.0, le=1.0)
-    sheen: float | None = Field(default=None, ge=0.0, le=1.0)
-    texture_pattern: str | None = Field(default=None, alias="texturePattern")
-    manual_offset: list[float] | None = Field(default=None, alias="manualOffset")
-
-
-class Smart3DCamera(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    position: list[float] = Field(min_length=3, max_length=3)
-    target: list[float] = Field(min_length=3, max_length=3)
-    fov: float = Field(default=35.0, ge=5.0, le=120.0)
-
-
-class Smart3DLighting(BaseModel):
-    """Diffable lighting rig for a 3D Smart Layer."""
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    key_azimuth: float = Field(default=38.0, alias="keyAzimuth")
-    key_elevation: float = Field(default=48.0, alias="keyElevation")
-    key_intensity: float = Field(default=2.1, ge=0.0, le=4.0, alias="keyIntensity")
-    ambient_intensity: float = Field(default=0.75, ge=0.0, le=2.0, alias="ambientIntensity")
-    fill_intensity: float | None = Field(default=None, ge=0.0, le=4.0, alias="fillIntensity")
-    rim_intensity: float | None = Field(default=None, ge=0.0, le=4.0, alias="rimIntensity")
-    shadow: bool = True
-
-
-class Smart3DLayerData(BaseModel):
-    """Diffable state behind a 3D Smart Layer (procedural Three.js model).
-
-    The layer's ``imageUrl`` holds the last rendered frame; this holds the state
-    that produced it. No mesh files: the model is rebuilt from its factory + spec.
-    """
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    model_id: str = Field(alias="modelId")
-    spec: dict[str, Any] = Field(default_factory=dict)
-    camera: Smart3DCamera
-    explode_factor: float = Field(default=0.0, ge=0.0, le=1.0, alias="explodeFactor")
-    joint_values: dict[str, float] = Field(default_factory=dict, alias="jointValues")
-    part_overrides: dict[str, Smart3DPartOverride] = Field(
-        default_factory=dict, alias="partOverrides"
-    )
-    region_confidence: dict[str, Literal["verified", "inferred", "occluded"]] = Field(
-        default_factory=dict, alias="regionConfidence"
-    )
-    # Numeric confidence in the shape img2threejs actually records (0..1).
-    part_confidence: dict[str, float] = Field(default_factory=dict, alias="partConfidence")
-    selected_part_id: str | None = Field(default=None, alias="selectedPartId")
-    revision: int = Field(default=0, ge=0)
-    lighting: Smart3DLighting | None = None
-    contract_version: str | None = Field(default=None, alias="contractVersion")
-
-
 class ObjectLayer(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -263,8 +199,6 @@ class ObjectLayer(BaseModel):
     # extraction time (report §15.4). An estimate for ordering/scale hints, never a
     # measured distance.
     relative_depth: float | None = Field(default=None, ge=0.0, le=1.0, alias="relativeDepth")
-    # 3D Smart Layer: procedural Three.js model state. None for ordinary cutouts.
-    smart3d: Smart3DLayerData | None = None
 
 
 class TextLayer(BaseModel):
@@ -904,20 +838,3 @@ class MCPToolCallRequest(BaseModel):
     server_id: str = Field(alias="serverId")
     name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
-
-
-class Sand3DValidateRequest(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    source: str
-
-
-class Sand3DValidateResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    ok: bool
-    errors: list[str] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
-    imports: list[str] = Field(default_factory=list)
-    form: str = "parts"
-    node_count: int = Field(default=0, alias="nodeCount")

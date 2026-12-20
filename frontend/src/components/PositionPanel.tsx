@@ -31,12 +31,12 @@ interface PositionPanelProps {
 
 const groupButton =
   "inline-flex h-8 w-8 items-center justify-center rounded-md border border-(--border-strong) text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary) disabled:opacity-35";
-const activeGroupButton = `${groupButton} border-(--accent) bg-(--bg-elevated) text-(--text-primary)`;
+const activeGroupButton = `${groupButton} border-(--accent) bg-(--bg-active) text-(--text-primary)`;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <span className="block text-xs font-medium uppercase tracking-wider text-(--text-muted)">{title}</span>
+      <span className="block text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">{title}</span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );

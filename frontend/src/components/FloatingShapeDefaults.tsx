@@ -92,7 +92,7 @@ export function FloatingShapeDefaults({
       className={floatingBarClass(bar.pos, barClass)}
     >
       <DragHandle {...bar.dragHandleProps} label="Next shape style" />
-      <span className="shrink-0 px-1 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+      <span className="shrink-0 px-1 text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
         Next shape
       </span>
       <span className="flex items-center gap-1">

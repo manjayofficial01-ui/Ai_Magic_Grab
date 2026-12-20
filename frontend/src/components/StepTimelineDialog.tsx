@@ -182,18 +182,18 @@ export function StepTimelineDialog({
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--bg-elevated) font-mono text-[10px] text-(--text-secondary)">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--bg-elevated) font-mono text-xs text-(--text-secondary)">
                           {ordered.length - index}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-(--text-primary)">
                           {step.label}
                         </span>
-                        <span className="font-mono text-[10px] text-(--text-muted)">{step.tool}</span>
+                        <span className="font-mono text-xs text-(--text-muted)">{step.tool}</span>
                       </div>
-                      <p className="mt-1.5 truncate pl-7 text-[11px] text-(--text-secondary)">
+                      <p className="mt-1.5 truncate pl-7 text-xs text-(--text-secondary)">
                         {paramSummary(step)}
                       </p>
-                      <p className="mt-0.5 pl-7 text-[10px] text-(--text-muted)">
+                      <p className="mt-0.5 pl-7 text-xs text-(--text-muted)">
                         {formatTime(step.createdAt)} · {step.resultLayerIds.length} layer
                         {step.resultLayerIds.length === 1 ? "" : "s"}
                       </p>
@@ -211,10 +211,10 @@ export function StepTimelineDialog({
               <div className="space-y-4">
                 <div>
                   <p className="text-sm font-semibold text-(--text-primary)">{selected.label}</p>
-                  <p className="mt-1 text-[11px] leading-5 text-(--text-muted)">{selected.note}</p>
+                  <p className="mt-1 text-xs leading-5 text-(--text-muted)">{selected.note}</p>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-2 text-[11px]">
+                <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-lg bg-(--bg-panel) px-3 py-2">
                     <dt className="text-(--text-muted)">Result layers</dt>
                     <dd className="mt-0.5 font-mono text-(--text-primary)">{selected.resultLayerIds.length}</dd>
@@ -228,7 +228,7 @@ export function StepTimelineDialog({
                 <div className="space-y-2.5 rounded-lg border border-(--border-subtle) p-3">
                   <p className="text-xs font-semibold text-(--text-primary)">Replay parameters</p>
                   {typeof selected.params.prompt === "string" ? (
-                    <label className="block text-[11px] text-(--text-secondary)">
+                    <label className="block text-xs text-(--text-secondary)">
                       Prompt
                       <input
                         value={edits.prompt ?? ""}
@@ -238,7 +238,7 @@ export function StepTimelineDialog({
                     </label>
                   ) : null}
                   {selected.tool === "auto_detect_objects" || selected.tool === "extract_all" ? (
-                    <label className="block text-[11px] text-(--text-secondary)">
+                    <label className="block text-xs text-(--text-secondary)">
                       Maximum objects
                       <input
                         type="number"
@@ -252,7 +252,7 @@ export function StepTimelineDialog({
                   ) : null}
                   {canReplay ? (
                     <>
-                      <label className="block text-[11px] text-(--text-secondary)">
+                      <label className="block text-xs text-(--text-secondary)">
                         Edge feather (px)
                         <input
                           type="number"
@@ -263,7 +263,7 @@ export function StepTimelineDialog({
                           className="mt-1 h-8 w-full rounded-md border border-(--border-strong) bg-(--bg-panel) px-2 text-xs text-(--text-primary)"
                         />
                       </label>
-                      <label className="block text-[11px] text-(--text-secondary)">
+                      <label className="block text-xs text-(--text-secondary)">
                         Inpaint mode
                         <select
                           value={edits.inpaintMode ?? "telea"}
@@ -276,7 +276,7 @@ export function StepTimelineDialog({
                           <option value="flux_fill">Flux fill</option>
                         </select>
                       </label>
-                      <label className="flex items-center gap-2 text-[11px] text-(--text-secondary)">
+                      <label className="flex items-center gap-2 text-xs text-(--text-secondary)">
                         <input
                           type="checkbox"
                           checked={edits.autoInpaint !== false}
@@ -287,7 +287,7 @@ export function StepTimelineDialog({
                     </>
                   ) : null}
                   {selected.tool === "remove_background" ? (
-                    <label className="block text-[11px] text-(--text-secondary)">
+                    <label className="block text-xs text-(--text-secondary)">
                       Replacement
                       <select
                         value={edits.replacement ?? "white"}
@@ -300,7 +300,7 @@ export function StepTimelineDialog({
                     </label>
                   ) : null}
                   {!canReplay ? (
-                    <p className="text-[11px] leading-5 text-(--text-muted)">
+                    <p className="text-xs leading-5 text-(--text-muted)">
                       This recorded step can be restored, but it has no automatic replay handler yet.
                     </p>
                   ) : null}

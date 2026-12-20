@@ -137,7 +137,7 @@ export function EditHistoryDialog({
           </button>
         </div>
 
-        <p className="px-4 pt-3 text-[11px] leading-4 text-(--text-muted)">
+        <p className="px-4 pt-3 text-xs leading-4 text-(--text-muted)">
           Every editor change records a state. Click a row to jump back to that state —
           later edits are discarded, the Photoshop way.
         </p>
@@ -182,14 +182,14 @@ export function EditHistoryDialog({
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-(--border-subtle) px-3 py-2">
-          <span className="text-[10px] text-(--text-muted)">
+          <span className="text-xs text-(--text-muted)">
             {project ? `${project.width}×${project.height}` : ""}
             {canRedo ? " · redo available" : ""}
           </span>
           <button
             type="button"
             onClick={onClear}
-            className="rounded-md border border-(--border-strong) px-2 py-1 text-[11px] text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary)"
+            className="rounded-md border border-(--border-strong) px-2 py-1 text-xs text-(--text-secondary) hover:border-(--accent) hover:text-(--text-primary)"
           >
             Clear history
           </button>

@@ -138,6 +138,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 const PRINT_GUIDES: PrintGuidePreset[] = [
   "none",
   "thirds",
+  "golden",
   "editorial_12",
   "bleed_safe",
   "trifold",

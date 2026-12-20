@@ -11,6 +11,7 @@
  */
 
 export type HarmonyMode =
+  | "golden"
   | "analogous"
   | "monochromatic"
   | "triad"
@@ -25,7 +26,17 @@ export type HarmonyMode =
 export type CvdMode = "none" | "protanopia" | "deuteranopia" | "tritanopia";
 export type ExportFormat = "css" | "modern" | "scss" | "tailwind" | "json";
 
+/**
+ * The golden angle, 360°/φ² ≈ 137.5078°. Advancing a hue by this step gives a
+ * low-discrepancy sequence: any prefix of it spreads around the wheel without
+ * needing to know how many colours will be taken. HSL hue is the space the
+ * other harmonies in this plugin step in, so it is used here too; lightness
+ * and chroma are untouched, so contrast still has to be checked per swatch.
+ */
+export const GOLDEN_ANGLE_DEG = 360 / (((1 + Math.sqrt(5)) / 2) ** 2);
+
 export const HARMONY_MODES: { id: HarmonyMode; label: string; hint: string }[] = [
+  { id: "golden", label: "Golden angle", hint: "0° · 137.5° · 275° · 52.5° · 190°" },
   { id: "analogous", label: "Analogous", hint: "Base ±30°" },
   { id: "monochromatic", label: "Monochromatic", hint: "Shade · base · tint" },
   { id: "triad", label: "Triad", hint: "0° · 120° · 240°" },
@@ -185,6 +196,8 @@ const addHue = (hue: number, delta: number) => (hue + delta + 360) % 360;
 export function harmonies(hex: string, mode: HarmonyMode, customAngle = 30): string[] {
   const { h, s, l } = hexToHsl(hex);
   switch (mode) {
+    case "golden":
+      return [0, 1, 2, 3, 4].map((step) => hslToHex(addHue(h, GOLDEN_ANGLE_DEG * step), s, l));
     case "analogous":
       return [hslToHex(addHue(h, -30), s, l), hex, hslToHex(addHue(h, 30), s, l)];
     case "monochromatic":

@@ -144,85 +144,11 @@ export interface CopiedLayerStyle {
 export type PrintGuidePreset =
   | "none"
   | "thirds"
+  | "golden"
   | "editorial_12"
   | "bleed_safe"
   | "trifold"
   | "book_spine";
-
-export type Smart3DConfidence = "verified" | "inferred" | "occluded";
-
-export interface Smart3DPartOverride {
-  visible?: boolean;
-  /** Render-time PBR base colour for this part, `#RRGGBB`. */
-  color?: string;
-  roughness?: number;
-  metalness?: number;
-  /** Sand3D material preset id (e.g. "brushed_steel", "oak", "ceramic"). */
-  materialPreset?: string | null;
-  /** Clearcoat weight 0..1 (from sand3d `coat`). */
-  coat?: number;
-  /** Fabric sheen weight 0..1 (from sand3d `sheen`). */
-  sheen?: number;
-  /** Procedural tileable pattern id (e.g. "perlin", "strands", "creases", "bubbles", "stripes"). */
-  texturePattern?: string | null;
-  /** Manual nudge applied on top of the explode offset. */
-  manualOffset?: [number, number, number];
-}
-
-export interface Smart3DCamera {
-  position: [number, number, number];
-  target: [number, number, number];
-  fov: number;
-}
-
-/** Lighting rig for a 3D Smart Layer. All fields are plain numbers so the layer stays diffable. */
-export interface Smart3DLighting {
-  /** Key light azimuth around Y, degrees. */
-  keyAzimuth: number;
-  /** Key light elevation above the horizon, degrees. */
-  keyElevation: number;
-  keyIntensity: number;
-  ambientIntensity: number;
-  /** Cool fill light intensity; older documents fall back to the engine default. */
-  fillIntensity?: number;
-  /** Back rim light intensity; older documents fall back to the engine default. */
-  rimIntensity?: number;
-  /** Render the ground shadow-catcher pass. */
-  shadow: boolean;
-}
-
-/**
- * A 3D Smart Layer: a procedural Three.js model that renders itself into the
- * layer's bitmap. `imageUrl` holds the last rendered frame; this object holds
- * the diffable state that produced it. Nothing here is a mesh file — the model
- * is rebuilt from its factory + spec on every render.
- */
-export interface Smart3DLayerData {
-  /** Catalog id of the procedural factory, e.g. "camera-lens". */
-  modelId: string;
-  /** ObjectSculptSpec-style parameters (parts, rims, colours) the factory reads. */
-  spec: Record<string, unknown>;
-  camera: Smart3DCamera;
-  /** 0 = assembled, 1 = fully exploded. */
-  explodeFactor: number;
-  /** Kinematic joint pose values keyed by joint name (degrees or model units). */
-  jointValues?: Record<string, number>;
-  partOverrides: Record<string, Smart3DPartOverride>;
-  /**
-   * Display confidence per part. Derived from the numeric evidence below —
-   * upstream records confidence as a number, not as this tri-state.
-   */
-  regionConfidence: Record<string, Smart3DConfidence>;
-  /** Numeric per-part confidence (0..1) in the shape upstream records it. */
-  partConfidence?: Record<string, number>;
-  selectedPartId?: string | null;
-  /** Monotonic counter; the renderer redraws when it changes. */
-  revision: number;
-  /** Lighting rig; older documents fall back to the engine defaults. */
-  lighting?: Smart3DLighting;
-  /** Upstream contract version the factory targets, e.g. "2.5.0". */
-  contractVersion?: string;
-}
 
 export interface ObjectLayer {
   id: string;
@@ -269,10 +195,8 @@ export interface ObjectLayer {
   harmonization?: LayerHarmonizationParams | null;
   /** Mean tonal relative depth (0..1, higher = closer) at extraction time (report §15.4). */
   relativeDepth?: number | null;
-  /** Set for 3D Smart Layers rendered from a procedural Three.js factory. */
-  smart3d?: Smart3DLayerData | null;
   /** How this object entered the document. */
-  origin?: "extraction" | "shape" | "upload" | "text" | "smart3d";
+  origin?: "extraction" | "shape" | "upload" | "text";
 }
 
 export interface TextLayer {

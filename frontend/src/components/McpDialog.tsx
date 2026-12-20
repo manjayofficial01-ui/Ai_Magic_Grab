@@ -147,7 +147,7 @@ export function McpDialog({ onClose }: McpDialogProps) {
 
   const fieldClass =
     "w-full min-h-10 rounded-md border border-(--border-strong) bg-(--bg-canvas) px-2.5 py-1.5 text-xs";
-  const labelClass = "mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-secondary)";
+  const labelClass = "mb-1 block text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) p-4" onMouseDown={onClose}>
@@ -172,7 +172,7 @@ export function McpDialog({ onClose }: McpDialogProps) {
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-2">
           <div className="space-y-3 border-b border-(--border-subtle) p-4 md:border-b-0 md:border-r">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-(--text-secondary)">Servers ({servers.length})</h3>
+              <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">Servers ({servers.length})</h3>
               <button type="button" onClick={() => void refresh()} aria-label="Refresh MCP servers" className="inline-flex h-7 w-7 items-center justify-center rounded text-(--text-muted) hover:text-(--text-primary)">
                 <RefreshCw className="h-4 w-4" />
               </button>
@@ -259,7 +259,7 @@ export function McpDialog({ onClose }: McpDialogProps) {
           </div>
 
           <div className="space-y-3 p-4">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-(--text-secondary)">Tools ({tools.length})</h3>
+            <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-secondary)">Tools ({tools.length})</h3>
             <div className="max-h-72 space-y-1 overflow-y-auto">
               {tools.map((tool, index) => (
                 <button

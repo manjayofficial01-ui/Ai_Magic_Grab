@@ -31,19 +31,6 @@ import { RecentProjectsDialog } from "@/components/RecentProjectsDialog";
 import { StepTimelineDialog } from "@/components/StepTimelineDialog";
 import { EditHistoryDialog } from "@/components/EditHistoryDialog";
 import { UnflattenDialog } from "@/components/UnflattenDialog";
-import { DEFAULT_SMART3D_LIGHTING, renderSmart3D } from "@/lib/smart3d/engine";
-import {
-  SMART3D_ADDABLE_MODELS,
-  SMART3D_MODELS,
-  getSmart3DModel,
-} from "@/lib/smart3d/registry";
-import {
-  SILHOUETTE_MODEL_ID,
-  loadCutoutImage,
-  primeSilhouetteTexture,
-  sampleCutoutImage,
-} from "@/lib/smart3d/silhouette";
-import { displayConfidence } from "@/lib/smart3d/types";
 import { contextTitle, type ExtractionAction, type PropertiesContext } from "@/components/toolbarContext";
 import {
   addHotspot,
@@ -126,7 +113,6 @@ import type {
   PolygonPrompt,
   ProjectDocument,
   ShapeKind,
-  Smart3DLayerData,
   TextLayer,
   UnflattenStageResponse,
 } from "@/types/project";
@@ -257,10 +243,19 @@ function ConfirmDialog({ state, onCancel }: { state: ConfirmState; onCancel: () 
 }
 
 function Toast({ toast, onDismiss }: { toast: ToastState; onDismiss: () => void }) {
+  // Success notes are confirmations, not tasks: let them clear themselves so
+  // they never camp on the workspace. Errors stay until dismissed.
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  useEffect(() => {
+    if (toast.kind === "error") return;
+    const timer = window.setTimeout(() => dismissRef.current(), 6000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   return (
     <div
       role={toast.kind === "error" ? "alert" : "status"}
-      className={`fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-2 rounded-xl border bg-(--bg-overlay) px-3 py-2.5 text-xs shadow-(--shadow-e3) ${
+      className={`fixed bottom-4 left-1/2 z-50 flex w-max max-w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-2 rounded-xl border bg-(--bg-overlay) px-3 py-2.5 text-xs shadow-(--shadow-e3) ${
         toast.kind === "error"
           ? "border-(--danger)/60 text-(--text-primary)"
           : "border-(--success)/60 text-(--text-primary)"
@@ -913,6 +908,11 @@ export function EditorShell() {
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || element?.isContentEditable) return;
 
       if (event.code === "Space" && !spacePanRestoreToolRef.current) {
+        // Space activates a focused button, link, menu item or checkbox natively.
+        // Only hijack it for panning when focus is not on such a control.
+        if (element?.closest?.("button, a, summary, [role='button'], [role='menuitem'], [role='menuitemradio'], [role='option'], [role='tab'], [role='checkbox'], [role='switch']")) {
+          return;
+        }
         event.preventDefault();
         spacePanRestoreToolRef.current = toolMode === "pan" ? "select" : toolMode;
         setToolMode("pan");
@@ -1825,175 +1825,6 @@ export function EditorShell() {
     commitNewLayer(layer);
   };
 
-  /**
-   * The selected cutout that can be turned into a silhouette-based 3D layer.
-   * Plain lookup, not a hook: this code sits after an early return.
-   */
-  const convertibleObject =
-    project && selectedLayerId
-      ? project.objects.find(
-          (o) => o.id === selectedLayerId && !o.smart3d && !o.shape && Boolean(o.imageUrl)
-        ) ?? null
-      : null;
-
-  /**
-   * Converts any selected object cutout into a 3D Smart Layer: sample its
-   * alpha silhouette and colours locally, prime the front-face texture, then
-   * add a layer at the same bounds with the original kept but hidden.
-   */
-  const handleConvertObjectTo3D = async () => {
-    const obj = convertibleObject;
-    const def = getSmart3DModel(SILHOUETTE_MODEL_ID);
-    if (!obj || !def) return;
-    try {
-      const image = await loadCutoutImage(obj.imageUrl);
-      const sampled = sampleCutoutImage(image);
-      if (sampled.spec.contour.length < 6) {
-        setToast({ kind: "error", message: "The selected layer has no usable cutout outline to extrude." });
-        return;
-      }
-      await primeSilhouetteTexture(obj.imageUrl);
-
-      const partConfidence: Record<string, number> = {};
-      const regionConfidence: Smart3DLayerData["regionConfidence"] = {};
-      for (const partId of def.parts) {
-        const evidence = def.partEvidence[partId];
-        partConfidence[partId] = evidence?.confidence ?? 0;
-        regionConfidence[partId] = displayConfidence(evidence);
-      }
-
-      const data: Smart3DLayerData = {
-        modelId: SILHOUETTE_MODEL_ID,
-        spec: { ...sampled.spec, textureUrl: obj.imageUrl },
-        camera: {
-          position: [...def.defaultCamera.position] as [number, number, number],
-          target: [...def.defaultCamera.target] as [number, number, number],
-          fov: def.defaultCamera.fov,
-        },
-        explodeFactor: 0,
-        partOverrides: {},
-        regionConfidence,
-        partConfidence,
-        selectedPartId: null,
-        revision: 1,
-        lighting: { ...DEFAULT_SMART3D_LIGHTING },
-        contractVersion: def.provenance.contractVersion,
-      };
-      const imageUrl = renderSmart3D(data, obj.width, obj.height);
-      if (!imageUrl) {
-        setToast({ kind: "error", message: "3D rendering is unavailable: WebGL could not start." });
-        return;
-      }
-
-      const layer: ObjectLayer = {
-        id: `smart3d_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-        type: "object",
-        name: `${obj.name} (3D)`,
-        imageUrl,
-        maskUrl: "",
-        x: obj.x,
-        y: obj.y,
-        width: obj.width,
-        height: obj.height,
-        originalBbox: { ...obj.originalBbox },
-        rotation: obj.rotation,
-        scaleX: obj.scaleX,
-        scaleY: obj.scaleY,
-        opacity: obj.opacity,
-        visible: true,
-        locked: false,
-        confidence: Math.min(obj.confidence, sampled.componentRatio),
-        tint: null,
-        tintStrength: 0,
-        sourcePrompt: "smart3d-silhouette",
-        shape: null,
-        smart3d: data,
-        origin: "smart3d",
-      };
-      commitNewLayer(layer);
-      showInspector();
-      updateObjectLayer(obj.id, { visible: false }, true);
-      setToast({
-        kind: "success",
-        message:
-          "3D silhouette proxy added — orbit, relight and explode it in Properties. The original cutout is kept but hidden.",
-      });
-    } catch (error) {
-      setToast({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Could not build a 3D layer from this object.",
-      });
-    }
-  };
-
-  const handleAddSmart3DLayer = (modelId: string) => {
-    const def = SMART3D_MODELS[modelId];
-    if (!def) return;
-    const size = Math.max(240, Math.min(460, Math.round(Math.min(project.width, project.height) * 0.55)));
-    const partConfidence: Record<string, number> = {};
-    const regionConfidence: Smart3DLayerData["regionConfidence"] = {};
-    for (const partId of def.parts) {
-      const evidence = def.partEvidence[partId];
-      partConfidence[partId] = evidence?.confidence ?? 0;
-      regionConfidence[partId] = displayConfidence(evidence);
-    }
-    const data: Smart3DLayerData = {
-      modelId,
-      spec: { ...def.defaultSpec },
-      camera: {
-        position: [...def.defaultCamera.position] as [number, number, number],
-        target: [...def.defaultCamera.target] as [number, number, number],
-        fov: def.defaultCamera.fov,
-      },
-      explodeFactor: 0,
-      partOverrides: {},
-      regionConfidence,
-      partConfidence,
-      selectedPartId: null,
-      revision: 1,
-      lighting: { ...DEFAULT_SMART3D_LIGHTING },
-      contractVersion: def.provenance.contractVersion,
-    };
-    const imageUrl = renderSmart3D(data, size, size);
-    if (!imageUrl) {
-      setToast({ kind: "error", message: "3D rendering is unavailable: WebGL could not start in this browser." });
-      return;
-    }
-    const x = Math.max(0, Math.round((project.width - size) / 2));
-    const y = Math.max(0, Math.round((project.height - size) / 2));
-    const layer: ObjectLayer = {
-      id: `smart3d_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-      type: "object",
-      name: def.label,
-      imageUrl,
-      maskUrl: "",
-      x,
-      y,
-      width: size,
-      height: size,
-      originalBbox: { x, y, width: size, height: size },
-      rotation: 0,
-      scaleX: 1,
-      scaleY: 1,
-      opacity: 1,
-      visible: true,
-      locked: false,
-      confidence: 1,
-      tint: null,
-      tintStrength: 0,
-      sourcePrompt: "smart3d",
-      shape: null,
-      smart3d: data,
-      origin: "smart3d",
-    };
-    commitNewLayer(layer);
-    showInspector();
-    setToast({
-      kind: "success",
-      message: `${def.label} 3D Smart Layer added. Orbit, explode and recolour its parts in Properties.`,
-    });
-  };
-
   const handleEditorCreate = (tool: EditorTool, x: number, y: number) => {
     if (!project || tool === "select" || tool === "image") return;
     commitNewLayer(tool === "text" ? createTextLayer(x, y) : createShapeLayer(tool as ShapeKind, x, y));
@@ -2517,6 +2348,12 @@ export function EditorShell() {
     { id: "tool-erase", label: "Tool: Erase Object", category: "Tool", shortcut: preferences.toolShortcuts.eraser_click.toUpperCase(), onRun: () => handleCaptureToolSelect("eraser_click") },
     { id: "tool-style", label: "Tool: Style Copy", category: "Tool", shortcut: preferences.toolShortcuts.style_copy.toUpperCase(), onRun: () => handleCaptureToolSelect("style_copy") },
     { id: "tool-pan", label: "Tool: Pan", category: "Tool", shortcut: preferences.toolShortcuts.pan.toUpperCase(), onRun: () => handleCaptureToolSelect("pan") },
+    { id: "tool-add-text", label: "Tool: Add Text", category: "Tool", onRun: () => handleEditorToolSelect("text") },
+    { id: "tool-rectangle", label: "Tool: Rectangle", category: "Tool", onRun: () => handleEditorToolSelect("rectangle") },
+    { id: "tool-ellipse", label: "Tool: Circle", category: "Tool", onRun: () => handleEditorToolSelect("ellipse") },
+    { id: "tool-triangle", label: "Tool: Triangle", category: "Tool", onRun: () => handleEditorToolSelect("triangle") },
+    { id: "tool-star", label: "Tool: Star", category: "Tool", onRun: () => handleEditorToolSelect("star") },
+    { id: "tool-line", label: "Tool: Line", category: "Tool", onRun: () => handleEditorToolSelect("line") },
     {
       id: "ai-extract-all",
       label: "Extract All Objects & Text",
@@ -2533,19 +2370,6 @@ export function EditorShell() {
     },
     { id: "ai-scan-hotspots", label: "Scan Object Hotspots", category: "AI", disabled: hotspotBusy, onRun: () => void handleScanHotspots() },
     { id: "ai-batch", label: "Open Batch Extraction", category: "AI", onRun: handleOpenBatch },
-    {
-      id: "smart3d-convert-cutout",
-      label: "Convert Selected Object to 3D Smart Layer (silhouette proxy)",
-      category: "3D",
-      disabled: !convertibleObject,
-      onRun: () => void handleConvertObjectTo3D(),
-    },
-    ...SMART3D_ADDABLE_MODELS.map((model) => ({
-      id: `smart3d-${model.id}`,
-      label: `Add 3D Smart Layer: ${model.label}`,
-      category: "3D",
-      onRun: () => handleAddSmart3DLayer(model.id),
-    })),
     { id: "edit-history", label: "Open Edit History", category: "Edit", onRun: () => setEditHistoryOpen(true) },
     { id: "view-properties", label: "Open Tool Properties (left panel)", category: "View", onRun: () => handleOpenProperties() },
     { id: "view-reset-toolbars", label: "Reset Floating Toolbar Layout", category: "View", onRun: handleResetToolbarLayouts },
@@ -2733,13 +2557,11 @@ export function EditorShell() {
               disabled={isBlankProject(project)}
               hasLayers={hasLayers}
               toolHint={propertiesContext ? contextTitle(propertiesContext) : "Select a tool, then click the image."}
+              grabTextActive={editorTool === "select" && toolMode === "text_grab"}
               onAutoDetect={handleAutoDetect}
               onGrabText={handleGrabTextTool}
               onExtractAll={handleExtractAll}
               onUnflatten={handleOpenUnflatten}
-              onAddSmart3D={handleAddSmart3DLayer}
-              canConvertTo3D={Boolean(convertibleObject)}
-              onConvertTo3D={() => void handleConvertObjectTo3D()}
             />
 
             <div ref={canvasHostRef} className="relative min-h-0 flex-1">

@@ -32,7 +32,6 @@ import {
   X,
 } from "lucide-react";
 import { InspectorPanel, type InspectorPanelProps } from "@/components/InspectorPanel";
-import { Smart3DPanel } from "@/components/Smart3DPanel";
 import { FillSwatch } from "@/components/FillSwatch";
 import type { AlignMode } from "@/store/editorStore";
 import { contextTitle } from "@/components/toolbarContext";
@@ -114,7 +113,7 @@ const CAPTURE_HINTS: Record<string, string> = {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
         {label}
       </span>
       {children}
@@ -136,7 +135,7 @@ const smallButton =
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">{title}</h3>
+      <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">{title}</h3>
       {children}
     </section>
   );
@@ -200,7 +199,7 @@ function SliderField({
     <div>
       <div className="mb-1 flex items-center gap-1">
         <span
-          className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-wider text-(--text-muted)"
+          className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)"
           title={hint ?? label}
         >
           {label}
@@ -304,7 +303,7 @@ function ColorField({
 
   return (
     <div>
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
         {label}
       </span>
       <div className="flex items-center gap-1.5">
@@ -419,26 +418,35 @@ function ArrangeRow({
   return (
     <div className="space-y-2">
       {onAlign ? (
-        <div className="space-y-1">
-          <div className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">
-            Align to selection {selectionCount < 2 ? "· select 2+ layers" : ""}
-          </div>
-          <div className="flex justify-between gap-1">
-            {SELECTION_ALIGN_ACTIONS.map(({ mode, label, icon: Icon }) => (
-              <IconToggle key={mode} label={label} disabled={selectionCount < 2} onClick={() => onAlign(mode)}>
-                <Icon className="h-4 w-4" />
-              </IconToggle>
-            ))}
-          </div>
-          <div className="pt-1 text-xs font-medium uppercase tracking-wider text-(--text-muted)">
-            Align to canvas
-          </div>
-          <div className="flex justify-between gap-1">
-            {CANVAS_ALIGN_ACTIONS.map(({ mode, label, icon: Icon }) => (
-              <IconToggle key={mode} label={label} onClick={() => onAlign(mode)}>
-                <Icon className="h-4 w-4" />
-              </IconToggle>
-            ))}
+        <div className="space-y-2">
+          {/* Selection alignment only applies to 2+ layers. Showing a second
+              row of six disabled twins under "Align to canvas" added noise to
+              every single-layer selection; it appears when it becomes usable. */}
+          {selectionCount >= 2 ? (
+            <div className="space-y-1">
+              <div className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
+                Align to selection
+              </div>
+              <div className="flex justify-between gap-1">
+                {SELECTION_ALIGN_ACTIONS.map(({ mode, label, icon: Icon }) => (
+                  <IconToggle key={mode} label={label} onClick={() => onAlign(mode)}>
+                    <Icon className="h-4 w-4" />
+                  </IconToggle>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="space-y-1">
+            <div className="text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
+              Align to canvas
+            </div>
+            <div className="flex justify-between gap-1">
+              {CANVAS_ALIGN_ACTIONS.map(({ mode, label, icon: Icon }) => (
+                <IconToggle key={mode} label={label} onClick={() => onAlign(mode)}>
+                  <Icon className="h-4 w-4" />
+                </IconToggle>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}
@@ -750,7 +758,18 @@ export function MinimalInspector(props: MinimalInspectorProps) {
   if (advanced) {
     return (
       <div className={`flex w-72 shrink-0 flex-col border-l border-(--border-subtle) bg-(--bg-panel) ${className}`}>
-        <InspectorPanel {...props} side="right" className="w-full flex-1 border-0" />
+        <InspectorPanel
+          {...props}
+          side="right"
+          className="w-full flex-1 border-0"
+          // "More" is a view switch, not a one-way door: closing the advanced
+          // panel also returns to the compact Properties inspector, matching
+          // the button's promise ("Close properties and restore the Inspector").
+          onCloseProperties={() => {
+            setAdvanced(false);
+            props.onCloseProperties?.();
+          }}
+        />
       </div>
     );
   }
@@ -1056,15 +1075,6 @@ export function MinimalInspector(props: MinimalInspectorProps) {
               </Section>
             ) : null}
 
-            {object.smart3d ? (
-              <Smart3DPanel
-                layer={object}
-                projectId={project.id}
-                projectSize={{ width: project.width, height: project.height }}
-                onChange={(patch) => onUpdateObject(object.id, patch)}
-              />
-            ) : null}
-
             <Section title="Layer">
               <LayerActionsRow
                 id={object.id}
@@ -1088,7 +1098,7 @@ export function MinimalInspector(props: MinimalInspectorProps) {
 
             <Section title="Character">
               <div>
-                <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-(--text-muted)">
+                <span className="mb-1 block text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)">
                   Font
                 </span>
                 <div className="flex items-center gap-1.5">
