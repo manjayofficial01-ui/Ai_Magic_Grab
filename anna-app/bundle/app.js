@@ -306,6 +306,25 @@ function assertAnna() {
   if (!anna) throw new Error("Anna host is not connected yet.");
 }
 
+/** Terminal failures must never be retried: they would drain the user's Energy. */
+function annaErrorClass(err) {
+  const code = String(err?.code || err?.name || err?.message || "").toLowerCase();
+  if (/timeout|deadline|abort/.test(code)) return "final";
+  if (/quota|credit|energy|permission|denied|forbidden|invalid|not implemented|notimplemented/.test(code)) return "final";
+  if (/system.?role|system prompt/.test(code)) return "system";
+  return "retryable";
+}
+
+function foldSystemIntoUser(systemPrompt, messages) {
+  const first = messages.find((m) => m?.role === "user");
+  if (!first) return [{ role: "user", content: [{ type: "text", text: systemPrompt }] }];
+  return messages.map((m) => {
+    if (m !== first) return m;
+    const parts = Array.isArray(m.content) ? m.content : [{ type: "text", text: String(m.content ?? "") }];
+    return { ...m, content: [{ type: "text", text: systemPrompt + "\n\n" }, ...parts] };
+  });
+}
+
 async function aiComplete({ system, prompt, imageUrl, maxTokens = 1600, temperature = 0.15, messages = null }) {
   assertAnna();
   if (BANNED_PROVIDERS.test(system + prompt)) throw new Error("External provider references are not allowed in this Anna app.");
@@ -314,12 +333,31 @@ async function aiComplete({ system, prompt, imageUrl, maxTokens = 1600, temperat
     const small = await scaledDataUrl(imageUrl);
     content.push({ type: "image", data: small, mimeType: String(small).startsWith("data:image/jpeg") ? "image/jpeg" : "image/png" });
   }
-  const reply = await anna.llm.complete({
+  const request = {
     systemPrompt: system,
     messages: messages || [{ role: "user", content }],
     temperature,
-    maxTokens,
-  });
+    maxTokens: Math.min(Math.ceil(maxTokens), 8192),
+    thinking: false,
+  };
+  let reply;
+  let folded = false;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      reply = await anna.llm.complete(request);
+      break;
+    } catch (err) {
+      const cls = annaErrorClass(err);
+      if (cls === "final" || attempt === 2) throw err;
+      if (cls === "system" && !folded) {
+        request.messages = foldSystemIntoUser(system, request.messages);
+        request.systemPrompt = "";
+        folded = true;
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    }
+  }
   const text = reply?.content?.text ?? reply?.content ?? "";
   return {
     raw: String(text),
@@ -1314,11 +1352,10 @@ function bindCanvas() {
     const pt = stagePoint(e);
     const hit = hitTest(pt);
     if (hit?.kind === "text") {
-      const value = window.prompt("Edit text layer", hit.text);
-      if (value !== null) {
-        const layers = state.project.layers.map((l) => l.id === hit.id ? { ...l, text: value } : l);
-        commit(layers, "Text edited");
-      }
+      // Anna iframes have no allow-modals: window.prompt is a silent no-op.
+      state.editingTextId = hit.id;
+      state.editingTextValue = hit.text;
+      showDialog("edit-text");
     }
   });
   canvas.addEventListener("wheel", (e) => {
@@ -1612,25 +1649,26 @@ function aiPanel() {
       <h3>Anna AI</h3>
       ${field("Object hint (optional)", `<input id="hint" value="${esc(state.prefs.hint)}" placeholder="e.g. the red bicycle" />`)}
       <div class="actions">
-        <button class="btn" data-action="extract-all">Extract all</button>
-        <button class="btn ghost" data-action="grab-object">Grab one</button>
-        <button class="btn ghost" data-action="grab-text">Grab text</button>
-        <button class="btn ghost" data-action="hotspots">Scan hotspots</button>
-        <button class="btn ghost" data-action="remove-bg">Remove bg</button>
-        <button class="btn ghost" data-action="rebuild">Rebuild plate</button>
+        <button class="btn" data-action="extract-all" title="Estimated cost: 1–5 Energy">Extract all</button>
+        <button class="btn ghost" data-action="grab-object" title="Estimated cost: 1–5 Energy">Grab one</button>
+        <button class="btn ghost" data-action="grab-text" title="Estimated cost: 1–5 Energy">Grab text</button>
+        <button class="btn ghost" data-action="hotspots" title="Estimated cost: 1–5 Energy">Scan hotspots</button>
+        <button class="btn ghost" data-action="remove-bg" title="Estimated cost: 1–5 Energy">Remove bg</button>
+        <button class="btn ghost" data-action="rebuild" title="Estimated cost: up to 20 Energy">Rebuild plate</button>
       </div>
-      <p class="hint">Click-grab, box-grab and brush-grab are on the left rail. All vision and image edits use Anna's AI.</p>
+      <p class="hint">Estimated cost: 1–5 Energy per AI task; complex image edits up to 20 Energy. Anna bills your own quota. Click-grab, box-grab and brush-grab are on the left rail.</p>
     </div>
     <div class="sec">
       <h3>Surface & assistant</h3>
       ${field("Surface text", `<input id="surface-text" value="${esc(state.prefs.surfaceText || "")}" placeholder="TEXT TO PLACE" />`)}
       <div class="actions">
-        <button class="btn ghost" data-action="surface-text" ${selected?.kind === "object" ? "" : "disabled"}>Place on selected object</button>
-        <button class="btn ghost" data-action="ai-recolor" ${selected?.kind === "object" ? "" : "disabled"}>AI recolour</button>
-        <button class="btn ghost" data-action="match-font" ${selected?.kind === "text" ? "" : "disabled"}>Match font</button>
+        <button class="btn ghost" data-action="surface-text" ${selected?.kind === "object" ? "" : "disabled"} title="Estimated cost: up to 20 Energy">Place on selected object</button>
+        <button class="btn ghost" data-action="ai-recolor" ${selected?.kind === "object" ? "" : "disabled"} title="Estimated cost: 1–5 Energy">AI recolour</button>
+        <button class="btn ghost" data-action="match-font" ${selected?.kind === "text" ? "" : "disabled"} title="Estimated cost: 1–5 Energy">Match font</button>
       </div>
+      <p class="hint">Estimated cost: 1–5 Energy per task; image edits up to 20 Energy.</p>
       ${field("Ask Anna", `<textarea id="assistant-q" rows="3" placeholder="What should I try next?"></textarea>`)}
-      <button class="btn" data-action="assistant">Ask</button>
+      <button class="btn" data-action="assistant" title="Estimated cost: 1–5 Energy">Ask</button>
       <div class="chat">${state.chat.slice(-6).map((m) => `<div class="msg ${m.role}"><b>${m.role === "user" ? "You" : "Anna"}</b>${esc(m.text.slice(0, 500))}</div>`).join("")}</div>
     </div>`;
 }
@@ -1783,6 +1821,12 @@ function exportPanel() {
 
 function dialogHtml() {
   if (!state.dialog) return "";
+  if (state.dialog === "edit-text") {
+    return `<div class="scrim" data-action="close-dialog"><div class="dialog" data-stop><button class="close" data-action="close-dialog">×</button><h3>Edit text layer</h3>
+      <textarea id="text-edit-input" rows="4" aria-label="Text layer content">${esc(state.editingTextValue || "")}</textarea>
+      <div class="actions"><button class="btn" data-action="commit-text">Save text</button><button class="btn ghost" data-action="close-dialog">Cancel</button></div>
+      <p class="hint">Saved to Anna app-scoped storage.</p></div></div>`;
+  }
   if (state.dialog === "shortcuts") {
     return `<div class="scrim" data-action="close-dialog"><div class="dialog" data-stop><button class="close" data-action="close-dialog">×</button><h3>Keyboard shortcuts</h3>
       <div class="shortcut-grid">
@@ -1942,6 +1986,17 @@ function bindBody() {
     if (a === "about") return showDialog("about");
     if (a === "help") return showDialog("shortcuts");
     if (a === "title") return showDialog("about");
+    if (a === "commit-text") {
+      const value = $("text-edit-input")?.value ?? "";
+      const id = state.editingTextId;
+      if (id && state.project) {
+        const layers = state.project.layers.map((l) => l.id === id ? { ...l, text: value } : l);
+        state.editingTextId = null;
+        closeDialog();
+        commit(layers, "Text edited");
+      } else closeDialog();
+      return;
+    }
     if (a === "close-dialog") { if (t.dataset.stop === undefined || e.target === t) closeDialog(); return; }
   });
 
@@ -2091,6 +2146,7 @@ async function boot() {
     anna = await AnnaAppRuntime.connect();
     document.documentElement.dataset.theme = anna.theme || "light";
     anna.onThemeChange?.(({ theme }) => { document.documentElement.dataset.theme = theme; });
+    anna.onLocaleChange?.(({ lang }) => { document.documentElement.lang = lang || "en"; });
     anna.on("entry_payload", applyPayload);
     anna.on("runtime_state_synced", hydrate);
     await hydrate();

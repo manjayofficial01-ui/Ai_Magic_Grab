@@ -8,7 +8,7 @@
 [![Version](https://img.shields.io/badge/version-1.16.0-blue.svg)](frontend/package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20Docker-lightgrey.svg)](#installation)
 [![WebApp v1.16.0](https://img.shields.io/badge/WebApp-v1.16.0%20live-4f46e5.svg)](https://manjayofficial01-ui.github.io/Ai_Magic_Grab/)
-[![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.0-0ea5a4.svg)](#anna-app-latest-version)
+[![Latest edition](https://img.shields.io/badge/latest-Anna%20App%201.0.1-0ea5a4.svg)](#anna-app-latest-version)
 
 </div>
 
@@ -34,7 +34,7 @@ Ai Magic Grab turns any image into editable layers: click, brush, box or auto-gr
 
 The **newest application version** is the Anna-native edition in [`anna-app/`](anna-app/) — a separate platform edition from the desktop installer (`electron/`) and the earlier browser-only WebApp prototype. It is a schema-4 Anna App that uses **Anna's built-in AI for every AI task** (`anna.llm.complete` for vision/OCR/assistant, `anna.image.edit` for background reconstruction, eraser, recolour and surface text). No API keys, no OpenAI-compatible providers, no local model downloads.
 
-- **Anna App Store:** `@manjaydongol/ai-magic-grab` (app id `1216`, currently `pending_review`) at <https://anna.partners>
+- **Anna App Store:** `@manjaydongol/ai-magic-grab` (app id `1216`, currently `pending_review` with v1.0.1 in review) at <https://anna.partners>
 - **Source:** [`anna-app/`](anna-app/) · <https://github.com/manjayofficial01-ui/Ai_Magic_Grab/tree/main/anna-app>
 - **Details:** [anna-app/README.md](anna-app/README.md)
 

@@ -74,15 +74,17 @@ dispatcher and permission model are used in production.
 ```bash
 anna-app apps push
 anna-app apps sync-meta
-anna-app apps cut 1.0.0 --changelog "Initial Anna-native release"
+anna-app apps cut 1.0.1 --changelog "Store-compliance update"
 # human approval checkpoint
 anna-app apps submit-review
-anna-app apps release 1.0.0
+anna-app apps release 1.0.1
 ```
 
 `apps sync-meta` uploads the logo and the six files listed under `app.json → screenshots` to the Anna CDN, then patches the ordered `screenshots` array on the app row. Listing metadata is mutable, so refreshing screenshots does not require a new version cut.
 
 `submit-review` is a server-side action; confirm the version and listing before running it.
+
+**Current state (2026-12-20):** v1.0.1 (version id 3653) was cut from the store-compliance bundle, the listing was synced, and the app was submitted for review with explicit user approval. Status is `pending_review` with v1.0.1 pinned. `apps release 1.0.1` is blocked until Anna approves; release is the final deployment step. The v1.0.1 bundle removes the native `window.prompt` (a silent no-op in Anna iframes) in favour of a custom text-edit modal, shows upfront Energy estimates on AI controls, sets `thinking: false`, and adds a bounded retry circuit breaker on LLM calls.
 
 ## Entry payload contract
 
